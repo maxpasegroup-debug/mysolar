@@ -1,0 +1,69 @@
+.purchase-form[data-customer-quotation-filters], .received-quote-results {
+  min-width: 0;
+  color: var(--dashboard-ink);
+  background: var(--dashboard-paper);
+  font-family: var(--dashboard-font);
+  border: 0;
+  border-radius: 20px;
+  box-shadow: none;
+}
+.purchase-form[data-customer-quotation-filters] {
+  display: block;
+  margin-block: 14px;
+  padding: clamp(16px, 1.6vw, 24px);
+}
+.received-quote-results {container-type: inline-size; padding: clamp(16px, 2vw, 28px)}
+.received-quote-count {display: flex; align-items: center; gap: 10px; margin: 0 0 18px; font: 690 1.2rem/1.3 var(--dashboard-font); letter-spacing: -.025em}
+.received-quote-count > span, .received-quote-count > div {
+  height: auto; border-radius: 99px; padding: 3px 8px; color: var(--dashboard-ink);
+  background: var(--dashboard-tile); font: 650 .8rem/1.4 var(--dashboard-font); font-variant-numeric: tabular-nums;
+}
+.received-quote-grid {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px}
+.received-quote-grid .received-quote-card {
+  display: flex; flex-direction: column; align-items: stretch; gap: 16px; min-width: 0;
+  padding: clamp(16px, 2cqi, 24px); background: var(--dashboard-tile); color: var(--dashboard-ink);
+  border: 0; border-radius: 16px; box-shadow: none; overflow: visible;
+}
+.received-quote-top, .received-quote-actions {display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap}
+.received-quote-issuer {display: inline-flex; align-items: center; gap: 7px; min-width: 0; flex: 1 1 10rem; overflow-wrap: anywhere; font: 600 .8rem/1.4 var(--dashboard-font)}
+.received-quote-issuer .icon {flex: none; width: 16px; height: 16px; color: var(--dashboard-muted)}
+.received-quote-card .received-quote-status {
+  height: auto; max-width: 100%; padding: 4px 8px; white-space: normal;
+  border-radius: 99px; background: var(--dashboard-paper); color: var(--dashboard-ink); font: 650 .75rem/1.35 var(--dashboard-font);
+}
+.received-quote-card .received-quote-status:is([data-status=sent], [data-status=preferred]) {background: var(--dashboard-accent)}
+.received-quote-project h3 {margin: 0; font: 680 clamp(1.05rem, 2.1cqi, 1.35rem)/1.22 var(--dashboard-font); letter-spacing: -.025em; overflow-wrap: anywhere}
+.received-quote-project p {margin: 5px 0 0; color: var(--dashboard-muted); font: 500 .8rem/1.45 var(--dashboard-font); overflow-wrap: anywhere}
+.received-quote-terms {
+  display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px 16px; align-items: start; margin: auto 0 0;
+  padding: 14px; background: var(--dashboard-paper); border-radius: 12px;
+}
+.received-quote-terms > div {min-width: 0}
+.received-quote-terms dt {margin: 0 0 4px; color: var(--dashboard-muted); font: 550 .76rem/1.4 var(--dashboard-font)}
+.received-quote-terms dd {margin: 0; overflow-wrap: anywhere; font: 600 .9rem/1.45 var(--dashboard-font)}
+.received-quote-terms .received-quote-price {font: 680 clamp(1.1rem, 2.7cqi, 1.65rem)/1.2 var(--dashboard-font); letter-spacing: -.04em; font-variant-numeric: tabular-nums}
+.received-quote-terms .received-quote-tax {margin-top: 3px; color: var(--dashboard-muted); font: 480 .75rem/1.4 var(--dashboard-font)}
+.customer-desktop-shell .received-quote-actions .btn, .received-quote-empty .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: auto; min-height: 40px; padding: 8px 13px; border: 0; border-radius: 99px; box-shadow: none;
+  font: 640 .82rem/1.4 var(--dashboard-font); white-space: normal; text-align: center;
+}
+.customer-desktop-shell .received-quote-actions .received-quote-open {background: var(--dashboard-ink); color: var(--dashboard-paper)}
+.customer-desktop-shell .received-quote-actions .received-quote-history {background: transparent; color: var(--dashboard-ink)}
+.received-quote-open .icon {width: 15px; height: 15px}
+.received-quote-open:dir(rtl) .icon {transform: rotate(180deg)}
+.received-quote-actions .btn:is(:focus-visible, [data-focus-visible=true]), .received-quote-empty .btn:focus-visible {
+  outline: 2px solid var(--dashboard-ink); outline-offset: 2px;
+}
+.received-quote-pagination {display: flex; justify-content: center; margin-top: 18px}
+.received-quote-empty {display: grid; justify-items: start; gap: 10px; padding: 14px 0}
+.received-quote-empty > .icon {width: 36px; height: 36px; padding: 8px; background: var(--dashboard-tile); border-radius: 10px}
+.received-quote-empty h2 {margin: 0; font: 680 1.18rem/1.3 var(--dashboard-font)}
+.received-quote-empty p {margin: 0 0 4px; color: var(--dashboard-muted)}
+.received-quote-empty .btn {background: var(--dashboard-tile); color: var(--dashboard-ink)}
+@container (max-width: 42rem) {
+  .received-quote-grid {grid-template-columns: minmax(0, 1fr)}
+}
+@container (max-width: 20rem) {
+  .received-quote-terms {grid-template-columns: minmax(0, 1fr)}
+}

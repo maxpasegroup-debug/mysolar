@@ -22,18 +22,38 @@ test('customer and distributor authentication against isolated PostgreSQL', {ski
   server=app.listen(0,'127.0.0.1');await once(server,'listening');const base='http://127.0.0.1:'+server.address().port;
   const password='Isolated auth review 123!';
   const client=()=>({cookie:'',csrf:'',user:null,async request(path,method='GET',body,headers={}){
-   const response=await fetch(base+'/api'+path,{method,headers:{Cookie:this.cookie,...(method==='GET'?{}:{Origin:'http://localhost:3000','Content-Type':'application/json','X-CSRF-Token':this.csrf}),...headers},...(body===undefined?{}:{body:JSON.stringify(body)})});
+   const response=await fetch(base+'/api'+path,{method,headers:{'X-CSRF-Token':this.csrf,Cookie:this.cookie,...(method==='GET'?{}:{Origin:'http://localhost:3000','Content-Type':'application/json'}),...headers},...(body===undefined?{}:{body:JSON.stringify(body)})});
    const cookie=response.headers.getSetCookie()[0];if(cookie)this.cookie=cookie.split(';')[0];
    const data=await response.json();if(path==='/auth/session'&&response.ok){this.csrf=data.csrfToken;this.user=data.user;}
    return {status:response.status,data,cookie};
   }});
   const customer=client(),distributor=client();
+  await t.test('every data request uses the CSRF token tied to the current session cookie',async()=>{
+   const guest=client(),bootstrap=await guest.request('/auth/session');
+   assert.equal(bootstrap.status,200);
+   assert.match(guest.cookie,/^mysolar_session=[\w-]+\.[\w-]+\.[\w-]+$/);
+   const missing=await guest.request('/public/categories','GET',undefined,{'X-CSRF-Token':''});
+   assert.equal(missing.status,403);
+   assert.equal(missing.data.error.code,'CSRF_REJECTED');
+   const valid=await guest.request('/public/categories','GET',undefined,{'X-CSRF-Token':'','X-XSRF-Token':guest.csrf});
+   assert.equal(valid.status,200);
+  });
   await t.test('customer signup creates a profile, rotates session and grants no company privileges',async()=>{
    assert.equal((await customer.request('/auth/session')).status,200);const anonymous=customer.cookie;
    const r=await verifiedRegister(customer,{name:'[TEST] Customer',email:'customer-auth@example.invalid',password},db,messages);assert.equal(r.status,201);assert.notEqual(customer.cookie,anonymous);assert.match(r.cookie,/HttpOnly/i);
    const session=await customer.request('/auth/session');assert.equal(session.data.user.email,'customer-auth@example.invalid');assert.deepEqual(session.data.companies,[]);assert.deepEqual(session.data.platformPermissions,[]);
    assert.equal((await customer.request('/customer/profile')).status,200);
    assert.equal((await customer.request('/platform/commercial/settings')).status,403);
+  });
+  await t.test('existing opaque sessions keep their expiry and still support logout',async()=>{
+   const {randomToken,digest}=await import('../server/auth/security.js');
+   const previous=randomToken(),legacy=client();
+   await db.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '1 hour')",[digest(previous),customer.user.id]);
+   legacy.cookie='mysolar_session='+previous;
+   const session=await legacy.request('/auth/session');
+   assert.equal(session.data.user.id,customer.user.id);
+   assert.equal((await legacy.request('/auth/logout','POST',{})).status,200);
+   assert.equal((await db.query('SELECT 1 FROM sessions WHERE token_hash=$1',[digest(previous)])).rowCount,0);
   });
   await t.test('unconfigured PIN rollout leaves legacy access usable and sends no email',async()=>{
    const s=await customer.request('/auth/session');assert.equal(s.data.pinAvailable,false);assert.equal(s.data.pinEmailAvailable,false);

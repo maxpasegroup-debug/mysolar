@@ -47,7 +47,7 @@ export async function gather(db,ctx,tool,input){
  }else if(tool==='catalogue'){
   const rows=(await db.query("SELECT id,name,brand,model FROM marketplace_products WHERE name ILIKE '%'||$1||'%' OR brand ILIKE '%'||$1||'%' OR model ILIKE '%'||$1||'%' ORDER BY name,id LIMIT 8",[input.search])).rows;
   for(const r of rows)add(`${r.name}; supplied brand: ${r.brand||'not supplied'}; model: ${r.model||'not supplied'}.`,'Published catalogue information · not independently verified','/product?id='+r.id);
-  if(!rows.length)add('No eligible published products match this search.','Missing information','/products');
+  if(!rows.length)add('No eligible published products match this search.','Missing information','/search');
  }else if(tool==='products'){
   for(const id of input.ids){const r=await publishedProduct(db,id);add(`${r.name}; brand ${r.brand||'not supplied'}; model ${r.model||'not supplied'}; specifications ${json(r.attributes)}; supplied warranty ${r.warranty||'not supplied'}.`,'Published catalogue information · not independently verified','/product?id='+id);}
   ask('Are the supplied specifications, warranty and compatibility confirmed for my site? Compare each published listing; missing values cannot establish technical suitability.');

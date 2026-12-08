@@ -24,7 +24,7 @@ function fixture(options={}){
   calls.push({sql,args});
   if(['BEGIN','COMMIT','ROLLBACK'].includes(sql))return result([]);
   if(sql.includes('FROM users u WHERE'))return result([{id:options.userId||operator,display_name:'[TEST] User',email:'user@example.invalid',account_type:options.accountType||'business'}]);
-  if(sql.includes('FROM sessions WHERE'))return result(options.revoked?[]:[{active_company_id:id}]);
+  if(/FROM sessions(?: s)? WHERE/.test(sql))return result(options.revoked?[]:[{active_company_id:id}]);
   if(sql.includes('FROM platform_admin_grants'))return result(options.grant===false?[]:[{role_id:'platform_admin'}]);
   if(sql.includes('FROM role_permissions'))return result((args[0]==='customer'?['customer.enquiries.own']:options.permissions||permissions).map(permission_id=>({permission_id})));
   if(sql.startsWith('SELECT * FROM companies'))return result([c]);
@@ -146,17 +146,17 @@ test('unsubscribed business can read incoming enquiries but cannot reply or prep
  assert.equal(await osGate(db,ctx,{method:'GET',originalUrl:'/api/companies/current/enquiries'}),false);
  for(const path of ['enquiries/'+id+'/messages','enquiries/'+id+'/quotations'])await assert.rejects(osGate(db,ctx,{method:'POST',originalUrl:'/api/companies/current/'+path}),{code:'OS_SUBSCRIPTION_REQUIRED'});
 });
-test('customer directory menu is a hash link and admin UI hides itself without platform permission',()=>{
+test('customer navigation keeps Home and the directory, and hides admin UI without platform permission',()=>{
  const window={},link=(url,label)=>'<a href="#'+url+'">'+label+'</a>';
- const context={window,Account:{user:{name:'[TEST] Customer'},navAllowed:()=>true},CustomerLocale:{text:k=>k,languages:[],complete:()=>true},escapeHTML:x=>String(x??''),link,icon:()=>'',PublicHeader:{logo:()=>''},document:{addEventListener(){}},matchMedia:()=>({addEventListener(){}}),currentPath:'/customer/dashboard',locale:'en',mobileOpen:false,URLSearchParams,location:{hash:'#/customer/dashboard'}};
- vm.runInNewContext(fs.readFileSync('src/customer-dashboard.js','utf8'),context);assert.match(window.CustomerDashboard.shell(''),/href="#\/vendors">[\s\S]*?Find Solar Companies/);
+ const context={window,Account:{user:{name:'[TEST] Customer'},navAllowed:()=>true},CustomerLocale:{text:k=>k,languages:[],complete:()=>true},escapeHTML:x=>String(x??''),link,icon:()=>'',PublicHeader:{logo:()=>''},document:{addEventListener(){}},matchMedia:()=>({addEventListener(){}}),currentPath:'/vendors',locale:'en',mobileOpen:false,URLSearchParams,location:{hash:'#/vendors'}};
+ vm.runInNewContext(fs.readFileSync('client/features/customer/customer-dashboard.js','utf8'),context);const shell=window.CustomerDashboard.shell('');assert.doesNotMatch(shell,/\/customer\/dashboard|Customer dashboard/);assert.match(shell,/href="#\/customer\/home">[\s\S]*?<span>Home<\/span>/);assert.match(shell,/href="#\/vendors">[\s\S]*?Find Solar Companies/);
  const adminContext={window:{addEventListener(){}},location:{hash:'#/platform'},document:{addEventListener(){}},Account:{session:{platformPermissions:[]}},Marketplace:{page:()=>null},escapeHTML:x=>String(x??''),URLSearchParams};
- vm.runInNewContext(fs.readFileSync('src/organization.js','utf8'),adminContext);assert.match(adminContext.window.Organization.page('/platform'),/Platform operator access required/);
+ vm.runInNewContext(fs.readFileSync('client/features/workspace/organization.js','utf8'),adminContext);assert.match(adminContext.window.Organization.page('/platform'),/Platform operator access required/);
 });
 test('admin views render five queues, submitted details, separate publication and explicit unselected decision',()=>{
  const data={company:initial(),profile:{legal_name:'[TEST] Legal'},brand:{public_name:'[TEST] Public',description:'Profile',public_email:'public@example.invalid',appearance:'clean',primary_color:'#601c2b',secondary_color:'#292b29',accent_color:'#d8ab55'},business:{services:['energy_consultation'],service_areas:['Test Area']},onboarding:{submitted_at:'2026-11-16T09:00:00Z',profile_saved_at:'date',brand_saved_at:'date',business_saved_at:'date'},areas:[{label:'Test Area',state:'Kerala',district:'Test District',pin:'673001'}],members:{active:1},history:[],activity:[]};
  const context={window:{addEventListener(){}},location:{hash:'#/platform'},document:{addEventListener(){}},Account:{session:{platformPermissions:permissions},feedback:()=>'',field:()=>'',resource:(p,url,draw)=>draw(p==='/platform'?{companies:[data.company],total:1,page:1,pageSize:20}:data)},Marketplace:{page:()=>null},Workspace:{presets:{}},escapeHTML:x=>String(x??'').replaceAll('<','&lt;'),URLSearchParams,locale:'en',link:(p,label)=>'<a href="#'+p+'">'+label+'</a>',icon:()=>'',status:x=>'<span>'+x+'</span>',heading:(a,b,c)=>'<h1>'+b+'</h1><p>'+c+'</p>'};
- vm.runInNewContext(fs.readFileSync('src/organization.js','utf8'),context);const ui=context.window.Organization;
+ vm.runInNewContext(fs.readFileSync('client/features/workspace/organization.js','utf8'),context);const ui=context.window.Organization;
  const dashboard=ui.page('/platform');for(const queue of Object.keys(reviewQueues))assert.ok(dashboard.includes('queue='+queue));assert.match(dashboard,/<th>Publication<\/th>/);
  context.location.hash='#/platform/company?id='+id;const detail=ui.page('/platform/company');for(const label of ['[TEST] Legal','[TEST] Public','Application submitted','673001','Request company corrections'])assert.ok(detail.includes(label));assert.match(detail,/<select name="action" required>/);assert.match(detail,/<option value="" selected disabled>Choose a decision/);
  assert.ok(!detail.includes('value="publish"'));data.company={...data.company,lifecycle:'active'};const listing=ui.page('/platform/company');assert.ok(listing.includes('value="approve_marketplace"'));assert.ok(listing.includes('value="return_marketplace"'));assert.ok(!listing.includes('value="approve"'));

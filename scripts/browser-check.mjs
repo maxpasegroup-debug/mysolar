@@ -1,20 +1,52 @@
+import { chromiumExecutable, fixtureRequest, fixtureResponse } from './browser-fixtures.mjs';
 import { spawn } from 'node:child_process';
 import {setupCatalogue} from '../server/setup/sia-plan.js';
 import { once } from 'node:events';
-import { readFile,writeFile,mkdir,access } from 'node:fs/promises';
+import { readFile,writeFile,mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { unitEnvironment } from '../tests/helpers/env.mjs';
 unitEnvironment();
 const {app}=await import('../server/index.js'),{pool}=await import('../server/db/pool.js');
 const output=resolve('.verification/browser');await mkdir(output,{recursive:true});
-const candidates=[process.env.BROWSER_EXECUTABLE,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].filter(Boolean);let executable;for(const p of candidates)try{await access(p);executable=p;break;}catch{}if(!executable)throw new Error('BLOCKED: Chromium/Edge executable is unavailable.');
+const executable=await chromiumExecutable();
 const server=app.listen(0,'127.0.0.1');await once(server,'listening');const base='http://127.0.0.1:'+server.address().port,profile=resolve(output,'profile-'+process.pid),checks=[],errors=[];
 const diagnostics=[];
 const browser=spawn(executable,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-component-update','--disable-sync','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{windowsHide:true,stdio:['ignore','ignore','pipe']});browser.stderr.on('data',data=>{if(diagnostics.length<30)diagnostics.push(data.toString().slice(0,500));});
 let businessEmailBlocked=false;let lastPeoplePayload=null;let holdFundingFiles=false,heldFundingFiles=null;
 let ws,growthFixture=null,privatePrintContext=false,holdMarketplaceContext=false,heldMarketplaceContext=null,holdMarketplaceProducts=false,heldMarketplaceProducts=null;
 const fixtureUser='20000000-0000-4000-8000-000000000001',fixtureCompany='10000000-0000-4000-8000-000000000001',fixtureStaff='20000000-0000-4000-8000-000000000002';
+const exportPayloads = {
+ html: {type:'text/html', disposition:'inline', content:'<!doctype html><title>Order summary</title><h1>Saved order</h1><button data-print>Print</button><script defer src="/src/print-record.js"></script>'},
+ csv: {type:'text/csv', disposition:'attachment; filename="solar-order.csv"', content:'reference,total\nMS-1,120'},
+ json: {type:'application/json', disposition:"attachment; filename=\"fallback.json\"; filename*=UTF-8''Solar%20order%20%E2%82%B9.json", content:'{"reference":"MS-1"}'}
+};
+const exportRequests = new Map();
+function customerExportFixture(request) {
+ const url = new URL(request.url);
+ if (growthFixture !== 'customer-journey') return;
+ const handover = url.pathname === '/api/customer/handover/'+fixtureCompany;
+ if (!handover && url.pathname !== '/api/customer/experience/exports/orders/'+fixtureCompany) return;
+ const format = handover ? 'handover' : url.searchParams.get('format');
+ const headers = new Headers(request.headers);
+ const authorized = request.method === 'GET' && !request.graphField && headers.get('X-CSRF-Token') === 'fixture-only' && headers.get('X-Account-ID') === fixtureUser && !headers.has('X-Company-ID');
+ exportRequests.set(format, authorized);
+ const record = handover ? {type:'text/html',content:'<!doctype html><h1>Customer handover record</h1><button data-print>Print</button><script defer src="/src/print-record.js"></script>'} : exportPayloads[format];
+ if (!authorized || !record) return {responseCode:403, body:''};
+ const responseHeaders = [{name:'Content-Type',value:record.type}];
+ if (record.disposition) responseHeaders.push({name:'Content-Disposition',value:record.disposition});
+ return {responseCode:200, responseHeaders, body:Buffer.from(record.content).toString('base64')};
+}
+const pinVerificationRequests=[];
+function pinVerificationFixture(request) {
+ if(growthFixture!=='pin-verification'||request.method!=='POST')return;
+ const path=new URL(request.url).pathname;
+ if(path!=='/api/auth/pin/reset/request')return;
+ const input=JSON.parse(request.postData);
+ pinVerificationRequests.push({path,input,csrf:new Headers(request.headers).get('X-CSRF-Token')});
+ const payload={challenge:fixtureCompany,resendAfter:2,message:'If this account has a verified email, check your inbox.'};
+ return {responseCode:202,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(payload)).toString('base64')};
+}
 function growthData(path,params=new URLSearchParams()){
  if(growthFixture==='quote-roundtrip'){
   const product={id:fixtureStaff,name:'[LOCAL FIXTURE] Solar equipment',category_id:'40000000-0000-4000-8000-000000000001',unit:'unit',kind:'product',category_name:'[LOCAL FIXTURE] Solar panels',image_urls:[],offer_count:1};
@@ -30,11 +62,11 @@ function growthData(path,params=new URLSearchParams()){
  if(growthFixture==='mobile-signin'&&path==='/api/auth/business-signup/status')return {state:'retry',message:'[LOCAL FIXTURE] Email delivery is retrying. No account has been created.'};
  if(growthFixture?.startsWith('trial-')){
   const status=growthFixture.slice(6),running=['active','day4','day5','day7'].includes(status),day=status==='day4'?4:status==='day5'?5:7;
-  const access={managed:true,unlocked:running,hadAccess:running||status==='expired',status:running?'trial':status==='expired'?'expired_or_restricted':'trial_required',trialStart:running?new Date(Date.now()-(day-1)*86400000).toISOString():null,trialEnd:running?new Date(Date.now()+(8-day)*86400000).toISOString():null,trialDay:running?day:null,renewalReminder:running&&day>=5};
+  const access={managed:true,unlocked:running,hadAccess:running||status==='expired',status:running?'trial':status==='expired'?'expired_or_restricted':'subscription_required',trialStart:running?new Date(Date.now()-(day-1)*86400000).toISOString():null,trialEnd:running?new Date(Date.now()+(8-day)*86400000).toISOString():null,trialDay:running?day:null,renewalReminder:running&&day>=5};
   const company={id:fixtureCompany,name:'[LOCAL FIXTURE] Trial company',role:'owner',role_label:'Owner',status:'active',lifecycle:'active',osAccess:access,brand:{}};
   const permissions=['workspace.read','company.setup.read','company.onboarding.manage','company.brand.manage','subscription.read','leads.read','crm.read','quotations.read','orders.read','inventory.read','finance.read','members.read'];
   if(path==='/api/auth/session')return {user:{id:fixtureUser,name:'[LOCAL FIXTURE] Owner',email:'owner@example.invalid',accountType:'business'},companies:[company],activeCompany:company,permissions,customerPermissions:[],platformPermissions:[],csrfToken:'fixture-only'};
-  if(path==='/api/companies/current/os/plans')return {plans:[],contract:null,access,company,freeTrial:{configured:true,versionId:fixtureCompany,name:'[LOCAL FIXTURE] Free scope'},trialEligible:status==='locked',subscriptionEligible:status==='expired',trial:status==='locked'?null:{start_at:access.trialStart||'2026-10-01T00:00:00Z',end_at:access.trialEnd||'2026-10-08T00:00:00Z'},billingAvailable:false,mode:'disabled',reminders:[],trialDays:7};
+  if(path==='/api/companies/current/os/plans')return {plans:[],contract:null,access,company,freeTrial:null,trialEligible:false,subscriptionEligible:!running,trial:status==='locked'?null:{start_at:access.trialStart||'2026-10-01T00:00:00Z',end_at:access.trialEnd||'2026-10-08T00:00:00Z'},billingAvailable:false,mode:'disabled',reminders:[],trialDays:7};
   if(path==='/api/companies/current/operations/dashboard')return {cards:[],priorities:[],boss:{},asOf:new Date().toISOString()};
   if(path==='/api/companies/current/os/leads')return {company:{...company,marketplace_status:'not_requested'},brand:{public_name:company.name},profile:{},business:{},published:false,enquiries:0,access,notice:'[LOCAL FIXTURE] Listing approval is separate; enquiries are not guaranteed.'};
   if(path==='/api/companies/current/setup')return {company:{...company,revision:1,marketplace_status:'not_requested',storefront_published:false},profile:{},brand:{},business:{services:[],service_areas:[]},onboarding:{profile_saved_at:'2026-10-29',brand_saved_at:'2026-10-29',business_saved_at:'2026-10-29'},history:[]};
@@ -165,8 +197,8 @@ function growthData(path,params=new URLSearchParams()){
   if(path==='/api/customer/enquiry-options')return {product:null,vendor,discoverableProducts:[],categories:[],profile:null,submissionKey:fixtureStaff};
   return null;
  }
- if(growthFixture?.startsWith('customer-home-')){
-  const mode=growthFixture.slice('customer-home-'.length),permissions=['customer.profile','customer.enquiries.own','customer.quotations.own','customer.orders.own','customer.installation.own'].filter(p=>mode!=='limited'||p!=='customer.quotations.own');
+ if(growthFixture==='customer-directory'||growthFixture?.startsWith('customer-marketplace')){
+  const mode=growthFixture.slice('customer-'.length),permissions=['customer.profile','customer.enquiries.own','customer.quotations.own','customer.orders.own','customer.installation.own'];
   if(path==='/api/auth/session')return {user:{id:mode.startsWith('marketplace')?fixtureStaff:fixtureUser,name:'[LOCAL FIXTURE] Customer',email:'customer@example.invalid'},companies:[],activeCompany:null,permissions:[],customerPermissions:permissions,platformPermissions:[],csrfToken:'fixture-only',recoveryAvailable:false};
   if(mode.startsWith('marketplace')&&path==='/api/customer/experience/marketplace-context')return {location:{state:'Kerala',district:'[LOCAL FIXTURE] District',pin:'673014'},support:{phone:'+918136906653'}};
   if(mode.startsWith('marketplace')&&path==='/api/public/products'){
@@ -179,15 +211,14 @@ function growthData(path,params=new URLSearchParams()){
   if(path==='/api/public/locations/673014/localities')return {items:[{name:'[LOCAL FIXTURE] Harbour'},{name:'[LOCAL FIXTURE] Hills'}],notice:'[LOCAL FIXTURE] Reviewed locality'};
   if(path==='/api/public/locations/999999/localities')return {items:[],notice:'[LOCAL FIXTURE] No reviewed location'};
   if(path==='/api/customer/enquiry-matches')return {items:[{id:fixtureCompany,name:'[LOCAL FIXTURE] Eligible Solar',city:'[LOCAL FIXTURE] City',service_areas:['[LOCAL FIXTURE] Ernakulam']}],total:1,page:1,pageSize:20,discovery:{mapAvailable:false,nearbyRadiusKm:25,reason:'[LOCAL FIXTURE] Verified company coordinates are unavailable.'},nearby:null};
-  if(path==='/api/public/products'&&mode!=='catalogue-error')return {total:mode==='empty'?0:6,items:[],categories:['Solar Panels','Inverters','Batteries','Solar Water Heaters','Mounting Structures','Accessories'].map((name,i)=>({id:'40000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),name,slug:['solar-panels','inverters','batteries','solar-water-heaters','mounting-structures','accessories'][i],parent_id:null}))};
-  if(path==='/api/customer/experience/overview'&&mode!=='error'){
-   const key={order:'confirmation',installation:'projects',service:'service'}[mode],record={id:fixtureCompany,label:'[LOCAL FIXTURE] Saved record',status:key==='projects'?'active':key==='confirmation'?'awaiting_confirmation':'open',acceptance_mode:'in_app',customer_confirmed_at:null};
-   return {permissions,unreadCount:mode==='enquiry'?2:0,support:{phone:'+918136906653',chatUrl:'https://wa.me/918136906653?text=Fixture'},home:{state:['new','empty','catalogue-error'].includes(mode)?'new':'existing',asOf:'2026-10-23T06:00:00Z',enquiry:['enquiry','history','limited'].includes(mode)?{id:fixtureCompany,title:'[LOCAL FIXTURE] Home solar request',status:mode==='history'?'closed':'quotation_received',recipient_count:3,created_at:'2026-10-12T10:00:00Z',received_at:mode==='limited'?null:'2026-10-14T10:00:00Z',has_viewed:false,...(mode==='limited'?{}:{quotation_count:2})}:null},companies:[],sections:key?[{key,title:'[LOCAL FIXTURE] Saved records',total:1,href:'/customer/orders',items:[record]}]:[],notifications:[],activity:[]};
-  }
+  if(path==='/api/public/vendors')return {items:[{id:fixtureCompany,name:'[LOCAL FIXTURE] Solar company',city:'Kochi',service_areas:[],offered_categories:[],business_type:'installer'}],total:1,page:1,pageSize:20,categories:[]};
+  if(path==='/api/public/products')return {items:[],total:0,page:1,pageSize:20,categories:[]};
+  if(path==='/api/customer/experience/overview')return {permissions,unreadCount:2,support:{phone:'+918136906653'},companies:[],sections:[],notifications:[],activity:[]};
   return null;
  }
  if(['account-customer','account-business'].includes(growthFixture)&&path==='/api/auth/session')return {user:{id:fixtureUser,name:'[LOCAL FIXTURE] Separate account',email:'shared@example.invalid',accountType:growthFixture==='account-business'?'business':'customer'},companies:[],activeCompany:null,permissions:[],customerPermissions:[],platformPermissions:[],csrfToken:'fixture-only',pinAvailable:true,pinEmailAvailable:true,recoveryAvailable:true};
- if(['signin','mobile-signin'].includes(growthFixture)&&path==='/api/auth/session')return {user:null,companies:[],activeCompany:null,permissions:[],customerPermissions:[],platformPermissions:[],csrfToken:'fixture-only',recoveryAvailable:true,pinAvailable:growthFixture==='mobile-signin',pinEmailAvailable:growthFixture==='mobile-signin'};
+ if(['signin','mobile-signin','pin-verification'].includes(growthFixture)&&path==='/api/auth/session')return {user:null,companies:[],activeCompany:null,permissions:[],customerPermissions:[],platformPermissions:[],csrfToken:'fixture-only',recoveryAvailable:true,pinAvailable:growthFixture!=='signin',pinEmailAvailable:growthFixture!=='signin',
+  ...(growthFixture==='pin-verification'?{localPinSignup:true}:{})};
  if(growthFixture==='release-tools'){
  if(path==='/api/companies/current/records/quotations/'+fixtureCompany+'/print')return '<!doctype html><html><head><script defer src="'+base+'/src/print-record.js"></script></head><body><h1>[LOCAL FIXTURE] private printable record</h1><button data-print>Print / save as PDF</button></body></html>';
  const company={id:fixtureCompany,name:'[LOCAL FIXTURE] solar company',role:'owner',lifecycle:'active',status:'active',brand:{}};
@@ -215,6 +246,7 @@ function growthData(path,params=new URLSearchParams()){
   if(path==='/api/auth/session')return {user:{id:fixtureUser,name:'[LOCAL FIXTURE] Customer',email:'customer@example.invalid'},companies:[],activeCompany:null,permissions:[],customerPermissions:['customer.profile','customer.enquiries.own','customer.quotations.own','customer.orders.own','customer.installation.own'],platformPermissions:[],csrfToken:'fixture-only',recoveryAvailable:false};
   if(path==='/api/customer/experience/journeys/'+id)return {enquiry:{id,title:'[LOCAL FIXTURE] Home solar request',status:'preferred'},quotations:[{id,label:quote.reference,status:'preferred',total_paise:'11800'}],orders:[{id,label:'[LOCAL FIXTURE] Order',status:'confirmed'}],projects:[{id,label:'[LOCAL FIXTURE] Installation',status:'active'}],invoices:[{id,label:'[LOCAL FIXTURE] Invoice',status:'issued'}],service:[{id,label:'[LOCAL FIXTURE] Service',status:'received'}],perSection:20};
   if(path==='/api/customer/files')return {items:[]};
+  if(path==='/api/customer/equipment')return {items:[{id,order_id:id,order_reference:'MS-1',equipment_kind:'panel',brand:'MY SOLAR',model:'Panel',serial:'P1'}]};
   if(path==='/api/customer/experience/documents/orders/'+id)return {kind:'orders',id,title:'[LOCAL FIXTURE] Order',hasSnapshot:true,fileAvailable:false,exportFormats:['json','csv'],message:'Generated record exports are available. Uploaded files are not configured.'};
   if(path==='/api/public/products/'+id)return {product,offers:{items:[offer],total:1,page:1,pageSize:20}};
   if(path==='/api/public/products')return {items:[{...product,offer_count:1}],total:1,page:1,pageSize:20,categories:[]};
@@ -226,7 +258,7 @@ function growthData(path,params=new URLSearchParams()){
   const employee=growthFixture==='employee-today',setup=growthFixture==='setup',company={id:fixtureCompany,name:'[LOCAL FIXTURE] Solar company',role:employee?'field_engineer':'owner',role_label:employee?'Field engineer':'Owner',status:'active',lifecycle:setup?'onboarding':'active',brand:{}};
   const permissions=employee?['workspace.read','tasks.own','projects.assigned']:['workspace.read','company.read','company.setup.read','company.onboarding.manage','customers.read','customers.manage','crm.read','crm.manage','leads.read','quotations.read','quotations.manage','members.read','invitations.manage','tasks.own','tasks.manage','finance.read','finance.manage','orders.read','orders.manage','inventory.read','procurement.read','procurement.manage','automation.read'];
   if(path==='/api/auth/session')return {user:{id:fixtureUser,name:'[LOCAL FIXTURE] User',email:'user@example.invalid'},companies:[company],activeCompany:company,permissions,customerPermissions:[],platformPermissions:[],csrfToken:'fixture-only',recoveryAvailable:false};
-  if(path==='/api/companies/current/operations/dashboard')return {boss:employee?null:{sales:{current:'120000',previous:'90000',periods:{current:{from:'2026-10-01',to:'2026-10-28'},previous:{from:'2026-09-01',to:'2026-09-30'}}},activeQuotations:2,team:{activeEmployees:3,overdueTasks:1}},cards:[{kind:'tasks',label:'Assigned tasks',value:0},{kind:'orders',label:'Confirmed orders',value:2}],events:[],priorities:[],outstanding:employee?null:'0',asOf:new Date().toISOString(),scope:'Fictional browser fixture; database behavior tested separately.',gettingStarted:employee?{}:{customers:0,leads:0,quotations:0,employees:0}};
+  if(path==='/api/companies/current/operations/dashboard')return {boss:employee?null:{sales:{current:'5700000',previous:'134040000',periods:{current:{from:'2026-10-01',to:'2026-10-28'},previous:{from:'2026-09-01',to:'2026-09-30'}}},activeQuotations:2,team:{activeEmployees:3,overdueTasks:1}},cards:[{kind:'tasks',label:'Assigned tasks',value:0},{kind:'orders',label:'Confirmed orders',value:2}],events:[],priorities:[],outstanding:employee?null:'0',asOf:new Date().toISOString(),scope:'Fictional browser fixture; database behavior tested separately.',gettingStarted:employee?{}:{customers:0,leads:0,quotations:0,employees:0}};
   if(path==='/api/companies/current/setup/guide')return {company:{...company,revision:1,marketplace_status:'not_requested',storefront_published:false},guide:{completed:0,total:7,canManage:true,choices:{offers_mode:'undecided',team_mode:'undecided',opening_mode:'undecided',communications_reviewed:false},counts:{},communications:{emailConfigured:false,invitationMode:'email'},notice:'[LOCAL FIXTURE] Saved progress only; not activation or publication.',steps:[['company','Company details','/distributor/setup?step=profile'],['identity','Public identity','/distributor/setup?step=brand'],['coverage','Services & coverage','/distributor/setup?step=business'],['offers','Catalogue & your offers','/distributor/offers'],['team','Team access','/distributor/team'],['opening','Opening records','/distributor/setup?step=guide'],['communications','Communication settings','/distributor/setup?step=guide']].map(([id,title,url])=>({id,title,url,state:'todo',detail:'[LOCAL FIXTURE] Review and save actual company records.'}))}};
   if(path==='/api/companies/current/setup')return {workspacePlan:{products:['solar_panels'],team:[{role:'telecaller',count:2}]},company:{...company,revision:1},profile:{business_type:'installer'},brand:{},business:{services:[],service_areas:[],rooftop_available:false,preferred_contact:'email',marketplace_requested:false},onboarding:{profile_saved_at:'2026-10-01',brand_saved_at:'2026-10-01'},history:[],members:[],activity:[],defaults:{},logoHosts:[]};
   return null;
@@ -242,12 +274,204 @@ let inspectFailure=async()=>({});
 const check=(name,ok,detail='')=>{checks.push({name,passed:!!ok,detail});process.stdout.write((ok?'PASS ':'FAIL ')+name+(detail?' · '+detail:'')+'\n');};
 try{
  let port;for(let i=0;i<400;i++){try{port=Number((await readFile(resolve(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]);break;}catch{}await delay(100);}if(!port)throw new Error('Browser debugging endpoint did not start.');
- const targets=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json(),target=targets.find(x=>x.type==='page');ws=new WebSocket(target.webSocketDebuggerUrl);await once(ws,'open');let id=0;const pending=new Map();ws.addEventListener('error',()=>diagnostics.push('Browser WebSocket error'));ws.addEventListener('close',()=>diagnostics.push('Browser WebSocket closed'));ws.addEventListener('message',async event=>{const data=JSON.parse(typeof event.data==='string'?event.data:await event.data.text());if(data.method==='Runtime.exceptionThrown')errors.push(data.params.exceptionDetails.exception?.description||data.params.exceptionDetails.text);if(data.method==='Fetch.requestPaused'){try{const request=data.params.request,value=growthFixture&&(request.method==='GET'||growthFixture==='coordination'&&new URL(request.url).pathname.endsWith('/transfer/preview'))?growthData(new URL(request.url).pathname,new URL(request.url).searchParams):null;if((['os-quote-sources','people-controls','coordination','finance','installation','funding'].includes(growthFixture)||growthFixture?.startsWith('retention'))&&request.method==='POST'&&(new URL(request.url).pathname.startsWith('/api/companies/current/')||new URL(request.url).pathname.startsWith('/api/customer/')))lastPeoplePayload={path:new URL(request.url).pathname,body:JSON.parse(request.postData||'{}'),headers:Object.fromEntries(Object.entries(request.headers).map(([k,v])=>[k.toLowerCase(),v]))};if(holdQuoteTemplates&&growthFixture==='os-quote-sources'&&new URL(request.url).pathname==='/api/companies/current/quotations/templates'){heldQuoteTemplates={id:data.params.requestId,value};return;}if(holdFundingFiles&&growthFixture==='funding'&&new URL(request.url).pathname==='/api/companies/current/files'){heldFundingFiles={id:data.params.requestId,value};return;}if(holdMarketplaceProducts&&new URL(request.url).pathname==='/api/public/products'){heldMarketplaceProducts={id:data.params.requestId,value};return;}if(holdMarketplaceContext&&new URL(request.url).pathname==='/api/customer/experience/marketplace-context'){heldMarketplaceContext={id:data.params.requestId,value};return;}if(growthFixture==='trial-locked'&&request.method==='POST'&&new URL(request.url).pathname==='/api/companies/current/os/trial'){lastPeoplePayload={path:new URL(request.url).pathname,body:JSON.parse(request.postData||'{}')};growthFixture='trial-active';await send('Fetch.fulfillRequest',{requestId:data.params.requestId,responseCode:201,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify({message:'[LOCAL FIXTURE] Free trial. No autopay.'})).toString('base64')});return;}if(growthFixture==='mobile-signin'&&request.method==='POST'&&new URL(request.url).pathname.startsWith('/api/auth/business-signup/')){lastPeoplePayload={path:new URL(request.url).pathname,body:JSON.parse(request.postData||'{}')};const action=new URL(request.url).pathname.split('/').at(-1);const result=businessEmailBlocked?{error:{code:'SIGNUP_EMAIL_UNAVAILABLE',message:'[LOCAL FIXTURE] Verification email unavailable. No account was created.'}}:action==='request'?{challenge:fixtureCompany,message:'[LOCAL FIXTURE] Queued, not delivered.'}:action==='verify'?{verified:true,email:lastPeoplePayload.body.email||'signup@example.invalid'}:null;if(result){await send('Fetch.fulfillRequest',{requestId:data.params.requestId,responseCode:businessEmailBlocked?503:action==='request'?202:200,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(result)).toString('base64')});return;}}if(['signin','mobile-signin'].includes(growthFixture)&&request.method==='POST'&&['/api/auth/login','/api/auth/pin/login'].includes(new URL(request.url).pathname)){await send('Fetch.fulfillRequest',{requestId:data.params.requestId,responseCode:403,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify({error:{code:'MFA_REQUIRED',message:'Enter your authenticator or recovery code to finish signing in.'}})).toString('base64')});return;}if(growthFixture==='mobile-signin'&&request.method==='POST'&&['/api/auth/register','/api/auth/register/confirm'].includes(new URL(request.url).pathname))lastPeoplePayload={path:new URL(request.url).pathname,body:JSON.parse(request.postData||'{}')};if(growthFixture==='mobile-signin'&&request.method==='POST'&&['/api/auth/register','/api/auth/pin/register/request','/api/auth/pin/reset/request','/api/auth/password-reset/request'].includes(new URL(request.url).pathname)){lastPeoplePayload={path:new URL(request.url).pathname,body:JSON.parse(request.postData||'{}')};await send('Fetch.fulfillRequest',{requestId:data.params.requestId,responseCode:202,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify({challenge:fixtureCompany,message:'[LOCAL FIXTURE] Email queued; delivery not confirmed.'})).toString('base64')});return;}if(growthFixture){if(new URL(request.url).pathname.includes('/records/quotations/')){const headers=Object.fromEntries(Object.entries(request.headers).map(([k,v])=>[k.toLowerCase(),v]));privatePrintContext=headers['x-company-id']===fixtureCompany&&headers['x-account-id']===fixtureUser;}await send('Fetch.fulfillRequest',{requestId:data.params.requestId,responseCode:value?200:503,responseHeaders:[{name:'Content-Type',value:typeof value==='string'?'text/html':'application/json'},{name:'Cache-Control',value:'no-store'}],body:Buffer.from(typeof value==='string'?value:JSON.stringify(value||{error:{code:'LOCAL_FIXTURE_ONLY',message:'This browser fixture does not perform business actions.'}})).toString('base64')});}else await send('Fetch.continueRequest',{requestId:data.params.requestId});}catch(error){errors.push(error.message);}}if(data.id&&pending.has(data.id)){const p=pending.get(data.id);pending.delete(data.id);clearTimeout(p.timer);data.error?p.reject(new Error(data.error.message)):p.resolve(data.result);}});
+ const targets=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json(),target=targets.find(x=>x.type==='page');ws=new WebSocket(target.webSocketDebuggerUrl);await once(ws,'open');let id=0;const pending=new Map();ws.addEventListener('error',()=>diagnostics.push('Browser WebSocket error'));ws.addEventListener('close',()=>diagnostics.push('Browser WebSocket closed'));ws.addEventListener('message',async event=>{const data=JSON.parse(typeof event.data==='string'?event.data:await event.data.text());if(data.method==='Runtime.exceptionThrown')errors.push(data.params.exceptionDetails.exception?.description||data.params.exceptionDetails.text);if(data.method==='Fetch.requestPaused'){try{const request=fixtureRequest(data.params.request);const local=customerExportFixture(request)||pinVerificationFixture(request);if(local){await send('Fetch.fulfillRequest',{requestId:data.params.requestId,...local});return;}const value=growthFixture&&(request.method==='GET'||growthFixture==='coordination'&&new URL(request.url).pathname.endsWith('/transfer/preview'))?growthData(new URL(request.url).pathname,new URL(request.url).searchParams):null;if((['os-quote-sources','people-controls','coordination','finance','installation','funding'].includes(growthFixture)||growthFixture?.startsWith('retention'))&&request.method==='POST'&&(new URL(request.url).pathname.startsWith('/api/companies/current/')||new URL(request.url).pathname.startsWith('/api/customer/')))lastPeoplePayload={path:new URL(request.url).pathname,body:JSON.parse(request.postData||'{}'),headers:Object.fromEntries(Object.entries(request.headers).map(([k,v])=>[k.toLowerCase(),v]))};if(holdQuoteTemplates&&growthFixture==='os-quote-sources'&&new URL(request.url).pathname==='/api/companies/current/quotations/templates'){heldQuoteTemplates={id:data.params.requestId,value:fixtureResponse(request,value)};return;}if(holdFundingFiles&&growthFixture==='funding'&&new URL(request.url).pathname==='/api/companies/current/files'){heldFundingFiles={id:data.params.requestId,value:fixtureResponse(request,value)};return;}if(holdMarketplaceProducts&&new URL(request.url).pathname==='/api/public/products'){heldMarketplaceProducts={id:data.params.requestId,value:fixtureResponse(request,value)};return;}if(holdMarketplaceContext&&new URL(request.url).pathname==='/api/customer/experience/marketplace-context'){heldMarketplaceContext={id:data.params.requestId,value:fixtureResponse(request,value)};return;}if(growthFixture==='mobile-signin'&&request.method==='POST'&&new URL(request.url).pathname.startsWith('/api/auth/business-signup/')){lastPeoplePayload={path:new URL(request.url).pathname,body:JSON.parse(request.postData||'{}')};const action=new URL(request.url).pathname.split('/').at(-1);const result=businessEmailBlocked?{error:{code:'SIGNUP_EMAIL_UNAVAILABLE',message:'[LOCAL FIXTURE] Verification email unavailable. No account was created.'}}:action==='request'?{challenge:fixtureCompany,message:'[LOCAL FIXTURE] Queued, not delivered.'}:action==='verify'?{verified:true,email:lastPeoplePayload.body.email||'signup@example.invalid'}:null;if(result){await send('Fetch.fulfillRequest',{requestId:data.params.requestId,responseCode:businessEmailBlocked?503:action==='request'?202:200,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(result)).toString('base64')});return;}}if(['signin','mobile-signin'].includes(growthFixture)&&request.method==='POST'&&['/api/auth/login','/api/auth/pin/login'].includes(new URL(request.url).pathname)){await send('Fetch.fulfillRequest',{requestId:data.params.requestId,responseCode:403,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify({error:{code:'MFA_REQUIRED',message:'Enter your authenticator or recovery code to finish signing in.'}})).toString('base64')});return;}if(growthFixture==='mobile-signin'&&request.method==='POST'&&['/api/auth/register','/api/auth/register/confirm'].includes(new URL(request.url).pathname))lastPeoplePayload={path:new URL(request.url).pathname,body:JSON.parse(request.postData||'{}')};if(growthFixture==='mobile-signin'&&request.method==='POST'&&['/api/auth/register','/api/auth/pin/register/request','/api/auth/pin/reset/request','/api/auth/password-reset/request'].includes(new URL(request.url).pathname)){lastPeoplePayload={path:new URL(request.url).pathname,body:JSON.parse(request.postData||'{}')};await send('Fetch.fulfillRequest',{requestId:data.params.requestId,responseCode:202,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify({challenge:fixtureCompany,message:'[LOCAL FIXTURE] Email queued; delivery not confirmed.'})).toString('base64')});return;}if(growthFixture){if(new URL(request.url).pathname.includes('/records/quotations/')){const headers=Object.fromEntries(Object.entries(request.headers).map(([k,v])=>[k.toLowerCase(),v]));privatePrintContext=headers['x-company-id']===fixtureCompany&&headers['x-account-id']===fixtureUser;}await send('Fetch.fulfillRequest',{requestId:data.params.requestId,responseCode:value?200:503,responseHeaders:[{name:'Content-Type',value:typeof value==='string'?'text/html':'application/json'},{name:'Cache-Control',value:'no-store'}],body:Buffer.from(typeof value==='string'?value:JSON.stringify(fixtureResponse(request,value||{error:{code:'LOCAL_FIXTURE_ONLY',message:'This browser fixture does not perform business actions.'}}))).toString('base64')});}else await send('Fetch.continueRequest',{requestId:data.params.requestId});}catch(error){errors.push(error.message);}}if(data.id&&pending.has(data.id)){const p=pending.get(data.id);pending.delete(data.id);clearTimeout(p.timer);data.error?p.reject(new Error(data.error.message)):p.resolve(data.result);}});
  const send=(method,params={})=>new Promise((resolve,reject)=>{const key=++id,timer=setTimeout(()=>{pending.delete(key);reject(new Error('Browser command timed out: '+method));},45000);pending.set(key,{resolve,reject,timer});ws.send(JSON.stringify({id:key,method,params}));});
  const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
  inspectFailure=()=>evaluate(`({path:location.hash,customerModule:typeof CustomerDashboard,sessionLoading:Account.session.loading,sessionError:Account.session.error,fixtureResources:performance.getEntriesByType('resource').filter(x=>x.name.includes('/api/')).slice(-8).map(x=>new URL(x.name).pathname),heading:document.querySelector('main h1')?.textContent,main:document.querySelector('main')?.textContent.slice(0,1200),catalogue:document.querySelector('.cd-catalogue')?.textContent,products:document.querySelectorAll('.cd-product').length,bodyClass:document.querySelector('.customer-desktop-shell')?.className})`);
  const wait=async expression=>{for(let i=0;i<150;i++){if(await evaluate(expression))return;await delay(100);}throw new Error('Browser state timed out: '+expression);};
- const navigate=async hash=>{await send('Page.navigate',{url:base+'/#'+hash});await wait(`typeof currentPath!=='undefined' && currentPath===${JSON.stringify(hash.split('?')[0])} && document.querySelector('main')?.textContent.trim().length>0`);await delay(150);};
+ const chooseQuoteLocation=async(name,value)=>{
+  const field=JSON.stringify('[data-quote-location-field="'+name+'"] input[role=combobox]');
+  const input='document.querySelector('+field+')';
+  await wait(`${input} && !${input}.disabled`);
+  await evaluate(`${input}.focus();${input}.select()`);
+  await send('Input.insertText',{text:value});
+  const listbox=`document.getElementById(${input}.getAttribute('aria-controls'))`;
+  const option=`Array.from(${listbox}?.querySelectorAll('[role=option]') || []).find(item=>item.textContent.trim()===${JSON.stringify(value)})`;
+  await wait(`!!(${option})`);
+  await evaluate(`(${option}).scrollIntoView({block:'nearest',behavior:'instant'})`);
+  const point=await evaluate(`(()=>{const r=(${option}).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
+  for(const type of ['mousePressed','mouseReleased'])await send('Input.dispatchMouseEvent',{type,button:'left',clickCount:1,...point});
+  await wait(`document.getElementById('purchase-enquiry').elements.namedItem(${JSON.stringify(name)}).value===${JSON.stringify(value)}
+    && ${input}.getAttribute('aria-expanded')!=='true'`);
+ };
+ const openDashboardLanguage=async()=>{
+  await evaluate("document.querySelector('button.cd-language-trigger').focus()");
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+  await wait("document.querySelectorAll('.cd-language-surface [role=listbox] [role=option]').length===13");
+ };
+ const selectDashboardLanguage=async(language)=>{
+  await openDashboardLanguage();
+  const selector=JSON.stringify('.cd-language-surface [role=listbox] [role=option][data-key="'+language+'"]');
+  await evaluate(`document.querySelector(${selector}).scrollIntoView({block:'nearest'})`);
+  const point=await evaluate(`(()=>{const r=document.querySelector(${selector}).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});
+  await wait(`document.documentElement.lang===${JSON.stringify(language)} && !document.querySelector('.cd-language-surface [role=listbox]') && !!document.querySelector('button.cd-language-trigger')`);
+ };
+ const navigate=async hash=>{await send('Page.navigate',{url:base+'/#'+hash});await wait(`typeof currentPath!=='undefined' && currentPath===${JSON.stringify(hash.split('?')[0])} && document.querySelector('main:not([aria-busy="true"])')?.textContent.trim().length>0`);await delay(150);};
+ const checkTvSalesOverview = async () => {
+  // Resize the mounted chart as a user would when moving the dashboard to a TV and back.
+  for (const [width,height] of [[1920,1080],[2560,1440],[3840,2160],[1920,1080]]) {
+   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+   await wait(`(() => {
+    const host = document.querySelector('.boss-sales-plot');
+    const svg = host?.querySelector('svg.apexcharts-svg');
+    if (!svg || svg.querySelectorAll('.apexcharts-bar-area').length !== 2) return false;
+    const plot = host.getBoundingClientRect(), chart = svg.getBoundingClientRect();
+    return plot.height > 0 && Math.abs(plot.width-chart.width) <= 2 && Math.abs(plot.height-chart.height) <= 2;
+   })()`);
+   const state = await evaluate(`(() => {
+    const panel = document.querySelector('.boss-sales'), bounds = panel.getBoundingClientRect();
+    const labels = [...panel.querySelectorAll('.boss-sales-totals dt, .boss-sales-totals dd')];
+    const note = panel.querySelector('.boss-note'), report = panel.querySelector('a[href*="report=sales"]');
+    const bars = [...panel.querySelectorAll('svg.apexcharts-svg .apexcharts-bar-area')];
+    const elements = [panel.querySelector('h2'), report, ...labels, note, ...bars];
+    const axisLabels = [...panel.querySelectorAll('.apexcharts-yaxis-label, .apexcharts-xaxis-label')]
+     .filter(node => node.getBoundingClientRect().height > 0);
+    const [previous,current] = bars.map(node => node.getBoundingClientRect());
+    return {
+     values: labels.filter(node => node.tagName === 'DD').map(node => node.textContent.trim()),
+     sharedScale: previous.width > current.width && Math.abs(current.width-previous.width*57000/1340400) <= 2,
+     smallestText: Math.min(...[...labels, note, report, ...axisLabels].map(node => parseFloat(getComputedStyle(node).fontSize))),
+     fits: elements.every(node => {
+      if (!node) return false;
+      const box = node.getBoundingClientRect();
+      return box.width > 0 && box.height > 0 && box.left >= bounds.left-1 && box.right <= bounds.right+1
+       && box.top >= bounds.top-1 && box.bottom <= bounds.bottom+1;
+     }) && panel.scrollWidth <= panel.clientWidth+1 && panel.scrollHeight <= panel.clientHeight+1,
+     labelsReadable: labels.every(node => node.scrollWidth <= node.clientWidth+1),
+     singleLineTotals: labels.filter(node => node.tagName === 'DD').every(node => {
+      const text = document.createRange();
+      text.selectNodeContents(node);
+      return text.getBoundingClientRect().height < 1.6 * parseFloat(getComputedStyle(node).lineHeight);
+     })
+    };
+   })()`);
+   check('Sales Overview shows both exact totals at '+width+'x'+height,
+    state.values.join('|') === '₹13,40,400.00|₹57,000.00');
+   check('Sales Overview fits heading, report, both bars, labels and note at '+width+'x'+height, state.fits && state.labelsReadable);
+   check('Sales Overview keeps each full rupee total on a single line at '+width+'x'+height, state.singleLineTotals);
+   check('Sales Overview plots both rupee amounts on one horizontal scale at '+width+'x'+height, state.sharedScale);
+   check('Sales Overview scales its period, report and axis text at '+width+'x'+height,
+    state.smallestText >= (width >= 3840 ? 18 : 14), state.smallestText+'px');
+  }
+ };
+ const checkSigninCountryPicker = async () => {
+  await navigate('/customer/login');
+  await wait("!!document.querySelector('#signin-dialog .calling-code-trigger')");
+  const press = async (key, windowsVirtualKeyCode) => {
+   for (const type of ['keyDown','keyUp']) await send('Input.dispatchKeyEvent',{type,key,code:key,windowsVirtualKeyCode});
+  };
+  const formData = "new FormData(document.getElementById('account-login'))";
+  check('customer calling code defaults to India',await evaluate(
+   `${formData}.get('countryCode') === '+91' && document.querySelector('.calling-code-trigger').textContent.includes('🇮🇳')`
+  ));
+  await evaluate("document.querySelector('.calling-code-trigger').focus()");
+  await press('Enter',13);
+  await wait("!!document.querySelector('#signin-dialog [role=listbox] [role=option]')");
+  await press('Escape',27);
+  await wait("document.querySelector('#signin-dialog:modal') && !document.querySelector('[role=listbox]')");
+  check('closing the calling-code menu restores keyboard focus in the sign-in dialog',
+   await evaluate("document.activeElement.matches('.calling-code-trigger')"));
+  await press('Enter',13);
+  await wait("!!document.querySelector('#signin-dialog input[type=search]')");
+  await evaluate("document.querySelector('#signin-dialog input[type=search]').focus()");
+  await send('Input.insertText',{text:'United Kingdom'});
+  await wait("Array.from(document.querySelectorAll('#signin-dialog [role=option]')).some(item => item.textContent.includes('United Kingdom'))");
+  const point = await evaluate(`(() => {
+   const option = Array.from(document.querySelectorAll('#signin-dialog [role=option]')).find(item => item.textContent.includes('United Kingdom'));
+   option.scrollIntoView({block:'nearest'});
+   const box = option.getBoundingClientRect();
+   const x = box.left + box.width / 2, y = box.top + box.height / 2;
+   return option.contains(document.elementFromPoint(x,y)) ? {x,y} : null;
+  })()`);
+  check('calling-code choices are clickable inside the modal',Boolean(point));
+  if(point) {
+   await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point});
+   await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});
+   await wait(`${formData}.get('countryCode') === '+44' && document.activeElement.name === 'mobile' && !document.querySelector('#signin-dialog [role=listbox]')`);
+   check('selected flag and submitted calling code agree',await evaluate(
+    `document.querySelector('.calling-code-trigger').textContent.includes('🇬🇧') && ${formData}.getAll('countryCode').length === 1`
+   ));
+  }
+  await evaluate("document.querySelector('.calling-code-trigger').focus()");
+  await press('Enter',13);
+  await wait("!!document.querySelector('#signin-dialog input[type=search]')");
+  await evaluate("document.querySelector('#signin-dialog input[type=search]').focus()");
+  await send('Input.insertText',{text:'Canada'});
+  await wait("Array.from(document.querySelectorAll('#signin-dialog [role=option]')).some(item => item.textContent.includes('Canada'))");
+  await press('ArrowDown',40);
+  await press('Enter',13);
+  await wait(`${formData}.get('countryCode') === '+1' && document.activeElement.name === 'mobile'`);
+  check('keyboard country selection preserves the flag for a shared calling code and returns to the mobile field',
+   await evaluate("document.querySelector('.calling-code-trigger').textContent.includes('🇨🇦')"));
+ };
+ const checkPinLoginVerification = async () => {
+  const previous=growthFixture;
+  growthFixture='pin-verification';
+  try {
+   await evaluate('Account.refresh()');
+   await navigate('/customer/login');
+   check('PIN login asks only for credentials',await evaluate("!!document.querySelector('#account-login [name=pin]') && !document.querySelector('#signin-dialog [name=otp],.pin-delivery-options')"));
+   await navigate('/recover?method=pin');
+   const recovery = '#recovery-dialog [data-pin-recovery]';
+   await wait(`!!document.querySelector('${recovery} input[name=mobile]')`);
+   check('recovery offers only email',await evaluate(`document.querySelector('${recovery} button[type=submit]').textContent.trim()==='Send email code' && !document.querySelector('${recovery} a[href*=verifyRecoveryPhone]')`));
+   await evaluate(`document.querySelector('${recovery} input[name=mobile]').value='9876540000';document.querySelector('${recovery} button[type=submit]').click()`);
+   await wait(`!!document.querySelector('${recovery} input[name=otp]')`);
+   check('email recovery sends the registered number with CSRF and enforces resend cooldown',pinVerificationRequests.at(-1)?.input.mobile==='9876540000' && pinVerificationRequests.at(-1)?.csrf==='fixture-only' && await evaluate(`document.querySelector('${recovery} .pin-verification-actions button').disabled`));
+   await wait(`!document.querySelector('${recovery} .pin-verification-actions button').disabled`);
+   const previousSend=pinVerificationRequests.at(-1);
+   await evaluate(`document.querySelector('${recovery} .pin-verification-actions button').click()`);
+   await wait(`!!document.querySelector('${recovery} [role=timer]')`);
+   check('email recovery resends for the original mobile',pinVerificationRequests.at(-1)!==previousSend && JSON.stringify(pinVerificationRequests.at(-1)?.input)===JSON.stringify(previousSend.input));
+  } finally {growthFixture=previous;await evaluate('Account.refresh()');}
+ };
+ const runCustomerExportChecks = async () => {
+  const dir = resolve(profile,'exports');
+  await mkdir(dir,{recursive:true});
+  await send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:dir});
+  await navigate(`/customer/documents?kind=orders&id=${fixtureCompany}`);
+  await wait(`!!document.querySelector('a[href*="format=html"][target="_blank"]')`);
+  // Retain a reference for inspection of the real browser popup after the application severs its opener.
+  await evaluate(`window.__originalOpen = window.open; window.open = (...args) => window.__exportTab = window.__originalOpen(...args)`);
+  try {
+   await send('Runtime.evaluate',{expression:`document.querySelector('a[href*="format=html"][target="_blank"]').click()`,userGesture:true});
+   await wait(`window.__exportTab?.document.querySelector('iframe.private-site-preview')?.srcdoc.includes('Saved order')`);
+   check('customer printable HTML opens in an isolated popup with printing permitted',await evaluate(`(() => {
+    const frame = window.__exportTab.document.querySelector('iframe');
+    return window.__exportTab.opener === null && frame.contentDocument === null && frame.sandbox.contains('allow-scripts') && frame.sandbox.contains('allow-modals') && !frame.sandbox.contains('allow-same-origin');
+   })()`));
+  } finally {
+   await evaluate(`window.__exportTab?.close(); window.open = window.__originalOpen; delete window.__exportTab; delete window.__originalOpen`);
+  }
+  for (const [format,filename] of [['csv','solar-order.csv'],['json','Solar order ₹.json']]) {
+   await send('Runtime.evaluate',{expression:`document.querySelector('a[download][href*="format=${format}"]').click()`,userGesture:true});
+   let received = false;
+   for (let attempt = 0; attempt < 100 && !received; attempt++) {
+    try { received = await readFile(resolve(dir,filename),'utf8') === exportPayloads[format].content; }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (!received) await delay(50);
+   }
+   check('customer '+format.toUpperCase()+' download preserves the response filename and contents',received);
+  }
+  await navigate('/customer/equipment');
+  await wait(`!!document.querySelector('a[href*="/api/customer/handover/"]')`);
+  await evaluate(`window.__originalOpen = window.open; window.open = () => null; document.querySelector('a[href*="/api/customer/handover/"]').click()`);
+  try {
+   await wait(`document.querySelector('a[href*="/api/customer/handover/"] + iframe.private-site-preview')?.srcdoc.includes('Customer handover record')`);
+   check('a browser-blocked popup opens the customer equipment handover inline in a sandbox',await evaluate(`(() => {
+    const frame = document.querySelector('a[href*="/api/customer/handover/"] + iframe');
+    return frame.contentDocument === null && frame.sandbox.contains('allow-modals') && !frame.sandbox.contains('allow-same-origin');
+   })()`));
+  } finally {
+   await evaluate(`window.open = window.__originalOpen; delete window.__originalOpen; document.querySelector('a[href*="/api/customer/handover/"] + iframe')?.remove()`);
+  }
+  check('each protected customer export and handover sends the session CSRF token and account header',[...Object.keys(exportPayloads),'handover'].every(format=>exportRequests.get(format)));
+  const resources = await Promise.all(['/styles.css','/organization.css','/src/print-record.js'].map(path=>fetch(base+path)));
+  check('public print styles and script can load from the isolated record',resources.every(response=>response.ok && response.headers.get('Cross-Origin-Resource-Policy') === 'cross-origin') && (await resources[2].text()).includes('window.print()'));
+ };
  const runOnboardingChecks=async()=>{
  for(const mode of ['account-business','setup']){
   growthFixture=mode;await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
@@ -305,40 +529,184 @@ try{
  check('SIA saved team and products resume without creating another company',await evaluate('document.querySelector("[data-scs-role=telecaller]").checked && document.querySelector("[data-scs-count=telecaller]").value==="2" && document.querySelector("[name=planProducts][value=solar_panels]").checked && !document.querySelector("[name=operationKey]")'));
  };
  await send('Runtime.enable');await send('Page.enable');await send('Network.enable');await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:100000000,uploadThroughput:100000000});await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
- for(const route of ['/distributor/dashboard?demo=1','/customer/dashboard?demo=1','/customer/compare?demo=1','/customer/installation?demo=1','/sia?demo=1','/states']){await navigate(route);check('desktop route '+route,await evaluate(`document.querySelector('h1').textContent.trim().length>0`));}
+ for(const route of ['/distributor/dashboard?demo=1','/vendors?demo=1','/customer/compare?demo=1','/customer/installation?demo=1','/sia?demo=1','/states']){await navigate(route);check('desktop route '+route,await evaluate(`document.querySelector('h1').textContent.trim().length>0`));}
  await writeFile(resolve(output,'desktop.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await navigate('/distributor/projects?demo=1');check('mobile workspace avoids page-level horizontal overflow',await evaluate('document.documentElement.scrollWidth<=innerWidth+2'));
- await evaluate(`document.querySelector('.mobile-toggle').click()`);check('workspace menu opens as modal and preserves main isolation',await evaluate(`document.querySelector('.sidebar.open')?.getAttribute('aria-modal')==='true' && document.getElementById('main').hasAttribute('inert')`));await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});check('Escape closes workspace menu',await evaluate(`!document.getElementById('main').hasAttribute('inert')`));
+ await send('Emulation.setTouchEmulationEnabled',{enabled:true});
+ const tapWorkspaceControl = async (selector) => {
+  const point = await evaluate(`(() => {
+   const element = document.querySelector(${JSON.stringify(selector)});
+   const rect = element.getBoundingClientRect();
+   return {x: rect.x + rect.width/2, y: rect.y + rect.height/2};
+  })()`);
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  // Wait beyond React Aria's delayed fallback click to catch a second activation.
+  await delay(250);
+ };
+ await tapWorkspaceControl('.mobile-toggle');
+ check('one phone tap keeps the workspace drawer open',await evaluate(`document.querySelector('.sidebar.open')?.getAttribute('aria-modal')==='true' && document.querySelector('#main').inert`));
+ await tapWorkspaceControl('.sidebar-close');
+ check('one tap on Close keeps the workspace drawer closed',await evaluate(`!document.querySelector('.sidebar.open') && !document.querySelector('#main').inert`));
+ await tapWorkspaceControl('.mobile-toggle');
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape'});
+ check('Escape closes the reopened workspace drawer',await evaluate(`!document.querySelector('.sidebar.open') && !document.querySelector('#main').inert`));
+ await send('Emulation.setTouchEmulationEnabled',{enabled:false});
+ await navigate('/');
+ await evaluate(`document.querySelector('[data-ph-mobile]').click(); document.getElementById('ph-trigger-learn').click(); document.querySelector('#ph-panel-learn a').focus(); render()`);
+ check('mobile public drawer keeps its section and focus during a page refresh', await evaluate(`
+   document.querySelector('#ph-navigation[aria-modal="true"]') &&
+   document.querySelector('[data-ph-mobile]').getAttribute('aria-expanded') === 'true' &&
+   document.getElementById('main').inert && !document.getElementById('ph-panel-learn').hidden &&
+   document.activeElement === document.querySelector('#ph-panel-learn a')
+ `));
+ await evaluate(`document.querySelector('#ph-navigation [data-ph-mobile-close]').click(); render()`);
+ check('a refresh after dismissal leaves the mobile public drawer closed', await evaluate(`
+   document.querySelector('[data-ph-mobile]').getAttribute('aria-expanded') === 'false' &&
+   !document.getElementById('main').inert
+ `));
  await navigate('/customer/login');await wait(`document.getElementById('account-login')!==null`);await evaluate(`document.querySelector('#account-login [name=mobile]').value='9876504321'`);
  await evaluate(`document.querySelector('[data-ph-mobile]').click()`);await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});check('public menu preserves typed mobile sign-in form',await evaluate(`document.querySelector('#account-login [name=mobile]').value==='9876504321'`));
  for(const language of ['ml','ta','en']){await evaluate(`document.getElementById('language').value='${language}';document.getElementById('language').dispatchEvent(new Event('change',{bubbles:true}))`);check('language '+language+' preserves customer mobile sign-in and sets document language',await evaluate(`document.documentElement.lang==='${language}' && document.querySelector('#account-login [name=mobile]').value==='9876504321'`));}
  await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});await wait(`navigator.onLine===false && !document.querySelector('.offline-banner').hidden`);check('offline notification preserves typed customer mobile sign-in',await evaluate(`document.querySelector('#account-login [name=mobile]').value==='9876504321'`));await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:100000000,uploadThroughput:100000000});await wait('navigator.onLine');
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab'});check('keyboard Tab reaches an interactive element',await evaluate(`document.activeElement!==document.body`));
  await writeFile(resolve(output,'mobile.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
- await navigate('/products');await wait(`document.querySelector('.sm-empty[role=alert]')!==null`);check('unavailable public catalogue does not display fictional vendors as real content',await evaluate(`!document.querySelector('main').textContent.includes('Sunfield') && document.querySelector('main').textContent.includes('Products could not be loaded')`));
+ await navigate('/search');await wait(`document.querySelector('.sm-empty[role=alert]')!==null`);check('unavailable public catalogue does not display fictional vendors as real content',await evaluate(`!document.querySelector('main').textContent.includes('Sunfield') && document.querySelector('main').textContent.includes('Products could not be loaded')`));
  if(!process.env.BROWSER_PRODUCT_FIRST_ONLY){await wait(`!!navigator.serviceWorker.controller`);const keys=await evaluate(`(async()=>{const names=await caches.keys(),out=[];for(const name of names){const c=await caches.open(name);for(const r of await c.keys())out.push(new URL(r.url).pathname);}return out;})()`);check('real browser worker cache excludes private APIs and app navigation',keys.every(x=>!x.startsWith('/api')&&x!=='/'&&x!=='/index.html'),keys.length+' public static entries');}
  // Read-only fictional fixtures verify rendering/controls; real backend and
  // authorization behavior is covered by the isolated PostgreSQL integrations.
  await send('Fetch.enable',{patterns:[{urlPattern:'*/api/*',requestStage:'Request'}]});
- if(process.env.BROWSER_ONBOARDING_ONLY){await runOnboardingChecks();}
+ if(process.env.BROWSER_EXPORTS_ONLY){growthFixture='customer-journey';await evaluate('Account.refresh()');await runCustomerExportChecks();}
+ else if(process.env.BROWSER_OWNER_SALES_TV_ONLY){
+  growthFixture='owner-today';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
+  await navigate('/distributor/dashboard');await wait('!!document.querySelector(".boss-sales-plot")');
+  await checkTvSalesOverview();
+ }
+ else if(process.env.BROWSER_PIN_VERIFICATION_ONLY){await checkPinLoginVerification();}
+ else if(process.env.BROWSER_SIGNIN_COUNTRY_ONLY){growthFixture='mobile-signin';await evaluate('Account.refresh()');await checkSigninCountryPicker();}
+ else if(process.env.BROWSER_ONBOARDING_ONLY){await runOnboardingChecks();}
  else if(process.env.BROWSER_DISTRICT_ONLY||process.env.BROWSER_PRODUCT_FIRST_ONLY){
   growthFixture='quote-roundtrip';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
   await evaluate(`(()=>{const api=Account.api;window.__districtOriginal=api;Account.api=(url,method,body)=>{if(url!=='/customer/enquiry-matches')return api(url,method,body);window.__districtLastBody=body;if(window.__districtMode==='error')return Promise.reject(new Error('Unable to check companies. Please try again.'));const items=window.__districtMode==='empty'?[]:[{id:'${fixtureCompany}',name:'[LOCAL FIXTURE] Eligible Solar',city:'[LOCAL FIXTURE] City',service_areas:['[LOCAL FIXTURE] Whole Ernakulam']}];return Promise.resolve({items,total:items.length,page:1,pageSize:20,discovery:{mapAvailable:false,reason:'[LOCAL FIXTURE] Verified company coordinates are unavailable.'},nearby:null});};})()`);
+  const directoryTrigger=name=>'#market-filter [data-slot=base]:has([name="'+name+'"]) button[data-slot=trigger]';
+  const directoryKey=async(key,code)=>{
+   for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key,code:key,windowsVirtualKeyCode:code});
+  };
+  const filterToggle="document.querySelector('[data-directory-filters-toggle]')";
+  const toggleDirectoryFilters=async expanded=>{
+   await evaluate(filterToggle+'.focus()');
+   await directoryKey('Enter',13);
+   await wait(filterToggle+".getAttribute('aria-expanded')==='"+expanded+"'");
+  };
+  const openDirectorySelect=async name=>{
+   const selector=JSON.stringify(directoryTrigger(name));
+   await wait(`!!document.querySelector(${selector}) && !document.querySelector(${selector}).disabled`);
+   await evaluate(`document.querySelector(${selector}).focus()`);
+   await directoryKey('Enter',13);
+   await wait("!!document.querySelector('[role=listbox] [role=option]')");
+  };
+  const chooseDirectoryOption=async value=>{
+   const selector=JSON.stringify('[role=listbox] [role=option][data-key="'+value+'"]');
+   await wait(`!!document.querySelector(${selector})`);
+   await evaluate(`document.querySelector(${selector}).scrollIntoView({block:'nearest',behavior:'instant'})`);
+   const point=await evaluate(`(()=>{const r=document.querySelector(${selector}).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
+   await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point});
+   await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});
+   await wait("!document.querySelector('[role=listbox]')");
+  };
   for(const [width,label] of [[390,'mobile'],[1280,'desktop']]){
-   await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<768});await navigate('/vendors');await wait(`!!document.querySelector('[data-vendor-district-filter]')`);
-   await evaluate(`(()=>{const f=document.querySelector('[data-vendor-district-filter]');f.elements.state.value='Kerala';f.elements.state.dispatchEvent(new Event('change',{bubbles:true}));f.elements.district.value='Kannur';})()`);
-   check('company directory offers dependent State and District selectors on '+label,await evaluate(`(()=>{const f=document.querySelector('[data-vendor-district-filter]');return f.elements.state.value==='Kerala'&&f.elements.district.value==='Kannur'&&[...f.elements.district.options].some(o=>o.value==='Kozhikode')&&!f.elements.pin&&!f.elements.area&&document.documentElement.scrollWidth<=innerWidth+2;})()`));
-   await evaluate(`(()=>{const f=document.querySelector('[data-vendor-district-filter]');f.elements.state.value='Tamil Nadu';f.elements.state.dispatchEvent(new Event('change',{bubbles:true}));})()`);
-   check('changing directory State clears the old District on '+label,await evaluate(`(()=>{const f=document.querySelector('[data-vendor-district-filter]');return !f.elements.district.value&&[...f.elements.district.options].some(o=>o.value==='Chennai')&&![...f.elements.district.options].some(o=>o.value==='Kannur');})()`));
-   if(label==='desktop'){await evaluate(`(()=>{const state=document.querySelector('[data-vendor-district-filter] [name=state]');state.value='';state.focus();})()`);await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowDown',code:'ArrowDown'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowDown',code:'ArrowDown'});check('directory State selector supports keyboard navigation',await evaluate(`document.activeElement.name==='state'&&!!document.activeElement.value`));}
+   await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<768});
+   await navigate('/vendors');
+   await wait('!!'+filterToggle);
+   check('directory opens with filters collapsed on '+label,await evaluate(filterToggle+".getAttribute('aria-expanded')==='false' && "+filterToggle+".getAttribute('aria-controls')==='cd-company-filter-options'"));
+   const rooftopShortcut = "document.querySelector('.cd-company-service-choice')";
+   await evaluate(rooftopShortcut+'.click()');
+   await wait("location.hash.includes('service=rooftop_installation') && "+rooftopShortcut+"?.getAttribute('aria-pressed')==='true'");
+   check('service shortcut applies from the directory hero on '+label,await evaluate("document.querySelector('#market-filter [name=service]').value==='rooftop_installation'"));
+   await evaluate(rooftopShortcut+'.click()');
+   await wait("location.hash==='#/vendors' && "+rooftopShortcut+"?.getAttribute('aria-pressed')==='false'");
+   check('tapping an active directory service restores all services on '+label,await evaluate("!document.querySelector('#market-filter [name=service]').value"));
+   await toggleDirectoryFilters(true);
+   await openDirectorySelect('state');
+   await chooseDirectoryOption('Kerala');
+   await openDirectorySelect('district');
+   const hasKozhikode=await evaluate(`!!document.querySelector('[role=option][data-key="Kozhikode"]')`);
+   await chooseDirectoryOption('Kannur');
+   check('company directory offers dependent State and District selectors on '+label,hasKozhikode&&await evaluate(`(()=>{const f=document.querySelector('#market-filter');return f.elements.state.value==='Kerala'&&f.elements.district.value==='Kannur'&&!f.elements.pin&&!f.elements.area&&document.documentElement.scrollWidth<=innerWidth+2;})()`));
+   await evaluate("document.querySelector('#market-filter input[name=search]').focus()");
+   await send('Input.insertText',{text:'solar'});
+   await toggleDirectoryFilters(false);
+   check('collapsed filters keep keyboard focus outside the hidden panel on '+label,await evaluate(`(()=>{
+    const panel=document.getElementById('cd-company-filter-options');
+    panel?.querySelector('button:not([disabled])')?.focus();
+    return document.activeElement===${filterToggle};
+   })()`));
+   await toggleDirectoryFilters(true);
+   check('reopening filters retains the search and location draft on '+label,await evaluate(`(()=>{
+    const {elements}=document.querySelector('#market-filter');
+    return elements.search.value==='solar' && elements.state.value==='Kerala' && elements.district.value==='Kannur' && location.hash==='#/vendors';
+   })()`));
+   await openDirectorySelect('state');
+   await chooseDirectoryOption('Tamil Nadu');
+   await openDirectorySelect('district');
+   check('changing directory State clears the old District on '+label,await evaluate(`!document.querySelector('#market-filter [name=district]').value && !!document.querySelector('[role=option][data-key="Chennai"]') && !document.querySelector('[role=option][data-key="Kannur"]')`));
+   await directoryKey('Escape',27);
+   await wait("!document.querySelector('[role=listbox]')");
+   if(label==='desktop'){
+    await openDirectorySelect('state');
+    await directoryKey('Home',36);
+    await directoryKey('ArrowDown',40);
+    await directoryKey('Enter',13);
+    await wait("!document.querySelector('[role=listbox]')");
+    check('directory State selector supports keyboard navigation',await evaluate(`(()=>{const state=document.querySelector('#market-filter [name=state]');return !!state.value&&state.value!=='Tamil Nadu';})()`));
+    // Use Chromium's permission prompt state and synthetic position with the public directory fixture.
+    await evaluate(`(async()=>{
+      const original=Account.api;
+      const directory=await original('/public/vendors');
+      window.__nearbyRequests=[];
+      Account.api=(url,method,body)=>{
+        if(url!=='/public/vendors/nearby')return original(url,method,body);
+        window.__nearbyRequests.push({method,body});
+        return Promise.resolve({...directory,location:{state:'Kerala',district:'Ernakulam'},
+          items:directory.items.map(company=>({...company,matchType:'city',distanceKm:2.5}))});
+      };
+      window.__restoreNearbyFixture=()=>{Account.api=original;};
+    })()`);
+    await send('Emulation.setGeolocationOverride',{latitude:9.985432,longitude:76.287654,accuracy:20});
+    const permission={permission:{name:'geolocation'},origin:base};
+    await send('Browser.setPermission',{...permission,setting:'denied'});
+    await evaluate("document.querySelector('[data-find-nearby]').click()");
+    await wait("/allow|permission|blocked|denied/i.test(document.querySelector('[data-nearby-status]')?.textContent||'')");
+    check('denied location keeps manual company search available',await evaluate("!window.__nearbyRequests.length && !location.hash.includes('nearby=1') && !!document.querySelector('.cd-company-card')"));
+    await send('Browser.setPermission',{...permission,setting:'granted'});
+    await evaluate("document.querySelector('[data-find-nearby]').click()");
+    await wait("!!document.querySelector('[data-nearby-distance]')");
+    check('retry applies the browser position and shows the company distance',await evaluate(`(()=>{
+      const [req]=window.__nearbyRequests;
+      return req?.method==='POST' && Math.abs(req.body.latitude-9.985432)<0.0006 && Math.abs(req.body.longitude-76.287654)<0.0006
+        && location.hash.includes('nearby=1') && !location.hash.includes('76.287654');
+    })()`));
+    await send('Browser.resetPermissions');
+    await evaluate('window.__restoreNearbyFixture()');
+   }
    await navigate('/customer/enquiry/new?guided=home');await wait(`!!document.querySelector('[data-quote-product="${fixtureStaff}"]')`);
-   await evaluate(`(()=>{const f=document.getElementById('purchase-enquiry');f.querySelector('[data-quote-product="${fixtureStaff}"]').click();const choose=(name,value)=>{const wrapper=f.querySelector('[data-location-choice='+name+']');wrapper.querySelector('[role=combobox]').focus();wrapper.querySelector('[data-location-option="'+value+'"]').click();};choose('state','Kerala');choose('district','Ernakulam');})()`);
+   await evaluate(`document.querySelector('#purchase-enquiry [data-quote-product="${fixtureStaff}"]').click()`);
+   await wait(`!!document.querySelector('[data-quote-location-field=district] input[role=combobox]')`);
+   check('quotation district waits for a state on '+label,await evaluate(`document.querySelector('[data-quote-location-field=district] input[role=combobox]').disabled`));
+   await chooseQuoteLocation('state','Tamil Nadu');
+   await chooseQuoteLocation('district','Chennai');
+   await chooseQuoteLocation('state','Kerala');
+   check('changing quotation state clears the previous district on '+label,await evaluate(`!document.getElementById('purchase-enquiry').elements.district.value && !document.querySelector('[data-quote-location-field=district] input[role=combobox]').value`));
+   await chooseQuoteLocation('district','Ernakulam');
    check('district search has optional PIN and locality on '+label,await evaluate(`(()=>{const f=document.getElementById('purchase-enquiry');return f.elements.state.value==='Kerala'&&f.elements.district.value==='Ernakulam'&&!f.elements.pin.required&&!f.elements.locality.required&&!f.elements.pin.value&&!f.elements.locality.value&&document.documentElement.scrollWidth<=innerWidth+2;})()`));
-   await evaluate(`(()=>{const input=document.querySelector('#purchase-enquiry [name=locality]');input.focus();input.value='[LOCAL FIXTURE] Riverside';input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+   await evaluate(`document.querySelector('#purchase-enquiry [name=locality]').focus()`);
+   await send('Input.insertText',{text:'[LOCAL FIXTURE] Riverside'});
    check('installation locality is a visible free-text field on '+label,await evaluate(`(()=>{const x=document.querySelector('#purchase-enquiry [name=locality]');return x.type==='text'&&x.value==='[LOCAL FIXTURE] Riverside'&&x.getBoundingClientRect().width>0&&!x.closest('details:not([open])')&&!x.hasAttribute('list')&&x.getAttribute('role')!=='combobox';})()`));
-   await evaluate(`(()=>{const f=document.getElementById('purchase-enquiry');f.elements.address.value='[LOCAL FIXTURE] Retained address';const lang=document.getElementById('customer-language');lang.value='ml';lang.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+   await evaluate(`document.getElementById('purchase-enquiry').elements.address.value='[LOCAL FIXTURE] Retained address'`);
+   await selectDashboardLanguage('ml');
    check('language change translates and retains the optional street address on '+label,await evaluate(`(()=>{const f=document.getElementById('purchase-enquiry');return f.elements.address.value==='[LOCAL FIXTURE] Retained address'&&f.elements.address.closest('label').textContent.includes('വിലാസം')&&f.elements.state.value==='Kerala'&&f.elements.district.value==='Ernakulam';})()`));
-   await evaluate(`(()=>{const lang=document.getElementById('customer-language');lang.value='en';lang.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+   await selectDashboardLanguage('en');
    await evaluate(`window.__districtMode='match';document.querySelector('[data-operation=match]').click()`);await wait(`!!document.querySelector('.quote-company-card a')`);
    check('district match sends manually typed locality without requiring a PIN on '+label,await evaluate(`(()=>{const q=window.__districtLastBody.enquiry;return q.state==='Kerala'&&q.district==='Ernakulam'&&!q.pin&&q.locality==='[LOCAL FIXTURE] Riverside'&&document.querySelector('.quote-company-card').textContent.includes('[LOCAL FIXTURE] Eligible Solar');})()`));
    await evaluate(`document.querySelector('[data-quote-view=map]').click()`);await wait(`!!document.querySelector('.quote-map-fallback')`);
@@ -357,29 +725,33 @@ try{
   await evaluate(`Account.api=window.__districtOriginal;delete window.__districtOriginal;`);
  }else{
  growthFixture='signin';await evaluate('(async()=>{MobileAuth.useEmail();await Account.refresh();await Account.refresh();})()');
- for(const width of [360,390,768,1024,1280,1440]){await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});await navigate('/customer/login');await wait('!!document.querySelector("#account-login")');check('customer sign-in remains mobile/PIN-only at '+width+'px',await evaluate(`Array.from(document.querySelectorAll('#account-login input')).map(x=>x.name).join(',')==='countryCode,mobile,pin' && !document.querySelector('[data-auth-mode]') && document.querySelector('.account-links').textContent.includes('Forgot PIN?') && !document.querySelector('.auth-login').textContent.includes('FICTIONAL') && document.documentElement.scrollWidth<=innerWidth+2`));if([390,1440].includes(width))await writeFile(resolve(output,'signin-'+width+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));await navigate('/distributor/login');await wait('!!document.querySelector("#account-login")');check('business email/password sign-in at '+width+'px',await evaluate(`!!document.querySelector('#account-login [name=email]') && !!document.querySelector('#account-login [name=password]') && !document.querySelector('#account-login [name=mobile]') && document.documentElement.scrollWidth<=innerWidth+2`));}
+ for(const width of [360,390,768,1024,1280,1440]){await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});await navigate('/customer/login');await wait('!!document.querySelector("#account-login")');check('customer sign-in remains mobile/PIN-only at '+width+'px',await evaluate(`Array.from(document.querySelectorAll('#account-login input')).map(x=>x.name).join(',')==='countryCode,mobile,pin' && !document.querySelector('[data-auth-mode]') && document.querySelector('.account-links').textContent.includes('Forgot PIN?') && !document.querySelector('.auth-login').textContent.includes('FICTIONAL') && document.documentElement.scrollWidth<=innerWidth+2`));if([390,1440].includes(width))await writeFile(resolve(output,'signin-'+width+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));await navigate('/distributor/login');await wait('!!document.querySelector("#account-login")');check('business email/password sign-in at '+width+'px',await evaluate(`!!document.querySelector('#account-login [name=email]') && !!document.querySelector('#account-login [name=password]') && !!document.querySelector('#account-login button[aria-haspopup=listbox]') && new FormData(document.querySelector('#account-login')).get('accountType')==='business' && !document.querySelector('#account-login [name=mobile]') && document.documentElement.scrollWidth<=innerWidth+2`));}
  await navigate('/distributor/login');await evaluate(`(()=>{const f=document.querySelector('#account-login');f.elements.email.value='fixture@example.invalid';f.elements.password.value='Fictional-password-123';f.requestSubmit();})()`);await wait(`!!document.querySelector('#account-login [name=code]')`);
- check('MFA is a separate focused step after password validation',await evaluate(`document.querySelector('#account-login [name=email]').closest('label').hidden && document.querySelector('#account-login [name=password]').closest('label').hidden && document.activeElement.name==='code'`));
- await evaluate(`document.querySelector('[data-login-back]').click()`);check('back from MFA restores two fields and clears the password',await evaluate(`!document.querySelector('#account-login [name=code]') && !document.querySelector('#account-login [name=email]').closest('label').hidden && document.querySelector('#account-login [name=password]').value===''`));
+ check('MFA is a separate focused step after password validation',await evaluate(`!document.querySelector('#account-login [name=email]').getClientRects().length && !document.querySelector('#account-login [name=password]').getClientRects().length && document.activeElement.name==='code'`));
+ await evaluate(`document.querySelector('#account-login .business-signin-back').click()`);await wait(`!document.querySelector('#account-login [name=code]')`);
+ check('back from MFA restores two fields and clears the password',await evaluate(`document.querySelector('#account-login [name=email]').getClientRects().length>0 && document.activeElement.name==='password' && document.activeElement.value===''`));
  growthFixture='mobile-signin';await evaluate('(async()=>{MobileAuth.useMobile();await Account.refresh();await Account.refresh();})()');
+ await checkSigninCountryPicker();
+ await checkPinLoginVerification();
  for(const route of ['/customer/login','/distributor/login'])for(const width of [360,390,768,1024,1280,1440]){await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});await navigate(route);await wait('!!document.querySelector("#account-login [name=mobile]")');check('mobile/PIN sign-in '+route+' at '+width+'px',await evaluate(`Array.from(document.querySelectorAll('#account-login input')).map(x=>x.name).join(',')==='countryCode,mobile,pin' && document.querySelector('[name=pin]').maxLength===6 && document.querySelector('[name=pin]').inputMode==='numeric' && document.querySelector('.account-links').textContent.includes('Forgot PIN?') && document.documentElement.scrollWidth<=innerWidth+2`));if(route==='/customer/login'&&width===390)await writeFile(resolve(output,'mobile-pin-390.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));}
  for(const width of [360,390,768,1024,1280,1440]){
   await send('Emulation.setDeviceMetricsOverride',{width,height:800,deviceScaleFactor:1,mobile:width<768});await navigate('/customer/login');
   check('sign-in is a focused native popup at '+width+'px',await evaluate(`(()=>{const d=document.querySelector('#signin-dialog'),r=d.getBoundingClientRect(),p=d.querySelector('.auth-pin-control').getBoundingClientRect();return d.matches(':modal') && d.contains(document.activeElement) && document.activeElement.name==='mobile' && document.body.classList.contains('auth-modal-open') && r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight+1 && p.width<=d.clientWidth && d.querySelectorAll('.auth-pin-cells>span').length===6;})()`));
-  check('sign-in at '+width+'px keeps solid surfaces and uncovered PIN cells',await evaluate(`(()=>{const d=document.querySelector('#signin-dialog'),p=d.querySelector('[name=pin]'),s=getComputedStyle(d),cells=[...d.querySelectorAll('.auth-pin-cells>span')];p.style.backgroundColor='rgb(232,240,254)';return s.backgroundColor.startsWith('rgb(') && s.backdropFilter==='none' && getComputedStyle(p).opacity==='0' && cells.length===6 && cells.every(c=>getComputedStyle(c).backdropFilter==='none' && c.getBoundingClientRect().width>30);})()`));
+  check('sign-in at '+width+'px keeps solid surfaces and uncovered PIN cells',await evaluate(`(()=>{const d=document.querySelector('#signin-dialog'),p=d.querySelector('[name=pin]'),s=getComputedStyle(d),cells=[...d.querySelectorAll('.auth-pin-cells>span')];p.style.backgroundColor='rgb(232,240,254)';return s.backgroundColor.startsWith('rgb(') && s.backdropFilter==='none' && (getComputedStyle(p).opacity==='0' || getComputedStyle(p.closest('.customer-pin-input') || p).opacity==='0') && cells.length===6 && cells.every(c=>getComputedStyle(c).backdropFilter==='none' && c.getBoundingClientRect().width>30);})()`));
  }
- await evaluate(`(()=>{const p=document.querySelector('#account-login [name=pin]');p.value='012345';p.dispatchEvent(new Event('input',{bubbles:true}));p.focus();})()`);
+ await evaluate(`document.querySelector('#account-login [name=pin]').focus()`);
+ await send('Input.insertText',{text:'012345'});
  check('six PIN positions preserve leading zero and mask presentation',await evaluate(`document.querySelector('[name=pin]').value==='012345' && document.querySelector('[name=pin]').type==='password' && document.querySelectorAll('.auth-pin-cells>.is-filled').length===6 && !document.querySelector('.auth-pin-cells').textContent.trim()`));
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await wait(`location.hash==='#/' && !document.querySelector('#signin-dialog')`);
  check('Escape closes sign-in and clears its scroll lock',await evaluate(`!document.body.classList.contains('auth-modal-open') && !document.querySelector('#account-login')`));
  await navigate('/customer/login');await evaluate(`(()=>{const f=document.querySelector('#account-login');f.elements.mobile.value='9876504321';f.elements.pin.value='483729';f.requestSubmit();})()`);await wait(`!!document.querySelector('#account-login [name=code]')`);
- check('mobile/PIN retains conditional MFA and focus',await evaluate(`document.querySelector('[name=mobile]').closest('label').hidden && document.querySelector('[name=pin]').closest('label').hidden && document.activeElement.name==='code'`));
+ check('mobile/PIN retains conditional MFA and focus',await evaluate(`!document.querySelector('[name=mobile]').getClientRects().length && !document.querySelector('[name=pin]').getClientRects().length && document.activeElement.name==='code'`));
  await evaluate(`document.querySelector('[data-login-back]').click()`);check('MFA back clears the PIN',await evaluate(`!document.querySelector('[name=code]') && document.querySelector('[name=pin]').value==='' && document.activeElement.name==='pin'`));
  await navigate('/distributor/dashboard');await wait(`!!document.querySelector('#account-login [name=mobile]')`);await evaluate(`(()=>{const f=document.querySelector('#account-login');f.elements.mobile.value='9876504321';f.elements.pin.value='483729';f.requestSubmit();})()`);await wait(`!!document.querySelector('#account-login [name=code]')`);check('protected deep-link sign-in preserves its MFA step',await evaluate(`document.activeElement.name==='code' && document.querySelector('[name=pin]').closest('label').hidden`));await navigate('/customer/login');
  check('customer login never offers the legacy email/password switch',await evaluate(`!!document.querySelector('#account-login [name=mobile]') && !document.querySelector('#account-login [name=email]') && !document.querySelector('[data-auth-mode]')`));await navigate('/distributor/login');await evaluate(`document.querySelector('[data-auth-mode=email]').click()`);check('business legacy email/password remains reachable',await evaluate(`!!document.querySelector('#account-login [name=email]') && !!document.querySelector('#account-login [name=password]')`));await evaluate(`document.querySelector('[data-auth-mode=mobile]').click()`);
- await navigate('/recover');await wait(`!!document.querySelector('[data-pin-action="reset/request"]')`);await evaluate(`(()=>{const f=document.querySelector('.pin-form');f.elements.mobile.value='9876504321';f.requestSubmit()})()`);await wait(`!!document.querySelector('[data-pin-action="reset/confirm"]')`);
+ await navigate('/recover');await wait(`!!document.querySelector('[data-pin-recovery] input[name=mobile]')`);await evaluate(`(()=>{const f=document.querySelector('.pin-form');f.elements.mobile.value='9876504321';f.requestSubmit()})()`);await wait(`!!document.querySelector('[data-pin-recovery] input[name=otp]')`);
  check('PIN reset shows OTP and new PIN without claiming delivery or completion',await evaluate(`document.querySelector('[name=otp]').autocomplete==='one-time-code' && document.querySelector('[name=pin]').maxLength===6 && document.activeElement.name==='otp' && !location.hash.includes('challenge') && document.body.textContent.includes('delivery not confirmed')`));
- await evaluate(`document.querySelector('[data-pin-restart]').click()`);check('PIN reset can restart without storing secrets',await evaluate(`!!document.querySelector('[data-pin-action="reset/request"]') && !document.querySelector('[name=otp]')`));
+ await evaluate(`document.querySelector('[data-pin-recovery] .pin-verification-actions button:last-child').click()`);check('PIN reset can restart without storing secrets',await evaluate(`!!document.querySelector('[data-pin-recovery] input[name=mobile]') && !document.querySelector('[name=otp]')`));
  await evaluate('MobileAuth.useEmail()');await navigate('/register?journey=distributor');await evaluate("document.querySelector('[data-business-start]').click()");await wait("!!document.querySelector('#onboarding-dialog [name=mobile]')");check('business registration uses the shared SIA mobile/PIN account popup',await evaluate("!!document.querySelector('#onboarding-dialog [data-sia-orb]') && !!document.querySelector('#onboarding-dialog [name=name]') && !!document.querySelector('#onboarding-dialog [name=email]')"));await evaluate("document.querySelector('[data-ob-close]').click()");await wait("!Onboarding.isOpen()");
  await navigate('/');
  for(const audience of ['customer','distributor'])for(const width of [360,390,768,1024,1280,1440]){
@@ -390,62 +762,140 @@ try{
  }
 
 
+ check('landing page shows the SIA orb without a playback control',await evaluate('!!document.querySelector("#lp-sia [data-sia-orb]") && !document.querySelector("button[data-sia-motion]")'));
  await evaluate('Onboarding.open("customer");document.querySelector("[data-ob-switch=distributor]").click()');
  check('switching audience keeps one shared SIA popup',await evaluate('document.querySelectorAll("dialog[open]").length===1 && document.querySelector("[data-onboarding-form]").dataset.onboardingForm==="distributor" && !!document.querySelector("[data-sia-orb]")'));
- await evaluate('document.querySelector("button[data-sia-motion]").click()');check('SIA animation can be paused accessibly',await evaluate('document.documentElement.dataset.siaMotion==="paused" && document.querySelector("button[data-sia-motion]").getAttribute("aria-pressed")==="true"'));
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await wait('!Onboarding.isOpen()');check('shared signup Escape clears the modal backdrop',await evaluate('!document.body.classList.contains("ob-modal-open")'));
  await evaluate('BusinessOnboarding.open()');growthFixture='account-business';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');check('account switching clears private signup inputs',await evaluate('!Onboarding.isOpen() && !document.querySelector("#onboarding-dialog [name=password]")'));growthFixture='mobile-signin';await evaluate('(async()=>{MobileAuth.useEmail();await Account.refresh();await Account.refresh();})()');
  await navigate('/distributor/login');check('email/password is available for the business recovery flow',await evaluate("!!document.querySelector('#signin-dialog [name=email]') && !!document.querySelector('#signin-dialog [name=password]')"));await evaluate("document.querySelector('[name=accountType]').value='business';document.querySelector('.account-links a').click()");await wait("!!document.querySelector('#account-password-code-request')");check('forgot password preserves selected business identity',await evaluate("document.querySelector('[name=accountType]').value==='business'"));
  await evaluate("(()=>{const f=document.querySelector('#account-password-code-request');f.elements.email.value='shared@example.invalid';f.requestSubmit();})()");await wait("!!document.querySelector('#account-password-code-confirm')");check('password recovery requests purpose and presents one-time code without URL secrets',lastPeoplePayload?.body.accountType==='business'&&await evaluate("document.querySelector('[name=otp]').maxLength===6 && document.querySelector('[name=otp]').autocomplete==='one-time-code' && document.activeElement.name==='otp' && !location.hash.includes('challenge') && document.body.textContent.includes('15 minutes')"));
  await evaluate("(()=>{const f=document.querySelector('#account-password-code-confirm');f.elements.otp.value='123456';f.elements.password.value='Fictional password 123!';f.elements.confirmPassword.value='Different password 456!';f.requestSubmit();})()");await wait("document.querySelector('#account-feedback').textContent.includes('do not match')");check('password confirmation rejects mismatch before API call',await evaluate("!!document.querySelector('#account-password-code-confirm')"));await evaluate("document.querySelector('[data-password-code-restart]').click()");check('password recovery can restart without browser storage',await evaluate("!!document.querySelector('#account-password-code-request') && !document.querySelector('[name=otp]')"));
  for(const purpose of ['customer','business']){
- growthFixture='account-'+purpose;await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');await navigate(purpose==='customer'?'/distributor/onboarding':'/customer/dashboard');await wait("document.body.textContent.includes('Use your separate')");
+ growthFixture='account-'+purpose;await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');await navigate(purpose==='customer'?'/distributor/onboarding':'/customer/orders');await wait("document.body.textContent.includes('Use your separate')");
  check('separate '+purpose+' identity cannot enter opposite workspace',await evaluate("document.body.textContent.includes('separate accounts') && !document.querySelector('#company-create') && !document.querySelector('.cd-dashboard-v2')"));
- check('signed-in '+purpose+' identity has the correct protected home',await evaluate('Account.home==='+JSON.stringify(purpose==='business'?'/distributor/dashboard':'/customer/dashboard')+" && Account.user?.accountType==="+JSON.stringify(purpose)));
+ check('signed-in '+purpose+' identity has the correct protected home',await evaluate('Account.home==='+JSON.stringify(purpose==='business'?'/distributor/dashboard':'/customer/home')+" && Account.user?.accountType==="+JSON.stringify(purpose)));
  }
- for(const mode of ['new','enquiry','order','installation','service','history']){
-  growthFixture='customer-home-'+mode;await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
-  for(const width of [360,390,768,1024]){
-   await send('Emulation.setDeviceMetricsOverride',{width,height:1100,deviceScaleFactor:1,mobile:width<768});await navigate('/customer/dashboard');await wait(`!!document.querySelector('.cd-dashboard-v2')`);
-   check('customer dashboard '+mode+' at '+width+'px fits and shows saved records',await evaluate(`document.documentElement.scrollWidth<=innerWidth+2 && !!document.querySelector('.cd-home-heading') && !!document.querySelector('.cd-next-step') && !!document.querySelector('.cd-next-action') && !!document.querySelector('.cd-catalogue-v2')`));
-   const expected={new:'Start with what you need',enquiry:'Track your request',order:'Review your order',installation:'Check installation progress',service:'Check your service request',history:'Start with what you need'}[mode];
-   check('customer dashboard '+mode+' at '+width+'px puts the right next action first',await evaluate(`(()=>{const n=document.querySelector('.cd-next-step'),a=n.querySelector('.cd-next-action');return n.querySelector('h2').textContent.includes('${expected}') && !!a ${mode==='new'||mode==='history'?`&& a.getAttribute('href')==='#/customer/enquiry/new?guided=1'`:mode==='enquiry'?`&& n.textContent.includes('2 quotations are recorded') && a.getAttribute('href')==='#/customer/compare?enquiryId=${fixtureCompany}'`:''};})()`));
-   if(['new','enquiry'].includes(mode)&&[390,1440].includes(width))await writeFile(resolve(output,'customer-home-'+mode+'-'+width+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
+ growthFixture='customer-directory';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
+ await send('Page.navigate',{url:base+'/#/customer/dashboard'});
+ await wait("currentPath==='/customer/home' && !!document.querySelector('.cd-dashboard-v2')");
+ check('a saved dashboard URL opens customer Home with the overview and no separate Dashboard item', await evaluate(`(location.hash==='#/customer/home'||location.pathname==='/customer/home') && !!document.querySelector('.cd-home-heading h1') && !!document.querySelector('.cd-sidebar .nav-item.active[href$="/customer/home"]') && !document.querySelector('.dashboard-rail-context,a[href*="/customer/dashboard"]')`));
+ for(const width of [360,390,768,1024]){
+  await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<768});
+  await navigate('/vendors');await wait("!!document.querySelector('.cd-company-card')");
+  check('customer directory fits and retains customer navigation at '+width,await evaluate(`document.documentElement.scrollWidth<=innerWidth+2 && !!document.querySelector('.cd-sidebar [href$="/vendors"]') && !document.querySelector('a[href*="/customer/dashboard"]')`));
+ }
+ for(const width of [1100,1280,1440,1536,1920]){
+  await send('Emulation.setDeviceMetricsOverride',{width,height:1024,deviceScaleFactor:1,mobile:false});await navigate('/vendors');await wait(`!!document.querySelector('.cd-company-card')`);
+  await evaluate(`(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const shell=document.querySelectorAll('.cd-sidebar,.cd-header');await Promise.allSettled([...shell].flatMap(node=>node.getAnimations().map(animation=>animation.finished)));})()`);
+  await wait(`!document.querySelector('.cd-sidebar').hasAttribute('data-drawer') && Math.abs(document.querySelector('.cd-sidebar').getBoundingClientRect().left-12)<0.5 && Math.abs(document.querySelector('.cd-header').getBoundingClientRect().left-220)<0.5`);
+  check('desktop dashboard uses the inset rail, active destination and MY SOLAR mark at '+width,await evaluate(`(()=>{
+    const rail=document.querySelector('.cd-sidebar'),mark=rail.querySelector('.cd-brand-link'),header=document.querySelector('.cd-header');
+    const bounds=rail.getBoundingClientRect(),active=rail.querySelector('.nav-item[aria-current=page]');
+    return document.documentElement.scrollWidth<=innerWidth+2 && Math.abs(bounds.left-12)<0.5 && Math.abs(bounds.width-208)<0.5 &&
+      Math.abs(bounds.right-header.getBoundingClientRect().left)<2 && header.getBoundingClientRect().height>=74 &&
+      getComputedStyle(rail).backgroundColor==='rgb(255, 255, 255)' && getComputedStyle(active).backgroundColor==='rgb(17, 17, 17)' &&
+      mark.getBoundingClientRect().width>0 && mark.querySelector('img').getAttribute('src')==='/assets/app-mark.svg' && mark.textContent.trim()==='MY SOLAR' &&
+      !!document.querySelector('.cd-company-card') && !document.querySelector('.dashboard-rail-context,.cd-home-heading');
+  })()`));
+  check('customer directory fills the available width at '+width,await evaluate(`(()=>{
+    const main=document.getElementById('main'),board=main.querySelector('.cd-vendor-directory'),style=getComputedStyle(main);
+    const contentWidth=main.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+    return Math.abs(contentWidth-board.getBoundingClientRect().width)<2;
+  })()`));
+  check('current dashboard menu uses the supported customer routes at '+width,await evaluate(`Array.from(document.querySelectorAll('.cd-sidebar nav .nav-item>span:first-of-type')).map(n=>n.textContent).join('|')==='Home|Find Solar Companies|Solar Products|Get a quote|My requests|Orders & installation|Help' && document.querySelector('.dashboard-rail-help').getAttribute('href')==='/support' && document.querySelector('.dashboard-profile-link').getAttribute('href')==='#/customer/settings'`));
+  if([1440,1536].includes(width))await writeFile(resolve(output,'reference-dashboard-'+width+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
+  if(width===1440){
+   await evaluate("document.querySelector('.dashboard-rail-size').click()");
+   await wait("document.querySelector('.cd-sidebar').getBoundingClientRect().width===70");
+   check('compact dashboard navigation keeps the active destination and frees workspace width',await evaluate(`(()=>{
+    const rail=document.querySelector('.cd-sidebar'),workspace=document.querySelector('.cd-workspace');
+    return rail.querySelector('.dashboard-rail-size').getAttribute('aria-expanded')==='false' &&
+      rail.querySelector('[aria-current=page]').getAttribute('href')==='#/vendors' &&
+      Math.abs(rail.getBoundingClientRect().right-workspace.getBoundingClientRect().left)<2;
+   })()`));
+   await evaluate("document.querySelector('.dashboard-rail-size').click()");
+   await wait("document.querySelector('.cd-sidebar').getBoundingClientRect().width===208");
   }
  }
- growthFixture='customer-home-enquiry';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
- for(const width of [1100,1280,1440,1536,1920]){
-  await send('Emulation.setDeviceMetricsOverride',{width,height:1024,deviceScaleFactor:1,mobile:false});await navigate('/customer/dashboard');await wait(`document.querySelectorAll('.cd-product').length===6`);
-  check('current desktop dashboard and logo render at '+width,await evaluate(`document.documentElement.scrollWidth<=innerWidth+2 && document.querySelector('.cd-header').getBoundingClientRect().height===74 && Math.round(document.querySelector('.cd-sidebar').getBoundingClientRect().width)===208 && document.querySelector('.cd-brand img').getAttribute('src')==='/assets/my-solar-solutions-logo.png' && !!document.querySelector('.cd-dashboard-v2') && !!document.querySelector('.cd-next-step') && document.querySelectorAll('.cd-product').length===6`));
-  check('current dashboard menu uses the supported customer routes at '+width,await evaluate(`Array.from(document.querySelectorAll('.cd-sidebar nav .nav-item>span:first-of-type')).map(n=>n.textContent).join('|')==='Home|Find Solar Companies|Get a quote|My requests|Orders & installation|Help'`));
-  check('next step uses supplied enquiry facts at '+width,await evaluate(`document.querySelector('.cd-next-step').textContent.includes('Track your request') && document.querySelector('.cd-next-step').textContent.includes('2 quotations are recorded') && document.querySelector('.cd-next-action').getAttribute('href')==='#/customer/compare?enquiryId=${fixtureCompany}'`));
-  if([1440,1536].includes(width))await writeFile(resolve(output,'reference-dashboard-'+width+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
+ for(const language of ['hi','ml','ta','te','kn','bn','mr','gu','or','pa','as','ur']){
+  if(language==='ur')await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await selectDashboardLanguage(language);
+  await wait("!!document.querySelector('.cd-company-card')");
+  check('customer directory language '+language+' updates its filters, navigation and notifications',await evaluate(`(()=>{
+   const english=[
+    ['.cd-company-search-heading h1','Find Solar Companies'],['.cd-company-filter-toggle','Filters'],
+    ['.cd-company-results-heading h2','Companies'],['[data-find-nearby]','Find nearby'],['.cd-sidebar .nav-item','Find Solar Companies']
+   ];
+   return english.every(([selector,label])=>document.querySelector(selector)?.textContent.trim() && !document.querySelector(selector).textContent.includes(label)) &&
+    document.querySelector('.cd-company-card').textContent.includes('[LOCAL FIXTURE] Solar company') &&
+    document.querySelector('#customer-search').placeholder!=='Search solar products and brands' &&
+    document.querySelector('.cd-bell').getAttribute('aria-label').startsWith(CustomerLocale.text('Notifications')) &&
+    document.querySelector('.cd-bell .cd-notification-count').textContent.trim()===new Intl.NumberFormat('${language}-IN').format(2) &&
+    document.documentElement.dir==='${language==='ur'?'rtl':'ltr'}' && localStorage.getItem('mysolar-language')==='${language}' && document.documentElement.scrollWidth<=innerWidth+2;
+  })()`));
+  if(['ml','hi','ur'].includes(language))await writeFile(resolve(output,'reference-dashboard-'+language+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
  }
- for(const language of ['ml','hi','ur']){
-  await evaluate(`(()=>{const l=document.getElementById('customer-language');l.value='${language}';l.dispatchEvent(new Event('change',{bubbles:true}));})()`);await wait(`document.documentElement.lang==='${language}' && !!document.querySelector('.cd-dashboard-v2')`);
-  check('current dashboard '+language+' preserves selected locale and direction',await evaluate(`document.documentElement.dir==='${language==='ur'?'rtl':'ltr'}' && localStorage.getItem('mysolar-language')==='${language}' && document.querySelectorAll('#customer-language option').length===13 && !!document.querySelector('.cd-dashboard-v2') && document.documentElement.scrollWidth<=innerWidth+2`));
-  await writeFile(resolve(output,'reference-dashboard-'+language+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
- }
- await navigate('/customer/enquiry/new?guided=home');await wait(`!!document.querySelector('#purchase-enquiry [name=address]')`);await evaluate(`document.querySelector('[name=address]').value='[LOCAL FIXTURE] retained address';document.getElementById('customer-language').value='ml';document.getElementById('customer-language').dispatchEvent(new Event('change',{bubbles:true}));`);
- check('customer language change preserves typed enquiry and translates form labels',await evaluate(`document.querySelector('[name=address]').value==='[LOCAL FIXTURE] retained address' && document.querySelector('[name=address]').closest('label').textContent.includes('വിലാസം') && document.documentElement.dir==='ltr'`));
- await navigate('/customer/dashboard');await wait(`!!document.querySelector('.cd-dashboard-v2')`);check('language persists on customer route navigation',await evaluate(`document.getElementById('customer-language').value==='ml' && !!document.querySelector('.cd-dashboard-v2')`));
- await navigate('/products?search=panel');await wait(`!!document.getElementById('customer-language')`);check('catalogue keeps the customer language and full language catalogue',await evaluate(`document.getElementById('customer-language').value==='ml' && document.querySelectorAll('#customer-language option').length===13 && document.documentElement.lang==='ml'`));await navigate('/customer/dashboard');await wait(`!!document.getElementById('customer-language')`);
- await evaluate(`document.getElementById('customer-language').value='en';document.getElementById('customer-language').dispatchEvent(new Event('change',{bubbles:true}));`);
- await evaluate(`document.querySelector('.cd-profile summary').click()`);
- check('profile popup is opaque and its first link receives pointer interaction',await evaluate(`(()=>{const m=document.querySelector('.cd-profile>div'),a=m.querySelector('a'),r=a.getBoundingClientRect(),s=getComputedStyle(m);return s.backgroundColor==='rgb(255, 255, 255)' && s.backdropFilter==='none' && (a===document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)||a.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)));})()`));
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1024,deviceScaleFactor:1,mobile:false});
+ await navigate('/customer/enquiry/new?guided=home');await wait(`!!document.querySelector('#purchase-enquiry [name=address]')`);await evaluate(`window.__draftAddress=document.querySelector('[name=address]'); window.__draftAddress.value='[LOCAL FIXTURE] retained address'`);
+ await selectDashboardLanguage('ml');
+ check('customer language change preserves the live enquiry field and translates form labels',await evaluate(`document.querySelector('[name=address]')===window.__draftAddress && window.__draftAddress.value==='[LOCAL FIXTURE] retained address' && document.querySelector('[name=address]').closest('label').textContent.includes('വിലാസം') && document.documentElement.dir==='ltr'`));
+ await navigate('/vendors');await wait(`!!document.querySelector('.cd-company-card')`);check('language persists on customer route navigation',await evaluate(`document.querySelector('button.cd-language-trigger').textContent.includes('മലയാളം') && !!document.querySelector('.cd-vendor-directory')`));
+ await navigate('/search?search=panel');await wait("!!document.querySelector('.cd-language-trigger')");
+ await openDashboardLanguage();
+ check('catalogue keeps the customer language and full language catalogue',await evaluate(`document.querySelector('[role=option][data-key=ml]')?.getAttribute('aria-selected')==='true' && document.querySelectorAll('[role=listbox] [role=option]').length===13 && document.documentElement.lang==='ml'`));
+ await navigate('/vendors');await wait(`!!document.querySelector('button.cd-language-trigger')`);
+ await selectDashboardLanguage('en');
+ await evaluate(`document.querySelector('button.cd-profile').focus()`);
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+ await wait(`!!document.querySelector('.solar-profile-menu a')`);
+ check('profile popup is opaque and its first link receives pointer interaction',await evaluate(`(()=>{const m=document.querySelector('.solar-profile-menu'),a=m.querySelector('a'),r=a.getBoundingClientRect(),s=getComputedStyle(m);return s.backgroundColor==='rgb(255, 255, 255)' && s.backgroundColor===getComputedStyle(document.querySelector('.cd-sidebar')).backgroundColor && s.backdropFilter==='none' && (a===document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)||a.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)));})()`));
  await writeFile(resolve(output,'customer-profile-solid.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
- await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});check('profile dropdown closes on Escape and returns focus',await evaluate(`!document.querySelector('.cd-profile').open && document.activeElement===document.querySelector('.cd-profile summary')`));
- check('language options are readable and partial translations remain disclosed',await evaluate(`(()=>{const s=document.getElementById('customer-language'),o=[...s.options],partial=o.find(x=>x.value==='ta');return o.length===13 && !o.some(x=>x.textContent.includes('English fallback')) && partial.title.includes('English fallback') && getComputedStyle(partial).backgroundColor==='rgb(255, 255, 255)' && !!document.getElementById(s.getAttribute('aria-describedby'));})()`));
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await wait(`!document.querySelector('.solar-profile-menu')`);check('profile dropdown closes on Escape and returns focus',await evaluate(`document.activeElement===document.querySelector('button.cd-profile')`));
+ await openDashboardLanguage();
+ check('HeroUI language list identifies its selected option and presents native names',await evaluate(`(()=>{
+  const selected=document.querySelector('[role=listbox] [role=option][aria-selected=true]');
+  return selected?.textContent.includes('English') && document.querySelector('[role=option][data-key="ta"]').textContent.includes('தமிழ்');
+ })()`));
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await wait("!document.querySelector('[role=listbox]')");
+ const bell=await evaluate(`(()=>{const b=document.querySelector('.cd-bell'),r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
+ await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...bell});
+ await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...bell});
+ await wait("currentPath==='/customer/notifications'");check('header notification control opens the customer notifications page',true);
+ await navigate('/vendors');await wait("!!document.getElementById('customer-search')");
  await evaluate(`document.getElementById('customer-search').focus()`);
- await wait(`getComputedStyle(document.getElementById('customer-search').closest('.cd-search')).borderTopColor==='rgb(143, 70, 86)'`);
- check('search has one burgundy focus boundary instead of an inset textbox',await evaluate(`(()=>{const i=document.getElementById('customer-search'),s=getComputedStyle(i),p=getComputedStyle(i.closest('.cd-search'));return s.outlineStyle==='none' && s.borderTopWidth==='0px' && s.boxShadow==='none' && p.boxShadow!=='none' && p.borderTopColor==='rgb(143, 70, 86)';})()`));
+ await wait(`getComputedStyle(document.getElementById('customer-search').closest('.cd-search')).outlineStyle==='solid'`);
+ check('search shows one focus ring around the field',await evaluate(`(()=>{const i=document.getElementById('customer-search'),s=getComputedStyle(i),p=getComputedStyle(i.closest('.cd-search'));return s.outlineStyle==='none' && s.borderTopWidth==='0px' && s.boxShadow==='none' && p.outlineWidth==='2px' && p.outlineColor==='rgb(17, 17, 17)';})()`));
  await writeFile(resolve(output,'customer-search-focus.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
- await evaluate(`document.getElementById('customer-search').value='panel';document.getElementById('customer-dashboard-search').requestSubmit()`);await wait(`location.hash==='#/products?search=panel'`);check('dashboard search uses the real catalogue search route',true);
- await evaluate("locale='en'");holdMarketplaceContext=true;growthFixture='customer-home-marketplace';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
+ await evaluate(`document.getElementById('customer-search').value='panel';document.getElementById('customer-dashboard-search').requestSubmit()`);await wait(`location.hash==='#/search?search=panel'`);check('dashboard search uses the real catalogue search route',true);
+ await evaluate("locale='en'");holdMarketplaceContext=true;growthFixture='customer-marketplace';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
  holdMarketplaceProducts=true;await evaluate('Account.invalidate();render()');for(let attempt=0;attempt<50&&!heldMarketplaceProducts;attempt++)await delay(50);if(!heldMarketplaceProducts)throw Error('Expected held catalogue response');
  check('catalogue loading is announced without sample products',await evaluate(`!!document.querySelector('main [role=status]') && !document.querySelector('.sm-product')`));holdMarketplaceProducts=false;await send('Fetch.fulfillRequest',{requestId:heldMarketplaceProducts.id,responseCode:200,responseHeaders:[{name:'Content-Type',value:'application/json'},{name:'Cache-Control',value:'no-store'}],body:Buffer.from(JSON.stringify(heldMarketplaceProducts.value)).toString('base64')});heldMarketplaceProducts=null;
  for(const width of [360,390,768,1024,1280,1440]){
-  await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});await navigate('/products');await wait(`!!document.querySelector('.sm-product')`);
+  await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});await navigate('/search');await wait(`!!document.querySelector('.sm-product')`);
+  check('product discovery hero shows the original solar illustration with search and catalogue actions at '+width+'px',await evaluate(`(async()=>{
+   const hero=document.querySelector('#marketplace-categories .sm-discovery-hero');
+   const art=hero?.querySelector('.sm-discovery-art img');
+   if(!art)return false;
+   await art.decode();
+   return art.currentSrc.includes('solar-product-studio.webp') && art.getBoundingClientRect().width>0
+    && !!hero.querySelector('#sm-search-input') && !!hero.querySelector('button.cd-all-products');
+  })()`));
+  if(width===390){
+   const artworkMotion = () => evaluate(`[
+     getComputedStyle(document.querySelector('.sm-discovery-art'),'::before').animationName,
+     getComputedStyle(document.querySelector('.sm-panel-glint'),'::after').animationName
+   ].join(',')`);
+   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+   check('product artwork animates the sun and panel reflection',await artworkMotion()==='sm-sunrise,sm-panel-reflection');
+   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+   check('product artwork stays still with reduced motion',await artworkMotion()==='none,none');
+   await send('Emulation.setEmulatedMedia',{features:[]});
+  }
   if(width===360){
    for(let attempt=0;attempt<50&&!heldMarketplaceContext;attempt++)await delay(50);
    if(!heldMarketplaceContext)throw Error('Expected held context request');
@@ -454,50 +904,71 @@ try{
    check('late support context updates Call Now without discarding an unsent search',await evaluate(`document.getElementById('sm-search-input').value==='Unsent search' && !!document.querySelector('.sm-help a[href="tel:+918136906653"]') && document.activeElement.id==='sm-search-input'`));
    await evaluate(`document.getElementById('sm-search-input').value=''`);
   }
-  check('real-data marketplace layout at '+width+'px',await evaluate(`document.querySelectorAll('.sm-category').length===8 && document.querySelectorAll('.sm-offer-previews li').length===2 && !document.getElementById('customer-dashboard-search') && document.querySelectorAll('.solar-marketplace input[type=search]').length===1 && !document.querySelector('.cd-sidebar .nav-item.active') && !!document.querySelector('.cd-sidebar .nav-item[href="#/vendors"]') && document.documentElement.scrollWidth<=innerWidth+2`));
+  check('real-data marketplace layout at '+width+'px',await evaluate(`document.querySelectorAll('.sm-category').length===8 && document.querySelectorAll('.sm-offer-previews li').length===2 && !document.getElementById('customer-dashboard-search') && document.querySelectorAll('.solar-marketplace input[type=search]').length===1 && !!document.querySelector('.cd-sidebar .nav-item.active[href="#/search"]') && !!document.querySelector('.cd-sidebar .nav-item[href="#/vendors"]') && document.documentElement.scrollWidth<=innerWidth+2`));
   if([390,1440].includes(width))await writeFile(resolve(output,'marketplace-'+width+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
  }
- await evaluate(`document.getElementById('customer-language').value='hi';document.getElementById('customer-language').dispatchEvent(new Event('change',{bubbles:true}))`);
- check('marketplace translates its heading',await evaluate(`document.querySelector('.sm-intro h1').textContent==='\u0938\u094b\u0932\u0930 \u0909\u0924\u094d\u092a\u093e\u0926 \u0916\u094b\u091c\u0947\u0902'`));
- await evaluate(`document.getElementById('sm-search-input').value='Review draft';document.getElementById('customer-language').value='ml';document.getElementById('customer-language').dispatchEvent(new Event('change',{bubbles:true}))`);check('Malayalam marketplace copy changes without losing the unsent search',await evaluate(`document.documentElement.lang==='ml' && /[\u0d00-\u0d7f]/.test(document.querySelector('.sm-intro h1').textContent) && document.getElementById('sm-search-input').value==='Review draft'`));
- await evaluate(`document.getElementById('customer-language').value='ur';document.getElementById('customer-language').dispatchEvent(new Event('change',{bubbles:true}))`);check('Urdu uses explicit English fallback and correct RTL search spacing',await evaluate(`document.documentElement.dir==='rtl' && document.querySelector('.sm-intro h1').textContent==='Find Solar Products' && parseFloat(getComputedStyle(document.getElementById('sm-search-input')).paddingInlineStart)>=40 && document.documentElement.scrollWidth<=innerWidth+2`));
+ await evaluate("document.querySelector('button.cd-all-products').click()");
+ await wait("!!document.querySelector('.cd-catalogue-modal .cd-product-like[aria-pressed=false]')");
+ await evaluate("document.querySelector('.cd-catalogue-modal .cd-product-like').click()");
+ await wait("!!document.querySelector('.cd-catalogue-modal .cd-product-like[aria-pressed=true]')");
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await wait("!document.querySelector('.cd-catalogue-modal')");
+ await evaluate("document.querySelector('.cd-profile').click()");
+ await wait("!!document.querySelector('.cd-liked-trigger')");
+ await evaluate("document.querySelector('.cd-liked-trigger').click()");
+ await wait("!!document.querySelector('.cd-liked-modal .cd-liked-product')");
+ check('customers can like a product in the catalogue and find it in their profile',await evaluate(`document.querySelector('.cd-liked-product').textContent.includes('[LOCAL FIXTURE] Solar equipment') && document.querySelector('.cd-liked-modal .cd-product-like').getAttribute('aria-pressed')==='true'`));
+ const unlike=await evaluate(`(()=>{const node=document.querySelector('.cd-liked-modal .cd-product-like');node.scrollIntoView({block:'center'});const r=node.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);
+ await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...unlike});
+ await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...unlike});
+ await wait("!!document.querySelector('.cd-liked-empty')");
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await wait("!document.querySelector('.cd-liked-modal')");
+ await selectDashboardLanguage('hi');
+ check('marketplace translates its heading',await evaluate(`document.querySelector('#marketplace-categories h1').textContent==='आप क्या खोज रहे हैं?'`));
+ await evaluate(`document.getElementById('sm-search-input').value='Review draft'`);
+ await selectDashboardLanguage('ml');check('Malayalam marketplace copy changes without losing the unsent search',await evaluate(`document.documentElement.lang==='ml' && /[\u0d00-\u0d7f]/.test(document.querySelector('#marketplace-categories h1').textContent) && document.getElementById('sm-search-input').value==='Review draft'`));
+ await selectDashboardLanguage('ur');check('Urdu uses explicit English fallback and correct RTL search spacing',await evaluate(`document.documentElement.dir==='rtl' && document.querySelector('#marketplace-categories h1').textContent==='What are you looking for?' && parseFloat(getComputedStyle(document.getElementById('sm-search-input')).paddingInlineStart)>=40 && document.documentElement.scrollWidth<=innerWidth+2`));
  await writeFile(resolve(output,'marketplace-review-rtl.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
- await evaluate(`document.getElementById('customer-language').value='en';document.getElementById('customer-language').dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('sm-pin').value='673014';document.getElementById('sm-location').requestSubmit()`);await wait(`location.hash==='#/products?pin=673014'`);
+ await selectDashboardLanguage('en');
+ await evaluate(`document.getElementById('sm-pin').value='673014';document.getElementById('sm-location').requestSubmit()`);await wait(`location.hash==='#/search?pin=673014'`);
  check('marketplace PIN submits a real catalogue location filter',true);
  await wait(`!!document.querySelector('.sm-category')`);await evaluate(`document.querySelector('.sm-category').click()`);await wait(`new URLSearchParams(location.hash.split('?')[1]).has('category')`);check('category links preserve the selected PIN',await evaluate(`new URLSearchParams(location.hash.split('?')[1]).get('pin')==='673014'`));
  await wait(`!!document.getElementById('sm-search-input')`);await evaluate(`document.getElementById('sm-search-input').value='panel';document.getElementById('sm-search').requestSubmit()`);await wait(`new URLSearchParams(location.hash.split('?')[1]).get('search')==='panel'`);check('marketplace search preserves category and service location',await evaluate(`new URLSearchParams(location.hash.split('?')[1]).has('category') && new URLSearchParams(location.hash.split('?')[1]).get('pin')==='673014'`));
- await navigate('/products?pin=673014');await wait(`!!document.querySelector('.sm-product')`);
+ await navigate('/search?pin=673014');await wait(`!!document.querySelector('.sm-product')`);
  const categoryIds=await evaluate(`Array.from(document.querySelectorAll('.sm-category')).map(a=>new URLSearchParams(a.hash.split('?')[1]).get('category'))`);
  for(const id of categoryIds){await evaluate(`Array.from(document.querySelectorAll('.sm-category')).find(a=>new URLSearchParams(a.hash.split('?')[1]).get('category')===${JSON.stringify(id)}).click()`);await wait(`!!document.querySelector('.sm-category[aria-current=true]') && new URLSearchParams(location.hash.split('?')[1]).get('category')===${JSON.stringify(id)}`);check('category control preserves location and announces selection '+id,await evaluate(`new URLSearchParams(location.hash.split('?')[1]).get('pin')==='673014' && document.querySelectorAll('.sm-category[aria-current=true]').length===1`));}
  check('all eight category images are relevant decorative content with visible text labels',await evaluate(`document.querySelectorAll('.sm-category-art[aria-hidden=true]').length===8 && Array.from(document.querySelectorAll('.sm-category')).every(a=>a.querySelector('h3')?.textContent.trim()) && !!document.querySelector('.sm-category-art img[src$="solar-lighting-pumps.svg"][alt=""]')`));
  check('all category image resources decode without broken assets',await evaluate(`(async()=>{const sources=[...document.querySelectorAll('.sm-category-art image')].map(x=>x.getAttribute('href')).concat([...document.querySelectorAll('.sm-category-art img')].map(x=>x.src));return (await Promise.all([...new Set(sources)].map(async src=>{const image=new Image();image.src=src;try{await image.decode();return true;}catch{return false;}}))).every(Boolean);})()`));
  await evaluate(`(()=>{const input=document.getElementById('sm-pin');for(const value of ['12345','012345','abcdef','1234567']){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));if(input.checkValidity())throw Error('Invalid PIN accepted');}input.value='673014';input.dispatchEvent(new Event('input',{bubbles:true}));if(!input.checkValidity())throw Error('Valid PIN rejected');})()`);check('PIN rejects short, long, nonnumeric and leading-zero values',true);
- await navigate('/products?pin=673014');await wait(`!!document.querySelector('.sm-product')`);await evaluate(`document.querySelector('.sm-filters summary').focus()`);await send('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});await send('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});check('Filters opens from the keyboard',await evaluate(`document.querySelector('.sm-filters').open`));
+ await navigate('/search?pin=673014');await wait(`!!document.querySelector('.sm-product')`);await evaluate(`document.querySelector('[data-product-filters-toggle]').focus()`);await send('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});await send('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});check('Filters opens from the keyboard with three HeroUI dropdowns',await evaluate(`document.querySelector('[data-product-filters-toggle]').getAttribute('aria-expanded')==='true' && !document.getElementById('sm-filter-options').inert && document.querySelectorAll('#sm-filters button[aria-haspopup=listbox]').length===3`));
  await evaluate(`(()=>{const f=document.getElementById('sm-filters');f.elements.brand.value='ReviewBrand';f.elements.price.value='price_available';f.elements.availability.value='in_stock';f.elements.sellers.checked=true;f.requestSubmit();})()`);await wait(`new URLSearchParams(location.hash.split('?')[1]).get('brand')==='ReviewBrand'`);check('Filters submits real backend parameters while preserving the PIN',await evaluate(`(()=>{const q=new URLSearchParams(location.hash.split('?')[1]);return q.get('pin')==='673014'&&q.get('price')==='price_available'&&q.get('availability')==='in_stock'&&q.get('sellers')==='available';})()`));
- await navigate('/products?pin=673014');await wait(`!!document.querySelector('.sm-product')`);check('Call Now uses the approved telephone URI without placing a call',await evaluate(`document.querySelector('.sm-help-contact').getAttribute('href')==='tel:+918136906653'`));
+ await navigate('/search?pin=673014');await wait(`!!document.querySelector('.sm-product')`);check('Call Now uses the approved telephone URI without placing a call',await evaluate(`document.querySelector('.sm-help-contact').getAttribute('href')==='tel:+918136906653'`));
  await evaluate(`document.querySelector('.sm-help a[href*="guided=1"]').click()`);await wait(`!!document.getElementById('purchase-enquiry')`);check('Help me choose opens the product-first quote journey and keeps location',await evaluate(`document.querySelectorAll('.quote-product-card').length>=1 && new URLSearchParams(location.hash.split('?')[1]).get('pin')==='673014' && document.getElementById('purchase-enquiry').elements.pin.value==='673014' && document.querySelector('[data-operation=send]').disabled`));
- await navigate('/products?pin=673014');await wait(`!!document.querySelector('.sm-product-actions')`);await evaluate(`document.querySelector('.sm-product-actions a:nth-child(2)').click()`);await wait(`!!document.getElementById('purchase-enquiry')`);check('Get a Quote opens the real product enquiry form with matching product and PIN',await evaluate(`document.getElementById('purchase-enquiry').elements.productId.value===${JSON.stringify(fixtureCompany)} && document.getElementById('purchase-enquiry').elements.pin.value==='673014' && document.querySelector('[data-operation=send]').disabled`));
- for(const mode of ['empty','error']){growthFixture='customer-home-marketplace-'+mode;await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');await navigate('/products');await wait(`!!document.querySelector('.sm-empty')`);check('marketplace '+mode+' is honest and actionable',await evaluate(`!document.querySelector('.sm-product') && !!document.querySelector('.sm-empty a,.sm-empty button')`));}
- growthFixture='customer-home-marketplace';await evaluate(`document.querySelector('.sm-empty [data-account-action=refresh]').click()`);await wait(`!!document.querySelector('.sm-product')`);check('catalogue retry fetches data after a provider error',await evaluate(`!document.querySelector('.sm-empty[role=alert]') && document.querySelectorAll('.sm-product').length===1`));
- for(const mode of ['empty','catalogue-error']){growthFixture='customer-home-'+mode;await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');await navigate('/customer/dashboard');await wait(`!!document.querySelector('.cd-catalogue-empty')`);await wait(`!document.querySelector('.cd-catalogue-empty[role=status]')`);check('dashboard '+mode+' does not invent products or request activity',await evaluate(`!document.querySelector('.cd-product') && !!document.querySelector('.cd-empty-state') && document.querySelector('.cd-next-step').textContent.includes('Start with what you need')`));}
+ await navigate('/search?pin=673014');await wait(`!!document.querySelector('.sm-product-actions')`);await evaluate(`document.querySelector('.sm-product-actions a:nth-child(2)').click()`);await wait(`!!document.getElementById('purchase-enquiry')`);check('Get a Quote opens the real product enquiry form with matching product and PIN',await evaluate(`document.getElementById('purchase-enquiry').elements.productId.value===${JSON.stringify(fixtureCompany)} && document.getElementById('purchase-enquiry').elements.pin.value==='673014' && document.querySelector('[data-operation=send]').disabled`));
+ for(const mode of ['empty','error']){growthFixture='customer-marketplace-'+mode;await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');await navigate('/search');await wait(`!!document.querySelector('.sm-empty')`);check('marketplace '+mode+' is honest and actionable',await evaluate(`!document.querySelector('.sm-product') && !!document.querySelector('.sm-empty a,.sm-empty button')`));}
+ growthFixture='customer-marketplace';await evaluate(`document.querySelector('.sm-empty [data-account-action=refresh]').click()`);await wait(`!!document.querySelector('.sm-product')`);check('catalogue retry fetches data after a provider error',await evaluate(`!document.querySelector('.sm-empty[role=alert]') && document.querySelectorAll('.sm-product').length===1`));
  await send('Emulation.setDeviceMetricsOverride',{width:1024,height:1100,deviceScaleFactor:1,mobile:false});
- growthFixture='customer-home-limited';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');await navigate('/customer/dashboard');await wait(`!!document.querySelector('.cd-next-step')`);check('missing quotation permission is not described as zero quotations',await evaluate(`document.querySelector('.cd-next-step').textContent.includes('Your request is saved') && !document.querySelector('.cd-next-step').textContent.includes('0 quotation') && document.querySelector('.cd-next-action').getAttribute('href')==='#/customer/journey?id=${fixtureCompany}'`));
- growthFixture='customer-home-new';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
+ growthFixture='customer-directory';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
  for(const choice of ['1','home','business','unsure','__proto__']){const guidance={home:'rooftop_home',business:'commercial',unsure:'advice'},projectType=Object.hasOwn(guidance,choice)?guidance[choice]:'advice';await navigate('/customer/enquiry/new?guided='+choice);await wait(`!!document.getElementById('purchase-enquiry')`);check('product-first enquiry '+choice+' keeps help selection unfiltered by service and requires recipient review',await evaluate(`(()=>{const f=document.getElementById('purchase-enquiry');return f.dataset.productFirst==='true' && document.querySelectorAll('.quote-product-card').length>=1 && f.elements.service.value==='' && f.elements.helpMeChoose.value==='true' && f.elements.projectType.value==='${projectType}' && f.elements.mode.value==='multiple' && f.querySelector('[data-operation=send]').disabled && !!f.elements.pin && !!f.elements.address && !!f.elements.categoryId;})()`));}
- await navigate('/customer/enquiry/new?guided=1');await wait(`!!document.getElementById('purchase-enquiry')`);await evaluate(`(()=>{const api=Account.api;window.__productFirstFixtureApi=api;Account.api=(url,method,body)=>url==='/customer/enquiry-matches'?Promise.resolve({items:[{id:'${fixtureCompany}',name:'[LOCAL FIXTURE] Eligible Solar',city:'[LOCAL FIXTURE] City',service_areas:['[LOCAL FIXTURE] Ernakulam']}],total:1,page:1,pageSize:20,discovery:{mapAvailable:false,nearbyRadiusKm:25,reason:'[LOCAL FIXTURE] Verified company coordinates are unavailable.'},nearby:null}):api(url,method,body);})()`);await evaluate(`(()=>{const f=document.getElementById('purchase-enquiry'),set=(name,value)=>{const input=f.elements[name],visible=f.querySelector('[data-location-choice='+name+'] [role=combobox]');input.value=value;if(visible){visible.value=value;visible.setCustomValidity('');}input.dispatchEvent(new Event('input',{bubbles:true}));};set('state','Kerala');set('district','Ernakulam');f.querySelector('[data-operation=match]').click();})()`);await wait(`!!document.querySelector('.quote-company-card')`);check('product-first eligibility renders only supplied company data and an honest map fallback',await evaluate(`(()=>{const card=document.querySelector('.quote-company-card');return card.textContent.includes('[LOCAL FIXTURE] Eligible Solar') && !card.textContent.match(/km|rating|distance/i) && document.querySelectorAll('[data-quote-view]').length===2;})()`));await evaluate(`document.querySelector('[data-quote-view=map]').click()`);await wait(`!!document.querySelector('.quote-map-fallback')`);check('map toggle never invents a marker when verified coordinates are absent',await evaluate(`document.querySelector('.quote-map-fallback').textContent.includes('coordinates') && !document.querySelector('canvas,.leaflet-marker-icon,[data-map-marker]')`));await evaluate(`if(window.__productFirstFixtureApi){Account.api=window.__productFirstFixtureApi;delete window.__productFirstFixtureApi;}`);
+ await navigate('/customer/enquiry/new?guided=1');await wait(`!!document.getElementById('purchase-enquiry')`);await evaluate(`(()=>{const api=Account.api;window.__productFirstFixtureApi=api;Account.api=(url,method,body)=>url==='/customer/enquiry-matches'?Promise.resolve({items:[{id:'${fixtureCompany}',name:'[LOCAL FIXTURE] Eligible Solar',city:'[LOCAL FIXTURE] City',service_areas:['[LOCAL FIXTURE] Ernakulam']}],total:1,page:1,pageSize:20,discovery:{mapAvailable:false,nearbyRadiusKm:25,reason:'[LOCAL FIXTURE] Verified company coordinates are unavailable.'},nearby:null}):api(url,method,body);})()`);
+ await chooseQuoteLocation('state','Kerala');
+ await chooseQuoteLocation('district','Ernakulam');
+ await evaluate(`document.querySelector('#purchase-enquiry [data-operation=match]').click()`);await wait(`!!document.querySelector('.quote-company-card')`);check('product-first eligibility renders only supplied company data and an honest map fallback',await evaluate(`(()=>{const card=document.querySelector('.quote-company-card');return card.textContent.includes('[LOCAL FIXTURE] Eligible Solar') && !card.textContent.match(/km|rating|distance/i) && document.querySelectorAll('[data-quote-view]').length===2;})()`));await evaluate(`document.querySelector('[data-quote-view=map]').click()`);await wait(`!!document.querySelector('.quote-map-fallback')`);check('map toggle never invents a marker when verified coordinates are absent',await evaluate(`document.querySelector('.quote-map-fallback').textContent.includes('coordinates') && !document.querySelector('canvas,.leaflet-marker-icon,[data-map-marker]')`));await evaluate(`if(window.__productFirstFixtureApi){Account.api=window.__productFirstFixtureApi;delete window.__productFirstFixtureApi;}`);
  for(const [width,label] of [[390,'mobile'],[1280,'desktop']]){await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});await wait(`document.documentElement.scrollWidth<=innerWidth+2`);check('product-first quote '+label+' layout fits the viewport',await evaluate(`document.documentElement.scrollWidth<=innerWidth+2 && !!document.querySelector('.quote-results')`));await writeFile(resolve(output,'product-first-quote-'+label+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));}
- growthFixture='customer-home-error';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');await navigate('/customer/dashboard');await wait(`!!document.querySelector('main [role=alert]')`);check('failed home request does not show a false customer dashboard state',await evaluate(`!document.querySelector('.cd-dashboard-v2') && !document.querySelector('.cd-next-step')`));
  growthFixture='public-profile-unverified';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');await navigate('/storefront/'+fixtureCompany);await wait(`!!document.querySelector('.store-experience')`);check('unverified public profile keeps a safe location-check quotation action',await evaluate(`document.querySelector('.store-actions a.btn.primary')?.getAttribute('href')==='#/customer/enquiry/new?companyId=${fixtureCompany}' && document.querySelector('.info-callout')?.textContent.includes('Coverage needs verification')`));await evaluate(`document.querySelector('.store-actions a.btn.primary').click()`);await wait(`!!document.querySelector('#purchase-enquiry[data-product-first=true]')`);check('profile quotation carries the selected company into direct-recipient review',await evaluate(`(()=>{const f=document.querySelector('#purchase-enquiry');return f.elements.targetCompanyId.value==='${fixtureCompany}' && f.elements.mode.value==='direct' && f.querySelector('[data-operation=send]').disabled;})()`));
 
  for(const mode of ['pro','expired']){
   // Drain any focus-initiated refresh before loading the next fictional role.
   growthFixture=mode;await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
   for(const width of [360,390,768,1024,1280,1440])for(const route of ['/distributor/partners','/distributor/team']){
-   await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});await evaluate('Account.invalidate()');await navigate(route);await wait(`document.querySelector('[data-growth="${route.endsWith('team')?'executive':'partner'}"]')!==null`);
+   await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});await evaluate('Account.invalidate();render()');await navigate(route.endsWith('team')?route+'?view=controls':route);await wait(`document.querySelector('[data-growth="${route.endsWith('team')?'executive':'partner'}"]')!==null`);
    check(`${mode} ${route} at ${width}px avoids horizontal overflow`,await evaluate('document.documentElement.scrollWidth<=innerWidth+2'));
    check(`${mode} ${route} creation control matches eligibility at ${width}px`,await evaluate(`document.querySelector('[data-growth="${route.endsWith('team')?'executive':'partner'}"]').closest('fieldset').disabled===${mode!=='pro'}`));
   }
-  await navigate('/distributor/team');await wait(`document.querySelector('.org-member-form')!==null`);
+  await navigate('/distributor/team?view=controls');await wait(`document.querySelector('.org-member-form')!==null`);
   check(mode+' executive activation control matches eligibility',await evaluate(`document.querySelector('.org-member-form select[name=status] option[value=active]').disabled===${mode!=='pro'}`));
   check(mode+' executive task assignment link matches eligibility',await evaluate(`!!document.querySelector('.growth-grid a[href="#/distributor/new?kind=tasks"]')===${mode==='pro'}`));
   await writeFile(resolve(output,mode+'-team.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
@@ -506,11 +977,21 @@ try{
 
  growthFixture='owner-today';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
  for(const [width,height] of [[1366,768],[1440,900],[1536,864],[390,844],[768,1024],[1024,768]]){
-  await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<768});await evaluate('Account.invalidate()');await navigate('/distributor/dashboard');await wait('!!document.querySelector(".boss-dashboard")');
-  check('Boss dashboard official logo and burgundy theme '+width+'x'+height,await evaluate('document.querySelector(".boss-sidebar img").getAttribute("src").includes("my-solar-solutions-logo") && getComputedStyle(document.querySelector(".boss-sidebar")).backgroundColor==="rgb(64, 19, 30)"'));
+  await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<768});await evaluate('Account.invalidate();render()');await navigate('/distributor/dashboard');await wait('!!document.querySelector(".boss-dashboard")');
+  check('Boss dashboard brand and white sidebar '+width+'x'+height,await evaluate('!!document.querySelector(".boss-sidebar .brand-mark") && document.querySelector(".boss-sidebar .brand-text").textContent.includes("MY SOLAR") && getComputedStyle(document.querySelector(".boss-sidebar")).backgroundColor==="rgb(255, 255, 255)"'));
   check('Boss dashboard readable layout fits '+width+'x'+height,await evaluate('document.documentElement.scrollWidth<=innerWidth+2'+(width>1100?' && document.documentElement.scrollHeight<=innerHeight+2':'')));
   check('Boss real fixture metrics and unavailable channels labelled '+width,await evaluate('document.querySelectorAll(".boss-kpi").length===4 && document.querySelector(".boss-team").textContent.includes("3") && document.querySelector(".boss-tools").textContent.includes("Not connected") && document.querySelector(".boss-sales").textContent.includes("not cash received")'));
   check('Boss panels do not clip content '+width,await evaluate('[...document.querySelectorAll(".boss-panel")].every(n=>n.scrollHeight<=n.clientHeight+2 && n.scrollWidth<=n.clientWidth+2)'));
+  if(width===1366){
+   await evaluate(`document.querySelector('.solar-menu-trigger').focus()`);
+   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+   await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+   await wait(`document.querySelector('.solar-menu-panel').clientHeight>35`);
+   check('business navigation expands from the keyboard',await evaluate(`document.querySelector('.solar-menu-trigger').getAttribute('aria-expanded')==='true' && !document.querySelector('.solar-menu-panel').inert`));
+   await evaluate(`document.querySelector('.solar-menu-trigger').click()`);
+   await wait(`document.querySelector('.solar-menu-panel').clientHeight===0`);
+   check('closed business navigation skips its links during keyboard navigation',await evaluate(`document.querySelector('.solar-menu-panel').inert`));
+  }
   if(width<=1100){
    // Fresh route mount can still be within the existing 200ms drawer transition.
    // Assert its settled closed position, not an arbitrary 150ms animation frame.
@@ -525,14 +1006,35 @@ try{
   }
   await writeFile(resolve(output,'boss-dashboard-'+width+'x'+height+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
  }
+ await checkTvSalesOverview();
  await evaluate('(()=>{const f=document.querySelector("#boss-search");f.elements.destination.value="/distributor/customers";f.elements.search.value="[LOCAL FIXTURE] & safe";f.requestSubmit();})()');await delay(150);check('Boss search uses existing customer search with encoded text',await evaluate('location.hash.includes("/distributor/customers?search=%5BLOCAL%20FIXTURE%5D%20%26%20safe")'));
+ const sidebarGeometry=()=>evaluate(`({
+  rail:document.querySelector('.sidebar').getBoundingClientRect().width,
+  group:document.querySelector('.workspace-nav-group').getBoundingClientRect().width,
+  offset:document.querySelector('.workspace').getBoundingClientRect().left
+ })`);
+ for(const width of [1440,1024,390]){
+  await send('Emulation.setDeviceMetricsOverride',{width,height:768,deviceScaleFactor:1,mobile:width<768});
+  await navigate('/distributor/dashboard');await wait("!!document.querySelector('.solar-menu-trigger')");
+  const before=await sidebarGeometry();
+  if(width<=1100)await evaluate("document.querySelector('.mobile-toggle').click()");
+  for(const label of ['Sales','More']){
+   await evaluate(`[...document.querySelectorAll('.solar-menu-trigger')].find(b=>b.textContent.trim()===${JSON.stringify(label)}).click()`);
+  }
+  await wait("document.querySelectorAll('.solar-menu-trigger[aria-expanded=true]').length===2 && document.querySelector('.boss-sidebar nav').scrollHeight>document.querySelector('.boss-sidebar nav').clientHeight");
+  check('expanding business sections preserves menu width at '+width,(await sidebarGeometry()).group===before.group);
+  await evaluate(`document.querySelector('.sidebar a[href="#/distributor/quotations"]').click()`);
+  await wait("currentPath==='/distributor/quotations' && !!document.querySelector('.workspace-nav-group')");
+  const after=await sidebarGeometry();
+  check('Sales keeps dashboard sidebar and content aligned at '+width,after.rail===before.rail && after.group===before.group && after.offset===before.offset);
+ }
  await navigate('/distributor/quotation/new');await wait('document.querySelector("h1")?.textContent.includes("Choose a customer requirement")');check('new quotation starts with real source selection, not an empty enquiry request',await evaluate('[...document.querySelectorAll("main a")].some(a=>a.getAttribute("href")==="#/distributor/crm") && [...document.querySelectorAll("main a")].some(a=>a.getAttribute("href")==="#/distributor/leads")'));
  for(const mode of ['owner-today','employee-today','setup']){
   growthFixture=mode;await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
   for(const width of [360,390,768,1024,1280,1440]){
-   await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});await evaluate('Account.invalidate()');await navigate(mode==='setup'?'/distributor/setup':'/distributor/dashboard');
+   await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});await evaluate('Account.invalidate();render()');await navigate(mode==='setup'?'/distributor/setup':'/distributor/dashboard');
    await wait(mode==='setup'?`!!document.getElementById('org-business')`:`document.querySelector('h1')?.textContent.includes(${JSON.stringify(mode==='owner-today'?'Boss!':'My work today.')})`);
-   check('distributor OS shell '+mode+' at '+width+'px has opaque white header and scoped blue surface',await evaluate('document.body.classList.contains("distributor-os") && getComputedStyle(document.querySelector(".workspace-header")).backgroundColor==="rgb(255, 255, 255)"'));
+   check('distributor OS shell '+mode+' at '+width+'px uses the shared warm gray dashboard canvas',await evaluate('document.body.classList.contains("distributor-os") && getComputedStyle(document.querySelector(".workspace-header")).backgroundColor==="rgb(230, 227, 222)"'));
    check(`${mode} at ${width}px avoids horizontal overflow`,await evaluate('document.documentElement.scrollWidth<=innerWidth+2'));
    if(mode==='setup')check(`installer preset at ${width}px suggests installations without saving`,await evaluate(`document.querySelector('#org-business [name=services][value=rooftop_installation]').checked && !document.querySelector('#org-business [name=services][value=solar_panels]').checked`));
    else if(mode==='owner-today')check(`owner first-lead and quotation guidance at ${width}px`,await evaluate(`!!document.querySelector('.boss-quick a[href="#/distributor/new?kind=contacts"]') && !!document.querySelector('.boss-quick a[href="#/distributor/quotation/new"]')`));
@@ -563,13 +1065,13 @@ try{
   await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});
   await navigate('/distributor/dashboard');await wait(`!!document.querySelector('.workspace-facilities')`);
   check(`setup dashboard shows three truthful facilities at ${width}px`,await evaluate(`document.querySelectorAll('.facility-card').length===3 && document.querySelector('main').textContent.includes('Setup in progress') && !document.querySelector('main').textContent.includes('Company active') && document.documentElement.scrollWidth<=innerWidth+2`));
-  check(`new owners receive the burgundy Boss setup design at ${width}px`,await evaluate(`document.body.classList.contains("boss-active") && !!document.querySelector(".boss-setup") && getComputedStyle(document.querySelector(".boss-sidebar")).backgroundColor==="rgb(64, 19, 30)" && !document.querySelector(".boss-sales") && ![...document.querySelectorAll("main a")].some(a=>a.getAttribute("href")==="#/distributor/new?kind=orders")`));
+  check(`new owners receive the white dashboard sidebar at ${width}px`,await evaluate(`document.body.classList.contains("boss-active") && !!document.querySelector(".boss-setup") && getComputedStyle(document.querySelector(".boss-sidebar")).backgroundColor==="rgb(255, 255, 255)" && !document.querySelector(".boss-sales") && ![...document.querySelectorAll("main a")].some(a=>a.getAttribute("href")==="#/distributor/new?kind=orders")`));
   if([390,1440].includes(width))await writeFile(resolve(output,'setup-dashboard-'+width+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
   await navigate('/distributor/public-profile');await wait(`document.querySelector('main').textContent.includes('Prepare your listing')`);
   check(`public profile manager at ${width}px preserves publication boundary`,await evaluate(`!document.querySelector('main a[href^="#/storefront?company="]') && document.documentElement.scrollWidth<=innerWidth+2`));
   await navigate('/distributor/white-label');await wait(`!!document.querySelector('main a[href^="https://wa.me/"]')`);
   check('Own the Automation web package benefits and exact pre-GST price '+width,await evaluate('(()=>{const p=document.querySelector(".own-automation");return p&&p.querySelectorAll(".own-automation-benefits article").length===3&&p.textContent.includes("35,000")&&p.textContent.includes("applicable GST")&&p.textContent.includes("WEB ONLY")&&p.textContent.includes("custom landing page")&&!p.querySelector("form");})()'));
-  check('Own the Automation has a permitted primary menu destination '+width,await evaluate('[...document.querySelectorAll(".sidebar nav > a")].some(a=>a.hash==="#/distributor/white-label"&&a.textContent.includes("Own the Automation"))'));
+  check('Own the Automation has a permitted primary menu destination '+width,await evaluate('[...document.querySelectorAll(".sidebar nav a")].some(a=>a.hash==="#/distributor/white-label"&&a.textContent.includes("Own the Automation"))'));
   if(width===390||width===1440)await writeFile(resolve(output,'own-automation-'+width+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
   check(`consultation is an unsubmitted WhatsApp draft at ${width}px`,await evaluate(`document.querySelector('main a[href^="https://wa.me/"]').href.startsWith('https://wa.me/918136906653?text=') && document.querySelector('main').textContent.includes('does not submit or record') && document.documentElement.scrollWidth<=innerWidth+2`));
  }
@@ -592,14 +1094,15 @@ try{
  check('reviewed imports provide blank CSV headings without inventing data',await evaluate('document.querySelectorAll("[data-import-headings]").length===2 && document.querySelector("main").textContent.includes("does not create employee or customer login accounts")'));
  check('customer CSV heading download is available by keyboard',await evaluate('(()=>{const b=document.querySelector("[data-import-headings=contacts]");b.focus();return document.activeElement===b && b.type==="button";})()'));
  growthFixture='setup';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
- await navigate('/distributor/onboarding');await wait(`document.querySelector('main').textContent.includes('Resume your existing company')`);
- check('existing-company onboarding offers resume before creating a duplicate',await evaluate(`!!document.querySelector('main a[href="#/distributor/dashboard"]') && !document.getElementById('account-company-create')`));
+ await send('Page.navigate',{url:base+'/#/distributor/onboarding'});
+ await wait(`currentPath==='/distributor/dashboard' && !!document.querySelector('[data-home-company-trigger]')`);
+ check('existing-company onboarding opens Home without creating a duplicate',await evaluate(`location.hash==='#/distributor/dashboard' && !document.getElementById('account-company-create')`));
  await navigate('/distributor/onboarding?new=1');await wait(`!!document.getElementById('account-company-create')`);
  check('company entry uses guided SIA company step with four supported business presets',await evaluate(`document.querySelectorAll('.scs-progress li').length===5 && document.querySelector('.scs-progress li[aria-current]').textContent.includes('Company') && document.querySelectorAll('.workspace-presets input[type=radio]').length===4 && !document.querySelector('.workspace-presets').textContent.includes('Supplier')`));
  growthFixture='customer-journey';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
  for(const width of [360,390,768,1024,1280,1440]){
   await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});
-  for(const [route,ready] of [[`/customer/journey?id=${fixtureCompany}`,`document.querySelector('h1')?.textContent.includes('Home solar request')`],[`/customer/documents?kind=orders&id=${fixtureCompany}`,`!!document.querySelector('a[download]')`],[`/customer/compare?enquiryId=${fixtureCompany}`,`!!document.querySelector('.purchase-comparison')`],[`/products?pin=682001`,`!!document.getElementById('sm-search')`]]){
+  for(const [route,ready] of [[`/customer/journey?id=${fixtureCompany}`,`document.querySelector('h1')?.textContent.includes('Home solar request')`],[`/customer/documents?kind=orders&id=${fixtureCompany}`,`!!document.querySelector('a[download]')`],[`/customer/compare?enquiryId=${fixtureCompany}`,`!!document.querySelector('.purchase-comparison')`],[`/search?pin=682001`,`!!document.getElementById('sm-search')`]]){
    await navigate(route);await wait(ready);check(`customer journey ${route.split('?')[0]} at ${width}px avoids overflow`,await evaluate('document.documentElement.scrollWidth<=innerWidth+2'));
   }
   await navigate(`/product?id=${fixtureCompany}&pin=682001&state=Kerala&district=Ernakulam`);await wait(`!!document.querySelector('.offers-grid .offer-card')`);
@@ -610,6 +1113,7 @@ try{
  await navigate(`/customer/documents?kind=orders&id=${fixtureCompany}`);await wait(`!!document.querySelector('a[download]')`);
  check('record downloads stay on authorized same-origin endpoints',await evaluate(`Array.from(document.querySelectorAll('a[download]')).length===2 && Array.from(document.querySelectorAll('a[download]')).every(a=>a.origin===location.origin && a.pathname.startsWith('/api/customer/experience/exports/orders/')) && !!document.querySelector('a[href*="format=html"][target="_blank"]')`));
  await writeFile(resolve(output,'customer-record-exports.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
+ await runCustomerExportChecks();
  growthFixture='automation';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
  for(const width of [360,390,768,1024,1280,1440]){
   await send('Emulation.setDeviceMetricsOverride',{width,height:1100,deviceScaleFactor:1,mobile:width<768});await navigate('/distributor/automation');await wait(`document.querySelectorAll('.automation-rule').length===5`);
@@ -734,7 +1238,7 @@ try{
 
  growthFixture='people-controls';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
  for(const width of [360,390,768,1024,1280,1440]){
-  await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});await navigate('/distributor/team');await wait('!!document.querySelector(".people-controls")');
+  await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});await navigate('/distributor/team?view=controls');await wait('!!document.querySelector(".people-controls")');
   await evaluate('document.querySelectorAll(".people-controls details").forEach(d=>d.open=true)');
   check('people controls at '+width+'px fit viewport',await evaluate('document.documentElement.scrollWidth<=innerWidth+2'));
   check('people controls at '+width+'px expose teams, profiles and pipeline',await evaluate('document.querySelectorAll(".people-control").length>=5 && !!document.querySelector("[data-sales-pipeline]") && !!document.querySelector("[data-stage-add]")'));
@@ -807,7 +1311,7 @@ try{
  growthFixture='trial-locked';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
  for(const [width,height] of [[1366,768],[1440,900],[1536,864]]){
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await navigate('/distributor/dashboard');await wait('!!document.querySelector(".boss-setup")');
-  check('active company without trial gets truthful compact Boss home '+width,await evaluate('document.querySelector(".boss-welcome").textContent.includes("Your company is active") && !document.querySelector(".boss-kpis").textContent.includes("Confirmed orders") && document.documentElement.scrollHeight<=innerHeight+2 && document.documentElement.scrollWidth<=innerWidth+2'));
+  check('active company without trial gets truthful compact Boss home '+width,await evaluate('document.querySelector(".boss-welcome").textContent.includes("Your company is ready") && !document.querySelector(".boss-kpis").textContent.includes("Confirmed orders") && document.documentElement.scrollHeight<=innerHeight+2 && document.documentElement.scrollWidth<=innerWidth+2'));
  }
  for(const mode of ['locked','expired']){
   growthFixture='trial-'+mode;await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
@@ -819,8 +1323,8 @@ try{
    await navigate('/distributor/marketplace-leads');await wait('!!document.querySelector(".ba-leads")');
    check('free Leads listing has truthful publication and contact path '+mode+' '+width,await evaluate('document.querySelector(".ba-leads").textContent.includes("Not published") && !![...document.querySelectorAll(".ba-leads a")].find(a=>a.hash==="#/distributor/public-profile") && ![...document.querySelectorAll(".ba-leads a")].find(a=>a.hash.startsWith("#/storefront")) && document.documentElement.scrollWidth<=innerWidth+2'));
    if(width===390||width===1440)await writeFile(resolve(output,'solar-os-leads-'+mode+'-'+width+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
-   await navigate('/distributor/orders');await wait('document.querySelector("main").textContent.includes("Activate your Solar OS workspace")');
-   check('locked operational route offers activation without claiming grant '+mode+' '+width,await evaluate('!![...document.querySelectorAll("main a")].find(a=>a.hash==="#/distributor/activate") && !document.querySelector("[data-operation-form]")'));
+   await navigate('/distributor/orders');await wait('!!document.querySelector("main .activation-preview")');
+   check('locked operational route offers activation without claiming grant '+mode+' '+width,await evaluate('!![...document.querySelectorAll("main a")].find(a=>a.hash==="#/distributor/subscription") && !document.querySelector("[data-operation-form]")'));
   }
  }
 
@@ -835,9 +1339,9 @@ try{
    check('running trial does not offer another trial or payment checkout '+mode+' '+width,await evaluate('!document.querySelector("[data-ba-trial]")&&!document.querySelector("[data-ba-checkout]")'));
   }
  }
- growthFixture='trial-locked';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');await navigate('/distributor/activate');await wait('!!document.querySelector("[data-ba-trial]")');
- await evaluate('(()=>{const f=document.querySelector("[data-ba-trial]");f.elements.confirm.checked=true;f.requestSubmit();})()');await wait('location.hash==="#/distributor/dashboard" && !!document.querySelector(".boss-dashboard:not(.boss-setup)")');
- check('free trial activation submits only scope and explicit confirmation without provider',lastPeoplePayload?.body?.confirm===true&&lastPeoplePayload.body.planVersionId===fixtureCompany&&Object.keys(lastPeoplePayload.body).length===2);
+ growthFixture='trial-locked';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');await navigate('/distributor/activate');await wait('!!document.querySelector(".ba-checkout")');
+ check('new company setup cannot start a trial or unconfigured checkout',await evaluate('!document.querySelector("[data-ba-trial],[data-ba-checkout]") && document.querySelector(".ba-checkout").textContent.includes("No trial or automatic charge starts during company setup")'));
+
  }
   growthFixture=null;await send('Fetch.disable');
  // Page-level CDP network emulation does not disable the worker's own network target.

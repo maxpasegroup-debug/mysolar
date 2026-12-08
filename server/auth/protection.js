@@ -11,7 +11,7 @@ import {enqueueMail} from '../mail-queue.js';
 import * as v from '../validation.js';
 import {HttpError} from '../errors.js';
 export const accountProtection=Router();accountProtection.use(requireUser);accountProtection.use((req,res,next)=>req.method==='GET'?next():csrf(req,res,next));
-const denied=()=>new HttpError(403,'ACCOUNT_VERIFICATION_REQUIRED','Check your password and authenticator or recovery code.');
+const denied=()=>new HttpError(403,'ACCOUNT_VERIFICATION_REQUIRED','Check your sign-in details and any required authenticator or recovery code.');
 async function password(db,user,value,req){await limit(req,'account-reauth',user.id,5);if(!await verifyAccountCredential(db,user.id,value))throw denied();}
 export async function verifySecondFactor(db,userId,code){const row=(await db.query('SELECT * FROM account_security WHERE user_id=$1 FOR UPDATE',[userId])).rows[0];if(!row?.secret)return false;const counter=checkOtp(unseal(row.secret),code,row.last_counter);if(counter!==null){await db.query('UPDATE account_security SET last_counter=$1 WHERE user_id=$2',[counter,userId]);return true;}if(typeof code==='string'&&row.recovery_hashes.includes(digest(code))){await db.query('UPDATE account_security SET recovery_hashes=array_remove(recovery_hashes,$1) WHERE user_id=$2',[digest(code),userId]);return true;}throw denied();}
 export async function privilegedProtection(db,req,user){

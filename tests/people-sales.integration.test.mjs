@@ -11,7 +11,7 @@ test('company people and sales controls enforce profiles, hierarchy, pipeline an
  const initial=await controls(),sales=initial.bases.sales;
  const profileBody=(name,permissions)=>({id:'',revision:1,name,baseRole:'sales',permissions,discountLimitBps:500,active:true,reason:why});
  const sellerProfile=ok(await a.request(root+'/controls/profiles','POST',profileBody('[TEST] Sales',sales.filter(p=>p!=='quotations.approve')))).id;
- let reviewerBody=profileBody('[TEST] Reviewer',[...sales.filter(p=>p!=='quotations.approve'),'quotations.approve']);
+ let reviewerBody=profileBody('[TEST] Reviewer',sales.filter(p=>p!=='quotations.manage'));
  const reviewerProfile=ok(await a.request(root+'/controls/profiles','POST',reviewerBody)).id;
  for(const [person,profileId] of [[seller,sellerProfile],[reviewer,reviewerProfile]]){ok(await a.request(root+'/members','POST',{email:person.user.email,role:'sales',profileId}),201);ok(await person.request('/companies/select','POST',{companyId:companyA}));await person.session();}
  const memberId=async person=>(await db.query('SELECT id,people_revision FROM company_memberships WHERE company_id=$1 AND user_id=$2',[companyA,person.user.id])).rows[0];
@@ -34,13 +34,17 @@ test('company people and sales controls enforce profiles, hierarchy, pipeline an
   await db.query("UPDATE users SET status='disabled' WHERE id=$1",[reviewer.user.id]);try{assert.equal((await savePerson(seller,{managerId:(await memberId(reviewer)).id})).status,400);}finally{await db.query("UPDATE users SET status='active' WHERE id=$1",[reviewer.user.id]);}
   const stale=await memberId(seller);ok(await savePerson(seller,{teamId:team}));assert.equal((await a.request(root+'/controls/people/'+stale.id,'POST',{revision:stale.people_revision,teamId:team,managerId:'',profileId:sellerProfile,reason:why})).status,409);
  });
- const policyPayload=(p,changes={})=>({revision:p.revision,requireReview:p.require_review,discountLimitBps:p.discount_limit_bps,qualificationRequired:p.qualification_required,pipeline:p.pipeline,reason:why,...changes});
+ const policyPayload=(p,changes={})=>({revision:p.revision,requireReview:p.require_review,discountLimitBps:p.discount_limit_bps,qualificationRequired:p.qualification_required,leadAssignmentMode:p.lead_assignment_mode,pipeline:p.pipeline,reason:why,...changes});
  let lead,contact;
  await t.test('round-robin lead assignment rotates across eligible employees and manual choice remains supported',async()=>{
   const p=(await controls()).policy;ok(await a.request(root+'/controls/policy','POST',policyPayload(p,{leadAssignmentMode:'round_robin'})));
-  const ids=[];for(let i=0;i<2;i++){const created=ok(await a.request(ops+'/leads','POST',{operationKey:randomUUID(),enquiryId,contactId:null,title:'[TEST] Round robin '+i,source:'',interest:'',location:'[TEST] site',assigneeId:'',priority:'normal',nextAction:'[TEST] contact customer',followUp:null}),201);ids.push((await db.query('SELECT assignee_id FROM crm_leads WHERE id=$1',[created.id])).rows[0].assignee_id);}
+  const leadContact=ok(await a.request(ops+'/contacts','POST',{operationKey:randomUUID(),kind:'individual',name:'[TEST] Round robin prospect',email:'',phone:'',billingAddress:'',serviceAddress:''}),201).id;
+  const ids=[];for(let i=0;i<2;i++){const created=ok(await a.request(ops+'/leads','POST',{operationKey:randomUUID(),enquiryId:null,contactId:leadContact,title:'[TEST] Round robin '+i,source:'[TEST] referral',interest:'[TEST] rooftop system',location:'[TEST] site',assigneeId:'',priority:'normal',nextAction:'[TEST] contact customer',followUp:null}),201);ids.push((await db.query('SELECT assignee_id FROM crm_leads WHERE id=$1',[created.id])).rows[0].assignee_id);}
   assert.equal(new Set(ids).size,2);assert.deepEqual(new Set(ids),new Set([seller.user.id,reviewer.user.id]));
   const latest=(await controls()).policy;ok(await a.request(root+'/controls/policy','POST',policyPayload(latest,{leadAssignmentMode:'manual'})));
+  const assigned=(await db.query('SELECT id,revision FROM crm_leads WHERE company_id=$1 AND contact_id=$2 AND assignee_id=$3',[companyA,leadContact,reviewer.user.id])).rows[0];
+  ok(await a.request(ops+'/leads/'+assigned.id+'/update','POST',{revision:assigned.revision,stage:'new',priority:'normal',assigneeId:seller.user.id,nextAction:'[TEST] follow up',followUp:null,notes:why}));
+  assert.equal((await db.query('SELECT assignee_id FROM crm_leads WHERE id=$1',[assigned.id])).rows[0].assignee_id,seller.user.id);
  });
  await t.test('custom stages preserve canonical sales milestones and require saved qualification',async()=>{
   const p=(await controls()).policy,pipeline=structuredClone(p.pipeline);pipeline[0].next=['site_visit','lost'];pipeline.splice(1,0,{code:'site_visit',label:'Site visit booked',category:'contacted',next:['contacted','lost']});
@@ -81,7 +85,10 @@ test('company people and sales controls enforce profiles, hierarchy, pipeline an
   await assert.rejects(db.query('DELETE FROM quotation_review_events WHERE company_id=$1',[companyA]),/immutable/);
  });
  await t.test('profile-restricted employees cannot be assigned work they may not perform, and CSRF remains required',async()=>{
-  assert.equal((await a.request(ops+'/leads/'+lead+'/update','POST',{revision:ok(await a.request(ops+'/record/leads/'+lead)).record.revision,stage:'lost',priority:'normal',assigneeId:reviewer.user.id,nextAction:'',followUp:null,notes:''})).status,400);
+  const reader=client();await reader.register('phase2-read-only');
+  const readOnly=ok(await a.request(root+'/controls/profiles','POST',profileBody('[TEST] Read-only sales',['workspace.read','company.read','customers.read']))).id;
+  ok(await a.request(root+'/members','POST',{email:reader.user.email,role:'sales',profileId:readOnly}),201);
+  assert.equal((await a.request(ops+'/leads/'+lead+'/update','POST',{revision:ok(await a.request(ops+'/record/leads/'+lead)).record.revision,stage:'lost',priority:'normal',assigneeId:reader.user.id,nextAction:'',followUp:null,notes:''})).status,400);
   const p=(await controls()).policy;assert.equal((await a.request(root+'/controls/policy','POST',policyPayload(p),{'X-CSRF-Token':''})).status,403);
  });
  await t.test('authorised sales can hand an approved quotation to an order without gaining confirmation rights or exposing private review data',async()=>{

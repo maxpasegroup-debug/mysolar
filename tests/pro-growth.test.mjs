@@ -39,7 +39,7 @@ test('new SQL role has only workspace and own-task grants; historical catalogue 
 test('growth screens escape names, disable non-PRO creation and expose real task routes',async()=>{
  const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const account={user:{id:'user'},activeCompany:{id:'company'},session:{permissions:['members.manage','invitations.manage','tasks.manage']}};
- const ctx={window:{},document:{addEventListener(){}},Account:account,escapeHTML:escape,location:{hash:'#/distributor/team'},URLSearchParams,icon:()=>'',link:(p,l)=>`<a href="#${escape(p)}">${l}</a>`,Organization:{deliveryFields:()=>''}};vm.createContext(ctx);vm.runInContext(await readFile(new URL('../src/growth.js',import.meta.url),'utf8'),ctx);
+ const ctx={window:{},document:{addEventListener(){}},Account:account,escapeHTML:escape,location:{hash:'#/distributor/team'},URLSearchParams,icon:()=>'',link:(p,l)=>`<a href="#${escape(p)}">${l}</a>`,Organization:{deliveryFields:()=>''}};vm.createContext(ctx);vm.runInContext(await readFile(new URL('../client/features/business/growth.js',import.meta.url),'utf8'),ctx);
  const G=ctx.window.Growth,base={growth:{enabled:false},members:[]};let html=G.team(base);assert.match(html,/<fieldset disabled>/);assert.match(html,/Review assigned plan terms/);assert.match(html,/Discuss a PRO upgrade/);
  html=G.team({...base,growth:{enabled:true},members:[{id:'membership',user_id:'user-a',name:'<script>',email:'test@example.invalid',role:'part_time_sales',status:'active',staff_details:{},staff_revision:1}]});assert.match(html,/&lt;script&gt;/);assert.match(html,/tasks\?assignee=user-a/);assert.doesNotMatch(html,/<fieldset disabled>/);
 });
@@ -57,6 +57,6 @@ test('part-time writes require PRO in addition to ordinary feature permissions',
 });
 test('partner screen gives no cross-company dashboard link and disables upgrade-only actions',async()=>{
  const state={user:{id:'u'},activeCompany:{id:'a'},session:{permissions:['partners.read','partners.manage']},feedback:()=>'',resource:(p,url,render)=>render({access:{enabled:false},items:[],incoming:[],employees:[],events:[],page:1})};
- const ctx={window:{},document:{addEventListener(){}},Account:state,escapeHTML:x=>String(x??''),URLSearchParams,location:{hash:'#/distributor/partners'},icon:()=>'',link:(p,l)=>`<a href="#${p}">${l}</a>`,heading:()=>'',Organization:{inviteReceipt:()=>''}};vm.createContext(ctx);vm.runInContext(await readFile(new URL('../src/growth.js',import.meta.url),'utf8'),ctx);
+ const ctx={window:{},document:{addEventListener(){}},Account:state,escapeHTML:x=>String(x??''),URLSearchParams,location:{hash:'#/distributor/partners'},icon:()=>'',link:(p,l)=>`<a href="#${p}">${l}</a>`,heading:()=>'',Organization:{inviteReceipt:()=>''}};vm.createContext(ctx);vm.runInContext(await readFile(new URL('../client/features/business/growth.js',import.meta.url),'utf8'),ctx);
  const html=ctx.window.Growth.page('/distributor/partners');assert.match(html,/fieldset disabled/);assert.match(html,/No partners yet/);assert.match(html,/#\/companies/);assert.doesNotMatch(html,/dashboard\?/);
 });

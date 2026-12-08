@@ -23,7 +23,7 @@ export async function markChanged(db,ctx,company,action,{marketplaceRequested}={
 export async function setupData(db,companyId,{team=false}={}){
   const company=(await db.query('SELECT id,name,city,business_email,phone,status,lifecycle,marketplace_status,storefront_published,revision FROM companies WHERE id=$1',[companyId])).rows[0];
   if(!company)throw new HttpError(404,'NOT_FOUND','Company not found.');
-  const brand=(await db.query('SELECT public_name,logo_url,primary_color,secondary_color,accent_color,welcome_text,public_email,public_phone,description,appearance,requested_domain,domain_status FROM company_branding WHERE company_id=$1',[companyId])).rows[0];
+  const brand=(await db.query('SELECT public_name,logo_url,primary_color,secondary_color,accent_color,welcome_text,public_email,public_phone,description,appearance,requested_domain,domain_status,public_latitude,public_longitude FROM company_branding WHERE company_id=$1',[companyId])).rows[0];
   const business=(await db.query('SELECT services,rooftop_available,service_areas,preferred_contact,marketplace_requested FROM company_business_profiles WHERE company_id=$1',[companyId])).rows[0];
   const onboarding=(await db.query('SELECT profile_saved_at,brand_saved_at,business_saved_at,submitted_at FROM company_onboarding WHERE company_id=$1',[companyId])).rows[0];
   const profile=(await db.query('SELECT legal_name,business_type,business_preset,primary_contact,address,state,district,pin_code,language,website FROM company_profiles WHERE company_id=$1',[companyId])).rows[0];

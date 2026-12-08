@@ -1,0 +1,182 @@
+.quote-header {margin:0 0 clamp(16px,2vw,26px)}
+.quote-header .quote-header-card {
+  position:relative;isolation:isolate;overflow:hidden;border:0;border-radius:20px;
+  background:var(--cd-frame);color:white;box-shadow:none;font-family:var(--cd-font);
+}
+.quote-header-photo {position:absolute;inset-block:0;inset-inline-end:0;width:63%;z-index:-1}
+.quote-header-photo img {object-fit:cover;object-position:78% 55%}
+.quote-header-photo::after {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(to right,var(--cd-frame),rgb(35 39 41 / .64) 18%,transparent 65%);
+}
+[dir=rtl] .quote-header-photo::after {transform:scaleX(-1)}
+.quote-header-copy {position:relative;max-width:57%;padding:clamp(22px,2.8vw,40px);box-sizing:border-box}
+.quote-header .quote-kicker {margin:0 0 8px;color:var(--cd-accent);font-size:.73rem;line-height:1.4;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.quote-header h1 {margin:0;color:white;font:650 clamp(1.85rem,3vw,3.05rem)/1.07 var(--cd-font);letter-spacing:-.045em;text-wrap:balance}
+.quote-header .quote-intro {margin:12px 0 0;max-width:45ch;color:#e1e6e1;font-size:clamp(.94rem,1vw,1.03rem);line-height:1.5}
+.quote-header-links {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:18px}
+.quote-header .quote-header-links a {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:0;max-width:100%;min-height:38px;height:auto;
+  border:0;border-radius:10px;padding:8px 12px;background:transparent;color:white;
+  font:650 .875rem/1.35 var(--cd-font);text-decoration:none;white-space:normal;box-shadow:none;
+}
+.quote-header .quote-header-links .quote-history-link {background:var(--cd-accent);color:var(--cd-frame)}
+.quote-header .quote-quotes-link:is(:hover,[data-hover=true]) {background:#ffffff18}
+.quote-header .quote-header-links svg {height:16px;width:16px;flex:none}
+[dir=rtl] .quote-quotes-link svg {transform:scaleX(-1)}
+.quote-header-links a:is(:focus-visible,[data-focus-visible=true]) {outline:2px solid var(--cd-accent);outline-offset:3px}
+.quote-header + .account-feedback:empty {display:none}
+
+.customer-desktop-shell .cd-main .quote-marketplace.purchase-editor {
+  padding:0;margin:0;width:100%;max-width:none;overflow:visible;border:0;background:transparent;box-shadow:none;
+  color:var(--cd-text);font-family:var(--cd-font);
+}
+.quote-marketplace .purchase-form {display:grid;width:100%;max-width:none;gap:clamp(16px,2vw,24px);margin:0}
+.quote-marketplace .purchase-form .quote-step {
+  display:block;min-width:0;margin:0;padding:clamp(18px,2.25vw,32px);border:1px solid var(--cd-line);
+  border-radius:18px;background:white;box-shadow:0 2px 12px #252c2705;
+}
+.quote-marketplace .quote-location-step > fieldset {min-width:0;margin:0;padding:0;border:0;background:transparent}
+.quote-marketplace .quote-step legend {
+  float:inline-start;box-sizing:border-box;width:100%;margin:0 0 18px;padding:0;color:var(--cd-text);
+  font:650 clamp(1.16rem,1.6vw,1.47rem)/1.3 var(--cd-font);letter-spacing:-.025em;
+}
+.quote-marketplace .quote-step legend + *,.quote-marketplace .quote-product-grid {clear:both}
+.quote-marketplace .quote-product-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.quote-marketplace .quote-extra-products {margin-block:12px}
+.quote-marketplace .quote-extra-products[hidden] {display:none}
+.quote-marketplace .quote-product-card {
+  display:grid;position:relative;grid-template-columns:auto minmax(0,1fr);align-content:center;align-items:center;justify-content:normal;
+  gap:12px;width:100%;min-width:0;max-width:none;height:100%;min-height:92px;padding:14px;padding-inline-end:28px;
+  border:0;border-radius:14px;background:var(--cd-canvas);color:var(--cd-text);
+  text-align:start;white-space:normal;font-family:var(--cd-font);box-shadow:none;cursor:pointer;
+}
+.quote-marketplace .quote-product-card:is(:hover,[data-hover=true]) {background:#e9ede5;box-shadow:none;transform:none}
+.quote-marketplace .quote-product-card.is-selected {background:#f4f8e9;box-shadow:inset 0 0 0 1px #79934f}
+.quote-marketplace .quote-product-image {display:grid;place-items:center;width:clamp(40px,4vw,62px);height:clamp(40px,4vw,62px);overflow:hidden;border-radius:11px;background:white;color:var(--cd-muted)}
+.quote-marketplace .quote-product-image img {width:100%;height:100%;object-fit:contain}
+.quote-marketplace .quote-help-card .quote-product-image {background:var(--cd-accent);color:var(--cd-frame)}
+.quote-marketplace .quote-product-copy {display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.quote-marketplace .quote-product-copy strong {font-size:.96rem;line-height:1.3;color:var(--cd-text)}
+.quote-marketplace .quote-product-copy small {font-size:.79rem;line-height:1.35;color:var(--cd-muted)}
+.quote-marketplace .quote-product-card > .quote-choice-check {position:absolute;inset-inline-end:9px;inset-block-start:9px;display:none}
+.quote-marketplace .quote-product-card.is-selected > .quote-choice-check {display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--cd-frame);color:var(--cd-accent)}
+.quote-choice-check svg {width:11px;height:11px}
+.quote-marketplace .quote-product-choice {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.quote-marketplace .quote-product-toggle {
+  display:inline-flex;align-items:center;gap:8px;margin-top:8px;min-width:0;min-height:36px;height:auto;padding:4px 8px;border:0;
+  border-radius:8px;background:transparent;color:var(--cd-text);font:650 .875rem/1.35 var(--cd-font);cursor:pointer;
+}
+.quote-product-toggle::after {content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.quote-product-toggle[aria-expanded=true]::after {transform:translateY(2px) rotate(225deg)}
+.quote-marketplace .quote-product-toggle:hover {background:var(--cd-canvas)}
+.quote-product-picker:has(.quote-extra-products[hidden] .is-selected) .quote-product-choice {
+  position:static;width:auto;height:auto;margin:8px 0;clip-path:none;white-space:normal;color:var(--cd-text);font-size:.9rem;
+}
+.quote-marketplace .quote-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 22px;align-items:start;margin:0}
+.quote-marketplace .quote-product-picker > .quote-fields {margin-top:18px;padding-top:18px;border-top:1px solid var(--cd-line)}
+.quote-marketplace .quote-fields > * {min-width:0}
+.quote-marketplace .quote-field-wide,.quote-marketplace [data-enquiry-location] {grid-column:1/-1}
+.quote-marketplace .quote-fields label,.quote-marketplace .quote-select-label {
+  min-width:0;margin:0;color:var(--cd-text);font:600 .875rem/1.45 var(--cd-font);
+}
+.quote-marketplace .quote-fields :is(label,.quote-field-control) {gap:6px}
+.quote-marketplace .quote-fields :is(input:not([type=hidden]),select,textarea,.quote-input-box,.quote-select-trigger) {
+  box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;padding:10px 13px;border:1px solid var(--cd-line);
+  border-radius:10px;background:#fbfcfa;color:var(--cd-text);font:450 .94rem/1.45 var(--cd-font);box-shadow:none;
+}
+.quote-marketplace .quote-fields .quote-input-box :is(input,textarea) {
+  min-height:0;padding:0;border:0;border-radius:0;background:transparent;outline-width:0;
+}
+.quote-marketplace .quote-fields .quote-input-box {display:flex;align-items:center}
+.quote-marketplace [data-quote-location-field] {min-width:0}
+.quote-marketplace .quote-fields [data-quote-location-field] label {
+  display:block; height:auto; padding:0; margin:0; color:var(--dashboard-ink);
+}
+.quote-marketplace [data-quote-location-field] label::after {color:inherit}
+.quote-marketplace .quote-fields [data-quote-location-field] .quote-input-box {
+  min-height:44px; height:44px; padding:0 12px; border:0;
+  background:var(--dashboard-tile); color:var(--dashboard-ink);
+}
+.quote-marketplace .quote-fields [data-quote-location-field] .quote-input-box:focus-within {
+  outline:2px solid var(--dashboard-ink); outline-offset:2px;
+}
+.quote-marketplace [data-quote-location-field] .quote-input-box :is(input,button) {background:transparent}
+@layer theme {
+  [data-quote-location-field] input[data-slot=input] {outline:none !important; box-shadow:none !important}
+}
+.quote-location-popover :is(ul,[role=listbox]) {margin:0; padding:0; list-style:none}
+.quote-location-popover [role=option] {overflow-wrap:anywhere}
+.quote-marketplace .quote-fields input[type=search] {padding-inline-end:32px}
+.quote-marketplace .quote-fields :is(input,textarea)::placeholder {color:var(--cd-muted);opacity:.83}
+.quote-marketplace .quote-fields :is(input,textarea,select):disabled {opacity:.66;cursor:not-allowed}
+.quote-marketplace .quote-fields .location-combobox > span {color:var(--cd-muted)}
+.quote-marketplace .location-combobox [role=listbox] {border-color:var(--cd-line);border-radius:12px;box-shadow:0 8px 25px #23272921}
+.quote-marketplace .location-combobox [role=option]:is(:hover,.location-active) {outline:0;background:#edf4dd;color:var(--cd-text)}
+.quote-marketplace .quote-fields :is(.quote-input-box:focus-within,select:focus-visible,.quote-select-trigger[data-focus-visible=true],.location-combobox input:focus-visible) {
+  outline:2px solid #587039;outline-offset:2px;
+}
+.quote-marketplace .quote-optional {display:block;margin-top:16px;padding:0;border:0;border-top:1px solid var(--cd-line);border-radius:0;background:transparent}
+.quote-marketplace .quote-optional summary {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:8px 0;margin:4px 0 0;
+  color:var(--cd-text);font:600 .89rem/1.45 var(--cd-font);cursor:pointer;list-style:none;
+}
+.quote-optional summary::-webkit-details-marker {display:none}
+.quote-optional summary::after {content:"+";font:450 1.3rem/1 var(--cd-font);color:var(--cd-muted)}
+.quote-optional[open] summary::after {content:"−"}
+.quote-marketplace .quote-optional[open] > .quote-fields {margin-top:6px}
+.quote-marketplace .quote-step-note,.quote-marketplace .quote-results-heading p {margin:12px 0 0;max-width:76ch;font:.87rem/1.55 var(--cd-font);color:var(--cd-muted)}
+.quote-match-actions,.quote-send-actions {display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;margin-top:20px}
+.quote-match-actions .quote-step-note {margin:0}
+.quote-marketplace [data-operation],.quote-marketplace .quote-nearby-list .text-link {
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;max-width:100%;height:auto;margin:0;
+  padding:10px 16px;border:0;border-radius:11px;background:var(--cd-frame);color:white;
+  font:650 .92rem/1.4 var(--cd-font);white-space:normal;text-align:center;box-shadow:none;cursor:pointer;
+}
+.quote-marketplace [data-operation] svg {width:17px;height:17px;color:var(--cd-accent)}
+.quote-marketplace [data-operation=send] {background:var(--cd-accent);color:var(--cd-frame)}
+.quote-marketplace [data-operation=send] svg {color:var(--cd-frame)}
+.quote-marketplace [data-operation]:disabled {opacity:.5;cursor:not-allowed}
+.quote-marketplace #purchase-recipients[hidden] + .quote-send-actions,
+.quote-marketplace .quote-results[hidden],.quote-marketplace [data-quote-result-pagination]:empty,
+.quote-marketplace .purchase-feedback:empty {display:none}
+.quote-marketplace .quote-results {border-color:var(--cd-line);margin-top:20px}
+.quote-marketplace .quote-results-heading h2 {margin:0;color:var(--cd-text);font:650 1.24rem/1.35 var(--cd-font)}
+.quote-marketplace .quote-results-heading p {margin:5px 0}
+.quote-marketplace .quote-view-toggle {border:0;background:var(--cd-canvas)}
+.quote-marketplace .quote-view-toggle button {color:var(--cd-muted)}
+.quote-marketplace .quote-view-toggle button.is-active {background:var(--cd-frame);color:white}
+.quote-marketplace .quote-company-card,.quote-marketplace .quote-map-fallback,.quote-marketplace .quote-no-match,.quote-marketplace .quote-nearby {
+  align-items:start;min-width:0;border:1px solid var(--cd-line);border-radius:14px;background:white;color:var(--cd-text);
+}
+.quote-marketplace .quote-company-card:has(input:checked) {border-color:#879e64;background:#f8fbf0}
+.quote-company-identity {display:flex;align-items:flex-start;gap:12px;min-width:0}
+.quote-company-identity > div {min-width:0;overflow-wrap:anywhere}
+.quote-company-mark {display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:var(--cd-canvas);color:var(--cd-text);font-weight:650}
+.quote-marketplace .quote-company-card h3 {color:var(--cd-text);font-size:1.03rem}
+.quote-marketplace .quote-company-card :is(p,small),.quote-marketplace .quote-map-fallback p,.quote-marketplace .quote-no-match p {color:var(--cd-muted)}
+.quote-marketplace .quote-company-actions .purchase-recipient {background:var(--cd-canvas);border-radius:8px;color:var(--cd-text);cursor:pointer}
+.quote-marketplace .quote-company-actions input[type=checkbox] {accent-color:var(--cd-frame)}
+.quote-marketplace .quote-company-card .text-link {color:var(--cd-text)}
+.quote-marketplace .quote-selection-review,.quote-marketplace .purchase-callout {border:0;border-radius:12px;padding:14px 16px;background:#eff4e6;color:var(--cd-text)}
+.quote-marketplace :is(button,summary,a):is(:focus-visible,[data-focus-visible=true]) {outline:2px solid #536b37;outline-offset:3px}
+
+@media (max-width:1050px) {
+  .quote-marketplace .quote-product-card {grid-template-columns:minmax(0,1fr);align-content:start;gap:9px}
+  .quote-header-copy {max-width:65%}
+}
+@media (max-width:680px) {
+  .quote-header-copy {max-width:100%;padding:22px 20px}
+  .quote-header-photo {width:100%}
+  .quote-header-photo::after {background:linear-gradient(to right,var(--cd-frame) 0%,rgb(35 39 41 / .94) 27%,rgb(35 39 41 / .78) 62%,rgb(35 39 41 / .46))}
+  .quote-header .quote-intro {max-width:35ch}
+  .quote-header-links {margin-top:13px}
+  .quote-marketplace .quote-product-grid {grid-template-columns:minmax(0,1fr);gap:8px}
+  .quote-marketplace .quote-product-card {grid-template-columns:auto minmax(0,1fr);align-content:center;min-height:62px;padding:9px 12px;padding-inline-end:32px}
+  .quote-marketplace .quote-product-image {width:42px;height:42px}
+  .quote-marketplace .quote-product-copy {gap:1px}
+  .quote-marketplace .quote-fields,.quote-marketplace .quote-fields > [data-enquiry-location] {grid-template-columns:minmax(0,1fr);gap:12px}
+  .quote-marketplace .quote-step legend {margin-bottom:12px}
+  .quote-marketplace .quote-company-actions {width:100%}
+  .quote-marketplace .quote-match-actions,.quote-marketplace .quote-send-actions {align-items:stretch;flex-direction:column;gap:8px}
+}

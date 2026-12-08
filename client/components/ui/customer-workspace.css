@@ -1,0 +1,90 @@
+@font-face {
+  font-family:"DM Sans";
+  src:url("/assets/fonts/dm-sans-latin.woff2") format("woff2");
+  font-style:normal;
+  font-weight:400 750;
+  font-display:swap;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+.public-marketplace, html:has(> body.solar-dashboard-screen), .public-main :is(.cd-product-detail,.cd-vendor-directory), .cd-vendor-popover, .auth-signin-dialog:has([data-customer-signin], [data-business-email-signin]) {
+  --cd-accent:#d6ef8d;
+  --cd-frame-line:#3a4042;
+}
+.public-marketplace, body.solar-dashboard-screen:has(.customer-desktop-shell),
+.public-main :is(.cd-product-detail,.cd-vendor-directory), .cd-vendor-popover, .solar-skeleton-group, .auth-signin-dialog:has([data-customer-signin], [data-business-email-signin]) {
+  --cd-frame:#232729;
+  --cd-canvas:#f5f6f2;
+  --cd-line:#dce1d9;
+  --cd-text:#202624;
+  --cd-muted:#56605b;
+  --cd-font:"DM Sans","Noto Sans Telugu",system-ui,sans-serif;
+  --paper:var(--cd-canvas);
+  --ink:var(--cd-text);
+  --line:var(--cd-line);
+  --muted:var(--cd-muted);
+  --brand:var(--cd-frame);
+  font-family:var(--cd-font);
+}
+.solar-dashboard-screen .customer-desktop-shell {font-family:var(--cd-font)}
+.customer-desktop-shell :is(input,select,textarea,button) {font-family:inherit}
+body.solar-dashboard-screen .customer-desktop-shell #main {
+  padding:clamp(18px,2vw,32px) clamp(16px,2.15vw,36px) 32px;
+}
+.customer-desktop-shell .solar-heading :is(h1,h2) {font-family:var(--cd-font)}
+
+/* Customer pages reuse the home palette for their heading, controls and content panels. */
+body.solar-dashboard-screen .customer-desktop-shell .page-heading {
+  background:var(--cd-frame);
+  color:#f4f6f2;
+  border-radius:18px;
+  padding:clamp(22px,2.5vw,38px);
+}
+.solar-dashboard-screen .customer-desktop-shell .page-heading.solar-heading::before {content:none}
+.customer-desktop-shell .page-heading h1 {color:#fff;font-family:var(--cd-font);letter-spacing:-.04em}
+.customer-desktop-shell .page-heading .muted {color:#c6ceca}
+.customer-desktop-shell .page-heading .eyebrow {color:var(--cd-accent)}
+.customer-desktop-shell .page-heading .btn {background:#f3f6ef;color:var(--cd-text);border-color:transparent}
+.customer-desktop-shell .cd-main .panel {border-color:var(--cd-line);border-radius:16px}
+.customer-desktop-shell .solar-card {font-family:var(--cd-font)}
+.solar-dashboard-screen .customer-desktop-shell :is(.solar-field,.solar-button) {font-family:inherit}
+
+.customer-desktop-shell .solar-marketplace {color:var(--cd-text);font-family:var(--cd-font)}
+.customer-desktop-shell :is(.sm-section-title>a,.sm-filters summary,.sm-search>.icon,.sm-location>div>.icon) {
+  color:var(--cd-text);
+}
+.customer-desktop-shell :is(.sm-category,.sm-product,.sm-location,.sm-filters,.sm-empty,.sm-guide,.sm-search input) {
+  border-color:var(--cd-line);
+}
+.customer-desktop-shell :is(.sm-round-arrow,.sm-guide li>.icon,.sm-category-symbol,.sm-category-art,.sm-product-image) {
+  background:#eef1e9;
+  color:var(--cd-text);
+}
+.customer-desktop-shell .sm-category:is(:hover,.is-selected) {border-color:#788d65;box-shadow:0 3px 12px #26332310}
+.customer-desktop-shell .sm-category:hover .sm-round-arrow {background:var(--cd-accent)}
+.customer-desktop-shell .sm-offer-count {background:#eef4df;color:var(--cd-text)!important}
+.customer-desktop-shell .sm-help {background:#f1f5e8;border-color:var(--cd-line)}
+.customer-desktop-shell .sm-help>div+div {border-color:var(--cd-line);background:white}
+.customer-desktop-shell :is(.sm-help>div:first-child>.icon,.sm-category-symbol>.icon) {color:#51683b}
+.customer-desktop-shell .sm-compare-choice input {accent-color:#51683b}
+.customer-desktop-shell .sm-search input:focus-visible {outline:2px solid #51683b;outline-offset:2px}
+
+@media (max-width:640px) {
+  body.solar-dashboard-screen .customer-desktop-shell #main {padding:14px 12px 24px}
+}
+
+@media (forced-colors:none) {
+  :is(html:has(> body.solar-dashboard-screen), .cd-dialog-products) {
+    scrollbar-color:var(--cd-accent) var(--cd-frame-line);
+  }
+  @supports selector(::-webkit-scrollbar) {
+    :is(html:has(> body.solar-dashboard-screen), .cd-dialog-products) {scrollbar-color:auto}
+    :is(html:has(> body.solar-dashboard-screen), .cd-dialog-products)::-webkit-scrollbar {width:10px}
+    :is(html:has(> body.solar-dashboard-screen), .cd-dialog-products)::-webkit-scrollbar-track {
+      background:var(--cd-frame-line);border-radius:10px;
+    }
+    :is(html:has(> body.solar-dashboard-screen), .cd-dialog-products)::-webkit-scrollbar-thumb {
+      background:var(--cd-accent);border:2px solid var(--cd-frame-line);border-radius:10px;
+    }
+  }
+}

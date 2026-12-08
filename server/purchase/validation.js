@@ -3,7 +3,7 @@ import { badInput } from '../errors.js';
 import { plain,paragraph,services } from '../setup/validation.js';
 import { units,normalize } from '../marketplace/validation.js';
 import { decimal,calculate } from './money.js';
-import '../../src/india-geography.js';
+import '../../shared/india-geography.js';
 export const revision=value=>{if(!Number.isSafeInteger(value)||value<1)throw badInput('Refresh this record before continuing.');return value;};
 const optionalId=value=>value===''||value===null?null:v.uuid(value);
 export function enquiry(value,preview=false){

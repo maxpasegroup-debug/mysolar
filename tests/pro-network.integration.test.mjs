@@ -1,3 +1,4 @@
+import {seedHistoricalTrial} from './helpers/legacy-trial.mjs';
 // Existing-company regression fixture: migration 042 must preserve its pre-billing policy.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,7 +43,7 @@ test('isolated PostgreSQL: PRO partners, staff assignments and downgrade boundar
    assert.equal((await c.request('/companies/current/invitations','POST',{email:second.user.email,role:'part_time_sales',delivery:'share'})).data.error.code,'PRO_REQUIRED');
    assert.equal((await c.request('/companies/current/team')).data.growth.enabled,false);assert.equal((await db.query('SELECT count(*)::int AS n FROM company_invitations WHERE company_id=$1',[C])).rows[0].n,before);
   }
-  await assign(C,'pro','trial');assert.equal((await c.request('/companies/current/team')).data.growth.enabled,true);
+  await seedHistoricalTrial(db,C,plans.pro,a.user.id);assert.equal((await c.request('/companies/current/team')).data.growth.enabled,true);
   const sub=(await db.query('SELECT id,revision FROM company_subscriptions WHERE company_id=$1 AND status=$2',[B,'active'])).rows[0];assert.equal((await a.request('/platform/commercial/companies/'+B+'/subscriptions/'+sub.id+'/actions','POST',{revision:sub.revision,action:'past_due',endAt:null,reason:'[TEST] controlled overdue access'})).status,200);
   assert.equal((await b.request('/companies/current/partners','POST',{name:'[TEST]',email:c.user.email})).data.error.code,'PRO_REQUIRED');await assign(B,'pro');
  });
@@ -96,7 +97,7 @@ test('isolated PostgreSQL: PRO partners, staff assignments and downgrade boundar
   const invited=await executiveInvite(a,executive);assert.equal(invited.status,201,JSON.stringify(invited.data));staffToken=token(invited);
   assert.equal((await outsider.request('/invitations/accept','POST',{token:staffToken})).status,400);
   assert.equal((await executive.request('/invitations/accept','POST',{token:staffToken})).status,200);assert.equal((await executive.request('/invitations/accept','POST',{token:staffToken})).status,400);await executive.session();
-  assert.equal(executive.company.role,'part_time_sales');assert.deepEqual((await executive.session()).data.permissions,['tasks.own','workspace.read']);member=(await db.query('SELECT * FROM company_memberships WHERE company_id=$1 AND user_id=$2',[A,executive.user.id])).rows[0];assert.equal(member.staff_details.employmentType,'part_time');assert.equal(member.staff_details.city,'Kochi');
+  assert.equal(executive.company.role,'part_time_sales');assert.deepEqual((await executive.session()).data.permissions,['tasks.own','workreports.own','workspace.read']);member=(await db.query('SELECT * FROM company_memberships WHERE company_id=$1 AND user_id=$2',[A,executive.user.id])).rows[0];assert.equal(member.staff_details.employmentType,'part_time');assert.equal(member.staff_details.city,'Kochi');
  });
  await t.test('team detail updates are scoped/revision-checked; narrower role cannot turn into an administrator',async()=>{
   const details={name:'[TEST] Executive',phone:'',state:'Tamil Nadu',city:'Coimbatore',territory:'West'};

@@ -1,9 +1,8 @@
+import {seedHistoricalTrial} from './helpers/legacy-trial.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {isolatedApp} from './helpers/isolated-app.mjs';
-// Prepared, not executed by the local-only alignment task. The helper requires
-// an explicitly approved disposable loopback PostgreSQL database and mutates it.
 test('new company listing remains separate from OS access and disabled billing grants nothing',{skip:!process.env.TEST_DATABASE_URL,timeout:120000},async t=>{
  const env=await isolatedApp(t);await env.applyMigrations(env.db);await env.start();
  const owner=env.client(),other=env.client();await owner.register('trial-owner');await other.register('trial-other');const company=await owner.createCompany('trial-owner-company');await other.createCompany('trial-other-company');
@@ -16,7 +15,7 @@ test('new company listing remains separate from OS access and disabled billing g
  assert.equal((await owner.request('/companies/current/os/checkout','POST',request)).status,503);
  assert.equal((await env.db.query('SELECT count(*)::int AS n FROM os_billing_contracts WHERE company_id=$1',[company])).rows[0].n,0);
  assert.equal((await other.request('/companies/current/os/leads','GET',undefined,{'X-Company-ID':company})).status,409);
- // FUTURE AUTHORISED REHEARSAL ONLY: draft price must not prevent a reviewed free trial.
+ // Rehearse a company that kept an existing trial when new trial grants were retired.
  const planId=randomUUID(),versionId=randomUUID();
  await env.db.query('UPDATE users SET email_verified_at=now() WHERE id=$1',[owner.user.id]);
  const settings=(await env.db.query('SELECT data FROM commercial_settings_versions ORDER BY id DESC LIMIT 1')).rows[0].data;
@@ -27,9 +26,10 @@ test('new company listing remains separate from OS access and disabled billing g
  await env.db.query("INSERT INTO os_trial_configuration(id,plan_version_id,enabled,updated_by,reason) VALUES(true,$1,true,$2,'Disposable trial fixture')",[versionId,owner.user.id]);
  const trialRequest={planVersionId:versionId,confirm:true};
  assert.equal((await owner.request('/companies/current/os/trial','POST',trialRequest,{'X-CSRF-Token':'invalid'})).status,403);
- const activated=await Promise.all([owner.request('/companies/current/os/trial','POST',trialRequest),owner.request('/companies/current/os/trial','POST',trialRequest)]);
- assert.deepEqual(activated.map(r=>r.status).sort(),[200,201]);
- assert.equal(activated[0].data.id,activated[1].data.id);
+ const attempts=await Promise.all([owner.request('/companies/current/os/trial','POST',trialRequest),owner.request('/companies/current/os/trial','POST',trialRequest)]);
+ assert.deepEqual(attempts.map(r=>r.status),[410,410]);
+ assert.equal((await env.db.query('SELECT count(*)::int AS n FROM company_subscriptions WHERE company_id=$1',[company])).rows[0].n,0);
+ await seedHistoricalTrial(env.db,company,planId,owner.user.id);
  assert.equal((await env.db.query('SELECT count(*)::int AS n FROM company_subscriptions WHERE company_id=$1 AND trial_granted',[company])).rows[0].n,1);
  assert.equal((await env.db.query('SELECT count(*)::int AS n FROM os_billing_contracts WHERE company_id=$1',[company])).rows[0].n,0);
  const projected=(await owner.request('/companies/current/os/plans')).data;

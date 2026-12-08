@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID,randomBytes} from 'node:crypto';
 import {isolatedApp} from './helpers/isolated-app.mjs';
+import {freePort,waitFor,workspaceBrowser} from './helpers/workspace-browser.mjs';
 import {migrationManifest} from '../server/db/migrations.js';
 import {seedReviewedLocation} from './helpers/reviewed-locations.mjs';
 
 test('real disposable PostgreSQL: registration, independent approval, marketplace enquiry and issued quotation', {skip:!process.env.TEST_DATABASE_URL?'BLOCKED: dedicated loopback disposable PostgreSQL required':false,timeout:180000},async t=>{
- const env=await isolatedApp(t),{db}=env;
+ const webPort=process.env.TEAM_BROWSER==='1'?await freePort():null;
+ const env=await isolatedApp(t,webPort?{origin:'http://127.0.0.1:'+webPort}:{}),{db}=env;
  const identity=(await db.query('SELECT current_database() AS database,host(inet_server_addr()) AS host,current_schema() AS schema')).rows[0];
  assert.match(identity.database,/^mysolar_test_/);assert.equal(identity.host,'127.0.0.1');assert.match(identity.schema,/^mysolar_integration_/);
  const dataDirectory=(await db.query('SHOW data_directory')).rows[0].data_directory.replaceAll('\\','/').toLowerCase();
@@ -28,14 +30,17 @@ test('real disposable PostgreSQL: registration, independent approval, marketplac
    const before=(await db.query('SELECT name,checksum FROM schema_migrations ORDER BY name')).rows;await env.applyMigrations(db);
    for(const old of before)assert.equal((await db.query('SELECT checksum FROM schema_migrations WHERE name=$1',[old.name])).rows[0].checksum,old.checksum);
    assert.deepEqual((await db.query('SELECT name,checksum FROM schema_migrations ORDER BY name')).rows,await migrationManifest());
-   console.log('UPGRADE: 033 to 050, both 047 files tracked, historical checksums preserved. Empty historical schema, not a production-data cutover rehearsal.');
+   console.log('UPGRADE: 033 to the current manifest, both 047 files tracked, historical checksums preserved. Empty historical schema, not a production-data cutover rehearsal.');
   }finally{await db.query('SET search_path TO "'+env.schema+'",public');await db.query('DROP SCHEMA "'+upgrade+'" CASCADE');}
  });
  // Only instantiate a loopback mail transport so normal signup can queue mail.
  // Never start a mail worker or send mail. Read the genuine encrypted OTP job
  // from this disposable DB; no API response or database operation is mocked.
  Object.assign(process.env,{SMTP_HOST:'127.0.0.1',SMTP_PORT:'9',SMTP_USER:'fictional-local-only',SMTP_PASSWORD:randomBytes(20).toString('hex'),MAIL_FROM:'fixture@example.invalid'});
- await env.start();const {unseal}=await import('../server/auth/sealed.js');
+ const api=await env.start();
+ const browser=webPort?await workspaceBrowser(t,{api,webPort,artifactDirectory:'.verification/role-signoff'}):null;
+ const visibleText=text=>waitFor(()=>browser.js('return document.body.innerText.includes(arguments[0])',text),text);
+ const {unseal}=await import('../server/auth/sealed.js');
  const owner=env.client(),operator=env.client(),otherOwner=env.client(),customer=env.client(),otherCustomer=env.client(),anonymous=env.client();
  const password=randomBytes(30).toString('base64url');
  const expect=async(promise,status)=>{const r=await promise;assert.equal(r.status,status,JSON.stringify(r.data));return r.data;};
@@ -89,7 +94,16 @@ test('real disposable PostgreSQL: registration, independent approval, marketplac
   await decision(companyB,'return_marketplace','[TEST] Correct fictional listing');assert.equal((await setup(otherOwner)).company.marketplace_status,'withdrawn');await expect(otherOwner.request('/companies/current/marketplace-request','POST',{revision:(await setup(otherOwner)).company.revision,requested:true}),200);assert.equal((await setup(otherOwner)).company.marketplace_status,'pending');
  });
  await t.test('07 explicit publication works for a free listing with no subscription',async()=>{
-  assert.equal((await db.query('SELECT count(*)::int AS n FROM company_subscriptions')).rows[0].n,0);await decision(companyA,'publish');assert.equal((await setup(owner)).company.storefront_published,true);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM company_subscriptions')).rows[0].n,0);if(browser){
+   await browser.as(operator);await browser.go('/platform/company?id='+companyA);
+   await browser.find('#org-review select[name=action] option[value=publish]');
+   await browser.js("const select=document.querySelector('#org-review select[name=action]');select.value='publish';select.dispatchEvent(new Event('change',{bubbles:true}));");
+   await browser.type('#org-review [name=reason]','[TEST] Independent publication');
+   await browser.shot('platform-review');
+   await browser.click('#org-review button[type=submit],#org-review button:not([type])');
+   await waitFor(async()=>(await setup(owner)).company.storefront_published,'publication from platform review form');
+  }else await decision(companyA,'publish');
+  assert.equal((await setup(owner)).company.storefront_published,true);
   assert.ok((await expect(operator.request('/platform/companies?queue=published'),200)).companies.some(c=>c.id===companyA));
   const reviews=(await db.query('SELECT kind,new_state FROM company_reviews WHERE company_id=$1 ORDER BY id',[companyA])).rows;assert.ok(reviews.some(r=>r.kind==='lifecycle'&&r.new_state==='active'));assert.ok(reviews.some(r=>r.kind==='marketplace'&&r.new_state==='approved'));assert.ok(reviews.some(r=>r.new_state==='published'));
  });
@@ -105,6 +119,19 @@ test('real disposable PostgreSQL: registration, independent approval, marketplac
   const matches=await expect(customer.request('/customer/enquiry-matches','POST',{enquiry,page:1,companyId:companyA}),200);assert.deepEqual(matches.items.map(v=>v.id),[companyA]);
   const payload={...enquiry,companyIds:[companyA],submissionKey:randomUUID()};const sent=await expect(customer.request('/customer/enquiries','POST',payload),201);enquiryId=sent.id;assert.equal((await expect(customer.request('/customer/enquiries','POST',payload),201)).id,enquiryId);
   assert.deepEqual((await db.query('SELECT company_id FROM enquiry_recipients WHERE enquiry_id=$1',[enquiryId])).rows.map(r=>r.company_id),[companyA]);
+ });
+ if(browser)await t.test('browser customer finds the published company, selects it and sends a real private enquiry',async()=>{
+  await browser.as(customer);
+  await browser.go('/customer/enquiry/new?companyId='+companyA+'&state=Kerala&district=Ernakulam&guided=home');
+  await browser.find('#purchase-enquiry [data-operation=match]');
+  await browser.click('#purchase-enquiry [data-operation=match]');
+  const recipient='input[name=recipient][value="'+companyA+'"]';
+  await browser.find(recipient);
+  if(!await browser.js('return document.querySelector(arguments[0]).checked',recipient))await browser.click(recipient);
+  await browser.shot('customer-eligible-company');
+  await browser.click('#purchase-enquiry [data-operation=send]:enabled');
+  enquiryId=await waitFor(()=>browser.js("return location.pathname==='/customer/enquiry'&&new URLSearchParams(location.search).get('id')"),'saved enquiry detail');
+  assert.deepEqual((await db.query('SELECT company_id FROM enquiry_recipients WHERE enquiry_id=$1',[enquiryId])).rows.map(row=>row.company_id),[companyA]);
  });
  await t.test('11 correct business reads the real incoming enquiry before subscribing',async()=>{
   await owner.session();assert.ok((await expect(owner.request('/companies/current/enquiries'),200)).items.some(e=>e.id===enquiryId));const d=await expect(owner.request('/companies/current/enquiries/'+enquiryId),200);assert.equal(d.enquiry.id,enquiryId);
@@ -122,14 +149,34 @@ test('real disposable PostgreSQL: registration, independent approval, marketplac
   await expect(owner.request('/companies/current/enquiries/'+enquiryId+'/quotations','POST',{...quote,chargesTaxRate:'0'}),400);
   quoteId=(await expect(owner.request('/companies/current/enquiries/'+enquiryId+'/quotations','POST',quote),201)).id;
   await expect(customer.request('/customer/quotations/'+quoteId),404);
-  await expect(owner.request('/companies/current/quotations/'+quoteId+'/actions','POST',{revision:1,action:'send'}),200);
+  if(browser){
+   await browser.as(owner);
+   await browser.go('/distributor/enquiry?id='+enquiryId);
+   const messageForm='#purchase-message';
+   await browser.find(messageForm+' textarea');
+   await browser.type(messageForm+' textarea','[TEST] We can supply a site consultation.');
+   assert.equal(await browser.js("return document.querySelector('#purchase-message textarea').value"),'[TEST] We can supply a site consultation.');
+   await browser.click(messageForm+' button[type=submit]');
+   await waitFor(async()=>(await db.query('SELECT body FROM enquiry_messages WHERE enquiry_id=$1',[enquiryId])).rows.some(message=>message.body==='[TEST] We can supply a site consultation.'),'owner message saved',5000);
+   await browser.go('/distributor/quotation?id='+quoteId);
+   await browser.click('[data-purchase-action=send]');
+   await waitFor(async()=>(await db.query('SELECT status FROM quotation_versions WHERE id=$1',[quoteId])).rows[0].status==='sent','owner issues customer quotation');
+   await browser.shot('owner-issued-quotation');
+  }else await expect(owner.request('/companies/current/quotations/'+quoteId+'/actions','POST',{revision:1,action:'send'}),200);
   assert.equal((await db.query('SELECT status FROM quotation_versions WHERE id=$1',[quoteId])).rows[0].status,'sent');assert.equal((await db.query('SELECT status FROM customer_enquiries WHERE id=$1',[enquiryId])).rows[0].status,'quotation_received');
   assert.equal((await db.query('SELECT count(*)::int AS n FROM os_billing_contracts')).rows[0].n,0);
  });
  await t.test('13 customer reads the issued quotation, records view and sees viewed status',async()=>{
   const d=await expect(customer.request('/customer/quotations/'+quoteId),200);assert.equal(d.quote.reference,'TEST-ACCEPTANCE-Q1');assert.equal(d.quote.effective_status,'sent');
   const er=(await db.query('SELECT revision FROM customer_enquiries WHERE id=$1',[enquiryId])).rows[0].revision;
-  await expect(customer.request('/customer/quotations/'+quoteId+'/actions','POST',{revision:d.quote.revision,enquiryRevision:er,action:'view',body:''}),200);
+  if(browser){
+   await browser.as(customer);await browser.go('/customer/enquiry?id='+enquiryId);
+   await visibleText('[TEST] We can supply a site consultation.');
+   await browser.go('/customer/quotation?id='+quoteId);
+   await visibleText('TEST-ACCEPTANCE-Q1');await browser.shot('customer-received-quotation');
+   await browser.click('[data-purchase-action=view]');
+   await waitFor(async()=>(await db.query('SELECT viewed_at FROM quotation_versions WHERE id=$1',[quoteId])).rows[0].viewed_at,'customer records quotation view');
+  }else await expect(customer.request('/customer/quotations/'+quoteId+'/actions','POST',{revision:d.quote.revision,enquiryRevision:er,action:'view',body:''}),200);
   assert.ok((await db.query('SELECT viewed_at FROM quotation_versions WHERE id=$1',[quoteId])).rows[0].viewed_at);assert.equal((await expect(customer.request('/customer/quotations/'+quoteId),200)).quote.effective_status,'viewed');
  });
  await t.test('14 other company/customer and forged company header cannot read private enquiry or quotation',async()=>{
@@ -137,6 +184,14 @@ test('real disposable PostgreSQL: registration, independent approval, marketplac
   await expect(owner.request('/companies/current/enquiries/'+enquiryId,'GET',undefined,{'X-Company-ID':companyB}),409);
   await expect(otherCustomer.request('/customer/enquiries/'+enquiryId),404);await expect(otherCustomer.request('/customer/quotations/'+quoteId),404);
   await expect(otherOwner.request('/companies/select','POST',{companyId:companyA}),403);
+ });
+ if(browser)await t.test('browser direct links protect the issued quotation from a different customer and the review form from its company owner',async()=>{
+  await browser.as(otherCustomer);await browser.go('/customer/quotation?id='+quoteId);
+  await visibleText('This private record was not found.');
+  assert.equal(await browser.js("return document.body.innerText.includes('TEST-ACCEPTANCE-Q1')"),false);
+  await browser.as(owner);await browser.go('/platform/company?id='+companyA);
+  await visibleText('Platform operator access required.');
+  assert.equal(await browser.js("return Boolean(document.querySelector('#org-review'))"),false);
  });
  await t.test('15 unpublished companies vanish from search/profile while owned history remains accessible',async()=>{
   assert.equal((await expect(customer.request('/public/vendors?search=Acceptance%20Boreal'),200)).total,0);await expect(customer.request('/public/vendors/'+companyB),404);

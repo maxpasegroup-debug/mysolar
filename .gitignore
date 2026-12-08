@@ -8,3 +8,9 @@ coverage/
 .DS_Store
 .verification/
 .pilot/
+dist/ui/
+
+.next/
+
+/client/generated/
+/client/public/dist/ui/

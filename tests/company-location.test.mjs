@@ -18,7 +18,7 @@ test('server validates country/state, supports new districts and legacy forms',(
 });
 test('form uses required dependent controls, restores values and escapes legacy text',()=>{
  const listeners={},ctx={IndiaGeography:globalThis.IndiaGeography,t:value=>value,escapeHTML:value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),window:{},document:{addEventListener:(event,fn)=>listeners[event]=fn}};
- vm.runInNewContext(readFileSync(new URL('../src/company-location.js',import.meta.url),'utf8'),ctx);
+ vm.runInNewContext(readFileSync(new URL('../client/features/business/company-location.js',import.meta.url),'utf8'),ctx);
  const ui=ctx.window.CompanyLocation;
  assert.match(ui.fields(),/value="IN" selected/);assert.match(ui.fields(),/name="district" required disabled/);
  const saved=ui.fields({state:'kerala',district:'KOZHIKODE'});

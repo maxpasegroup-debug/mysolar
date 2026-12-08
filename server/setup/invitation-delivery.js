@@ -14,7 +14,10 @@ export function deliveryChoice(value) {
 export function invitationUrl(token,kind='employee') {
  return `${config.origin}/#/invitation?kind=${kind}&token=${encodeURIComponent(token)}`;
 }
-export async function deliverInvitation({delivery,email,companyName,companyId,contactId,url,kind='employee'}) {
- if(delivery==='email')await transaction(db=>enqueueMail(db,{kind:kind==='customer'?'customer':'employee',companyId,email,referenceHash:digest(new URLSearchParams(new URL(url).hash.split('?')[1]).get('token')),expiresAt:new Date(Date.now()+48*3600000),subject:`Your MY Solar Solutions ${kind==='customer'?'customer':'team'} invitation`,text:`${companyName} has invited you to MY Solar Solutions. Sign in or create your own account using ${email}, then accept this private invitation within 48 hours:\n\n${url}\n\nChoose your own password. If you did not expect this invitation, ignore it.`}));
+export async function deliverInvitation({delivery,email,companyName,companyId,contactId,url,kind='employee'}, client=null) {
+ if(delivery==='email'){
+ const queue=db=>enqueueMail(db,{kind:kind==='customer'?'customer':'employee',companyId,email,referenceHash:digest(new URLSearchParams(new URL(url).hash.split('?')[1]).get('token')),expiresAt:new Date(Date.now()+48*3600000),subject:`Your MY Solar Solutions ${kind==='customer'?'customer':'team'} invitation`,text:`${companyName} has invited you to MY Solar Solutions. Sign in or create your own account using ${email}, then accept this private invitation within 48 hours:\n\n${url}\n\nChoose your own password. If you did not expect this invitation, ignore it.`});
+ if(client)await queue(client);else await transaction(queue);
+ }
  return {message:delivery==='email'?'Invitation email queued. A running mail worker is required; delivery is not confirmed.':'Private invitation created. Share it only with the named recipient. No message has been sent.',...(delivery==='share'?{shareUrl:url,recipient:email,companyName,companyId,kind,...(contactId?{contactId}:{})}:{})};
 }

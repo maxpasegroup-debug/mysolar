@@ -48,7 +48,7 @@ test('company active list uses exactly the KPI predicate and retains company bin
 function ui(permissions=[]){
  const allowed=new Set(permissions),account={activeCompany:{id:company,name:'Company <unsafe>',role:'owner',lifecycle:'active'},session:{companies:[],permissions},isDemo:()=>false,navAllowed:url=>!url.includes('accounts')||allowed.has('finance.read'),person:()=>({name:'Owner <unsafe>',role:'Owner'}),feedback:()=>''};
  const ctx={window:{},Account:account,Workspace:{navigationMarkup:()=>''},Intl,Date,BigInt,document:{addEventListener(){}},escapeHTML:x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),t:x=>x,icon:x=>`<svg data-icon="${x}"></svg>`,I18n:{money:x=>'INR '+x},button:()=>'',link:(url,label,css='')=>`<a class="${css}" href="#${url}">${label}</a>`};
- vm.runInNewContext(readFileSync(new URL('../src/boss-dashboard.js',import.meta.url),'utf8'),ctx);return {boss:ctx.window.BossDashboard,account};
+ vm.runInNewContext(readFileSync(new URL('../client/features/business/boss-dashboard.js',import.meta.url),'utf8'),ctx);return {boss:ctx.window.BossDashboard,account};
 }
 test('owner view preserves role boundary and uses real values with honest unavailable states',()=>{
  const {boss,account}=ui(['customers.manage','quotations.manage','members.read']);assert.equal(boss.enabled(),true);
@@ -74,10 +74,23 @@ test('all inactive owner states use the Boss design without pretending activatio
 });
 test('chart displays exact server totals, period boundaries and a text equivalent',()=>{
  const {boss}=ui(['orders.read','finance.read']);const html=boss.page({cards:[],priorities:[],outstanding:'5000',boss:{sales:{current:'15000',previous:'10000',periods:{current:{from:'2026-10-01',to:'2026-10-28'}}},activeQuotations:2}});
- assert.match(html,/role="img"/);assert.match(html,/INR 15000/);assert.match(html,/Previous full month/);assert.match(html,/no growth percentage implied/);assert.match(html,/2026-10-01/);assert.doesNotMatch(html,/height:150%/);
+ assert.match(html,/<figure[^>]+data-owner-sales-chart[^>]+aria-label="Confirmed order value"/);assert.match(html,/data-paise="15000"/);assert.match(html,/<dd>INR 15000<\/dd>/);assert.match(html,/Previous full month/);assert.match(html,/no growth percentage implied/);assert.match(html,/2026-10-01/);assert.doesNotMatch(html,/height:150%/);
 });
 test('dashboard separates planned positions from actual employee counts',()=>{
  const {boss}=ui(['members.read']);const plan={products:['inverters','solar_panels'],team:[{role:'telecaller',count:6}]};
  const html=boss.page({cards:[],priorities:[],boss:{team:{activeEmployees:0,overdueTasks:null},workspacePlan:plan}});
  assert.match(html,/2 product \/ service choices/);assert.match(html,/6 planned positions/);assert.match(html,/Planned positions are not active employees/);assert.match(html,/<strong>0<\/strong><span>Active employees/);
+});
+
+test('owner alerts open the matching lists and retain all priority categories', () => {
+ const {boss}=ui(['finance.read','tasks.own','inventory.read']);
+ const html=boss.page({
+  cards:[{kind:'inventory',value:1},{kind:'invoices',label:'Overdue invoices',value:2}],
+  priorities:['leads','funding','tasks','projects','service'].map(kind=>({kind,title:kind,items:[{label:'<Private record>'}]})),
+  outstanding:'1500',boss:{team:{activeEmployees:2,overdueTasks:1}}
+ });
+ for(const target of ['accounts?view=outstanding','accounts?view=overdue','inventory?view=low','tasks?view=overdue','crm?view=attention','funding?view=attention','tasks?view=attention','projects?view=attention','service?view=attention']){
+  assert.ok(html.includes('href="#/distributor/'+target+'"'),target);
+ }
+ assert.ok(html.includes('&lt;Private record>'));
 });

@@ -18,7 +18,7 @@ test('grievance acknowledgment and calendar-month dates handle end-of-month safe
  assert.deepEqual(grievanceDeadlines(new Date('2026-01-31T12:30:00Z')),{acknowledgedBy:'2026-02-02T12:30:00.000Z',resolvedBy:'2026-02-28T12:30:00.000Z'});
 });
 test('signup agreement uses explicit unselected policy controls and never opts into marketing',()=>{
- const catalogue=publicCatalogue();const context=vm.createContext({window:{Account:{session:{legal:catalogue}}},document:{getElementById:()=>null}});vm.runInContext(readFileSync(new URL('../src/legal-center.js',import.meta.url),'utf8'),context);
+ const catalogue=publicCatalogue();const context=vm.createContext({window:{Account:{session:{legal:catalogue}}},document:{getElementById:()=>null}});vm.runInContext(readFileSync(new URL('../client/public/src/legal-center.js',import.meta.url),'utf8'),context);
  const ui=context.window.LegalConsent;assert.doesNotMatch(ui.fields('customer'),/type="checkbox"/);assert.equal(ui.payload({},'customer'),undefined);
  context.window.Account.session.legal={documents:catalogue.documents.map(d=>({...d,status:'reviewed'}))};assert.match(ui.fields('business'),/type="checkbox" required/);assert.doesNotMatch(ui.fields('business'),/\bchecked\b/);assert.throws(()=>ui.payload({},'business'),/Review and agree/);
  const receipts=JSON.parse(JSON.stringify(ui.payload({legalAgree:'on'},'customer')));assert.equal(receipts.length,3);assert.ok(receipts.every(r=>Object.keys(r).sort().join(',')==='digest,key'));assert.ok(!receipts.some(r=>r.key==='distributor'));

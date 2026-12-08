@@ -17,8 +17,11 @@ export async function guard(db,ctx,req,permission){if(await osGate(db,ctx,req))r
  if(path.startsWith('domains/')&&['suspend','remove'].includes(req.body?.action))return;
  if(path==='sia/messages'||path==='sia/history')return; // Read assistance / history deletion; external execution has its own budget guard.
  if(path.startsWith('sia/proposals/')&&req.body?.decision==='reject')return;
+ // An owner may revoke a personnel file share or erase the file after entitlement expiry.
+ if(/^team\/personnel\/[\da-f-]+\/documents\/[\da-f-]+$/i.test(path)&&
+   ((req.method==='PATCH'&&req.body?.sharedWithEmployee===false)||req.method==='DELETE'))return;
  if(path==='controls/profiles'&&req.body?.active===false)return; // Owners can revoke profile access after subscription expiry.
- if(path.includes('/revoke')||permission==='members.manage'&&['suspended','removed'].includes(req.body?.status)||path.includes('offers/')&&['unpublish','deactivate'].includes(req.body?.action)||path==='marketplace-request'&&req.body?.requested===false)return;
+ if(path.includes('/revoke')||permission==='members.manage'&&['suspended','removed','inactive','revoked','archived'].includes(req.body?.status)||path.includes('offers/')&&['unpublish','deactivate'].includes(req.body?.action)||path==='marketplace-request'&&req.body?.requested===false)return;
  let required=[];
  if(path.startsWith('operations/')){const parts=path.split('/'),kind=parts[1]==='record'?parts[2]:parts[1];if(groups[kind])required=[groups[kind]];else if(kind!=='notifications')throw new HttpError(403,'ENTITLEMENT_UNMAPPED','This action requires commercial-policy configuration. Existing records remain readable.');}
  else if(path.startsWith('sia/proposals'))required=['sia_ceo','crm'];
@@ -27,7 +30,7 @@ export async function guard(db,ctx,req,permission){if(await osGate(db,ctx,req))r
  else if(path.includes('quotations'))required=['quotations'];
  else if(path.startsWith('enquiries'))required=[path.endsWith('/quotations')?'quotations':'crm'];
  else if(path==='domains'||path.startsWith('domains/'))required=['custom_domain'];
- else if(path.startsWith('members')||path.startsWith('invitations'))required=['team'];
+ else if(path.startsWith('members')||path.startsWith('team/')||path.startsWith('invitations'))required=['team'];
  else if(path==='branding')required=['white_label'];
  else if(path===''&&permission==='company.manage'){const old=(await db.query('SELECT storefront_description FROM companies WHERE id=$1',[ctx.companyId])).rows[0];if(old&&req.body.description!==old.storefront_description)required=['white_label'];}
  else if(path==='service-areas'||path==='marketplace-request')required=['storefront'];

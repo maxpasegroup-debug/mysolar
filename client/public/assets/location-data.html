@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Location data credits · MY SOLAR</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/energy-public.css">
+</head>
+<body class="solar-public-document">
+  <main class="public-document">
+    <header class="energy-masthead"><h1>Location data credits</h1></header>
+    <div class="doc-copy">
+    <section>
+      <h2>City locations</h2>
+      <p>MY SOLAR uses city reference points to estimate the distance to a company's listed city. The local dataset includes populated places in India, alternate names, and their state and district names.</p>
+      <p>City data was adapted from the <a href="https://www.geonames.org/">GeoNames geographical database</a> on 1 December 2026 using the cities500 and administrative code files. GeoNames makes its data available under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="https://download.geonames.org/export/dump/">View the GeoNames source files</a>.</p>
+    </section>
+    <section>
+      <h2>Service area boundaries</h2>
+      <p>District polygons come from the <a href="https://www.geoboundaries.org/">geoBoundaries</a> gbOpen India ADM2 2021 edition, sourced from Pathways Data Pvt. Ltd. and the India Local Government Directory. Its license is the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License 1.0</a>.</p>
+      <p>State assignments use the gbOpen India ADM1 edition identified in its metadata as 2011. The state reference credits DataMeet and the Election Commission of India under <a href="https://creativecommons.org/licenses/by/2.5/in/">CC BY 2.5 India</a>. The geoBoundaries project credits its compilation under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="https://github.com/wmgeolab/geoBoundaries/tree/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/IND">View the source editions and metadata</a>.</p>
+      <p>MY SOLAR retained the simplified district geometry, added bounding boxes and state names, matched district names to the local directory, and converted the features to compressed GeoJSON. New or renamed districts may be missing from this edition. <a href="/api/public/locations/district-boundaries.geojson.gz" download>Download the derived district database (GeoJSON, gzip, ODbL 1.0)</a>.</p>
+    </section>
+    <section>
+      <h2>Delivery PIN boundaries</h2>
+      <p>Delivery PIN detection uses the Department of Posts, Government of India, <a href="https://www.data.gov.in/catalog/all-india-pincode-boundary-geo-json">All India PIN Code Boundary geo-json</a>, published under the <a href="https://www.data.gov.in/Godl">Government Open Data License – India</a>. MY SOLAR indexed the 19,312 published postal areas from the <a href="https://github.com/ramSeraph/indian_admin_boundaries/releases/tag/postal">May 2025 GeoJSON Lines copy</a> for local lookup. The customer's coordinates are processed by MY SOLAR.</p>
+    </section>
+    <a href="/#/vendors">Back to Find Solar Companies</a>
+    </div>
+  </main>
+</body>
+</html>

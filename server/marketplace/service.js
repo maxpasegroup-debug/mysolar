@@ -42,6 +42,7 @@ export function directoryAreaMatch(bind,q,company='v.id',coverage=null){
 export async function filterCategories(db){return (await db.query('SELECT c.id,c.parent_id,c.name,c.kind,c.slug,c.attribute_schema,c.discovery_key,c.description,c.localized_names,c.localized_descriptions,c.display_order FROM catalogue_categories c WHERE c.active AND (c.parent_id IS NULL OR EXISTS(SELECT 1 FROM catalogue_categories parent WHERE parent.id=c.parent_id AND parent.active)) ORDER BY c.parent_id NULLS FIRST,c.display_order,c.name,c.id LIMIT 200')).rows;}
 export function productFilter(bind,q,{publicOnly=true}={}){
   const conditions=['true'];
+  if(q.ids)conditions.push(`p.id=ANY(${bind.add(q.ids)}::uuid[])`);
   if(q.search)conditions.push(`raw.search_document @@ websearch_to_tsquery('simple',${bind.add(q.search)})`);
   if(q.category){const key=bind.add(q.category);conditions.push(`(p.category_id=${key} OR p.subcategory_id=${key} OR p.category_id IN (SELECT id FROM catalogue_categories WHERE discovery_category_id=${key} AND EXISTS(SELECT 1 FROM catalogue_categories root WHERE root.id=${key} AND root.active)))`);}
   if(q.brand)conditions.push(`lower(p.brand)=${bind.add(normalize(q.brand))}`);
@@ -61,7 +62,14 @@ export async function paged(db,select,from,where,bind,page,order='p.updated_at D
   const rows=await db.query(`SELECT ${select} ${from} WHERE ${where} ORDER BY ${order} LIMIT ${size} OFFSET $${bind.values.length+1}`,[...bind.values,(page-1)*size]);
   return {items:rows.rows,total:count.rows[0].total,page,pageSize:size};
 }
-export async function publishedProduct(db,id){const result=await db.query('SELECT * FROM marketplace_products WHERE id=$1',[id]);if(!result.rowCount)throw new HttpError(404,'NOT_FOUND','Published product or service not found.');return result.rows[0];}
+export async function publishedProduct(db,id){
+  const result=await db.query(`SELECT marketplace_products.*,
+    (SELECT demo_price_paise FROM catalogue_products WHERE id=marketplace_products.id) AS demo_price_paise,
+    (SELECT discovery_key FROM catalogue_categories WHERE id=marketplace_products.category_id) AS category_discovery_key
+    FROM marketplace_products WHERE id=$1`,[id]);
+  if(!result.rowCount)throw new HttpError(404,'NOT_FOUND','Published product or service not found.');
+  return result.rows[0];
+}
 export async function eligibleCompany(db,id){const result=await db.query('SELECT id FROM marketplace_vendors WHERE id=$1',[id]);if(!result.rowCount)throw new HttpError(409,'COMPANY_NOT_PUBLISHED','Your company must be active, approved and published before submitting or publishing offers.');}
 export async function categoryRules(db,categoryId,subcategoryId){
   const root=await db.query('SELECT * FROM catalogue_categories WHERE id=$1 AND parent_id IS NULL FOR SHARE',[categoryId]);

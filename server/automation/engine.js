@@ -1,3 +1,4 @@
+import { restrictedScope, salesSourcePredicate } from '../team/access.js';
 import {queueTrialReminders} from '../commercial/trial-reminders.js';
 import {quotationStaffAccess,quotationCustomer} from './quotation-scope.js';
 import {config} from '../config.js';
@@ -12,7 +13,7 @@ import {reminders,dueCondition} from './catalogue.js';
 
 const log=(db,job,outcome,code)=>db.query('INSERT INTO automation_attempts(job_id,attempt,outcome,code) VALUES($1,$2,$3,$4)',[job.id,job.attempts,outcome,code]);
 const day=async db=>(await db.query("SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date::text AS day")).rows[0].day;
-async function member(db,companyId,userId){const row=(await db.query("SELECT m.role_id FROM company_memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=$1 AND m.user_id=$2 AND m.status='active' AND u.status='active'",[companyId,userId])).rows[0];if(!row)return null;return {companyId,userId,role:row.role_id,permissions:await companyPermissions(db,row.role_id,companyId,userId)};}
+async function member(db,companyId,userId){const row=(await db.query("SELECT m.role_id,m.employee_scope,m.branch_id,m.department_id,m.team_id FROM company_memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=$1 AND m.user_id=$2 AND m.status='active' AND u.status='active'",[companyId,userId])).rows[0];if(!row)return null;return {companyId,userId,role:row.role_id,employeeScope:row.employee_scope,branchId:row.branch_id,departmentId:row.department_id,teamId:row.team_id,permissions:await companyPermissions(db,row.role_id,companyId,userId)};}
 async function source(db,rule,recordId=null,after=null){const d=reminders[rule.kind];return (await db.query(`SELECT r.*,r.${d.date}::text AS ${d.date} FROM ${d.table} r WHERE r.company_id=$1 AND ($2::uuid IS NULL OR r.id=$2) AND ${dueCondition(rule.kind)} AND ($4::uuid IS NULL OR r.id>$4) ORDER BY r.id LIMIT 100 ${recordId?'FOR SHARE':''}`,[rule.company_id,recordId,rule.lead_days,after])).rows;}
 async function customerId(db,kind,row){return kind==='quotation'?await quotationCustomer(db,row):(await db.query('SELECT user_id FROM company_contacts WHERE id=$1 AND company_id=$2',[row.contact_id,row.company_id])).rows[0]?.user_id;}
 async function allowedRecipient(db,rule,row,userId,audience){
@@ -27,7 +28,13 @@ async function allowedRecipient(db,rule,row,userId,audience){
  const projectAssignment=['milestone','stage'].includes(rule.kind)&&(await db.query('SELECT 1 FROM project_assignments WHERE project_id=$1 AND company_id=$2 AND user_id=$3',[row[d.target||'id'],rule.company_id,userId])).rowCount>0;
  if(ctx.role!=='owner'&&!assigned&&!projectAssignment)return false;
  try{await requireStaffEntitlement(db,ctx.companyId,ctx.role);}catch(error){if(error.status)return false;throw error;}
- if(rule.kind==='quotation')return quotationStaffAccess(ctx.permissions,row);
+ if(rule.kind==='quotation'){
+  if(!quotationStaffAccess(ctx.permissions,row))return false;
+  if(!restrictedScope(ctx))return true;
+  const b=new operations.Bindings(),id=b.add(row.id),company=b.add(ctx.companyId);
+  const assigned=salesSourcePredicate(ctx,b,'q.company_id','q.enquiry_id','q.source_lead_id');
+  return (await db.query(`SELECT 1 FROM quotation_versions q WHERE q.id=${id} AND q.company_id=${company} AND ${assigned}`,b.values)).rowCount>0;
+ }
  try{operations.readPermission(ctx,d.recordKind);}catch(error){if(error.status)return false;throw error;}
  const b=new operations.Bindings(),where=operations.scope(ctx,d.recordKind,b);where.push(`r.id=${b.add(['maintenance','renewal'].includes(rule.kind)?row.order_id:row[d.target||'id'])}`);
  return (await db.query(`SELECT 1 FROM ${operations.definitions[d.recordKind][0]} r WHERE ${where.join(' AND ')}`,b.values)).rowCount>0;

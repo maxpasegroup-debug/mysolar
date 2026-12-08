@@ -36,12 +36,18 @@ export const hashPin=value=>hashPassword(pinDigest('login',pinValue(value,{newPi
 export const verifyPin=(hash,value)=>verifyPassword(hash,pinDigest('login',pinValue(value)));
 // Existing account-security endpoints already apply per-user request limits.
 // A PIN is an alternative reauthentication credential, never an MFA bypass.
-export async function verifyAccountCredential(db,userId,value){
- if(typeof value!=='string')return false;
- if(/^\d{6}$/.test(value)&&pinAvailable()){
-  const row=(await db.query('SELECT m.* FROM mobile_credentials m JOIN users u ON u.id=m.user_id WHERE m.user_id=$1 AND u.email_verified_at IS NOT NULL',[userId])).rows[0];
-  return Boolean(row&&(!row.locked_until||Date.parse(row.locked_until)<=Date.now())&&await verifyPin(row.pin_hash,value));
+export async function verifyAccountCredential(db,userId,value,{requireEnrolledPin=false}={}){
+ if(typeof value!=='string'||value.length===0||value.length>128)return false;
+ const {rows:[account]}=await db.query(`SELECT u.password_hash,m.pin_hash,m.locked_until,
+   (u.email_verified_at IS NOT NULL OR ($2 AND EXISTS (
+     SELECT 1 FROM audit_events a WHERE a.actor_user_id=u.id AND a.action IN ('auth.local_pin_signup','auth.local_pin_enrol')
+   ))) AS can_use_pin
+   FROM users u LEFT JOIN mobile_credentials m ON m.user_id=u.id WHERE u.id=$1 AND u.status='active'`,[userId,config.localPinSignup]);
+ if(!account)return false;
+ const isPin=/^\d{6}$/.test(value);
+ if(requireEnrolledPin ? Boolean(account.pin_hash) : isPin){
+  return Boolean(isPin&&pinAvailable()&&account.can_use_pin&&account.pin_hash&&
+    (!account.locked_until||Date.parse(account.locked_until)<=Date.now())&&await verifyPin(account.pin_hash,value));
  }
- const row=(await db.query('SELECT password_hash FROM users WHERE id=$1',[userId])).rows[0];
- return Boolean(row&&value.length>=12&&value.length<=128&&await verifyPassword(row.password_hash,value));
+ return (requireEnrolledPin||value.length>=12)&&await verifyPassword(account.password_hash,value);
 }

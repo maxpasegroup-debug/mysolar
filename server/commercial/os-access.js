@@ -6,7 +6,7 @@ export function accessFromRow(row,now=Date.now()){
  return {managed:true,unlocked,hadAccess:Boolean(row.had_access),status:unlocked?row.status:row.status?'expired_or_restricted':'trial_required',trialStart:trial?row.start_at:null,trialEnd:trial?row.end_at:null,trialDay:trial&&now>=start?Math.min(7,Math.floor((now-start)/86400000)+1):null,renewalReminder:trial&&unlocked&&now>=start+4*86400000,serverNow:new Date(now).toISOString()};
 }
 export async function osAccess(db,company){return accessFromRow((await db.query(`SELECT EXISTS(SELECT 1 FROM company_os_enrolment WHERE company_id=$1) AS managed,s.status,s.start_at,s.end_at,EXISTS(SELECT 1 FROM company_subscriptions WHERE company_id=$1) AS had_access FROM (SELECT 1) x LEFT JOIN company_commercial_state cs ON cs.company_id=$1 LEFT JOIN company_subscriptions s ON s.id=cs.current_subscription_id AND s.company_id=$1`,[company])).rows[0]);}
-export function freeOsPath(path){return path===''||/^(?:os(?:\/|$)|subscription(?:\/|$)|setup(?:\/|$)|onboarding(?:\/|$)|branding(?:\/|$)|service-areas(?:\/|$)|marketplace-request(?:\/|$)|members(?:\/|$)|invitations(?:\/|$))/.test(path);}
+export function freeOsPath(path){return path===''||/^(?:os(?:\/|$)|subscription(?:\/|$)|setup(?:\/|$)|onboarding(?:\/|$)|branding(?:\/|$)|service-areas(?:\/|$)|marketplace-request(?:\/|$)|members(?:\/|$)|team(?:\/|$)|invitations(?:\/|$))/.test(path);}
 export async function osGate(db,ctx,req){
  const a=await osAccess(db,ctx.companyId);if(!a.managed)return false;
  const path=req.originalUrl.split('?')[0].replace(/\/{2,}/g,'/').replace(/^\/api\/companies\/current\/?/,'');

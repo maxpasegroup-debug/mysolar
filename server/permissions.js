@@ -1,3 +1,4 @@
+import { effectiveManagedPermissions } from './team/access.js';
 // Immutable Phase 2 catalogue (checksum retained). Phase 3 permission extensions are in migration 003.
 // Requests always read authoritative database grants, including later permission migrations.
 export const roleDefinitions = Object.freeze({
@@ -21,8 +22,9 @@ export async function permissionsFor(db, role) {
 export async function companyPermissions(db,role,companyId,userId){
  const baseline=await permissionsFor(db,role);
  if(role==='owner')return baseline;
- const member=(await db.query('SELECT m.role_profile_id,p.base_role,p.permissions,p.active FROM company_memberships m LEFT JOIN company_role_profiles p ON p.id=m.role_profile_id AND p.company_id=m.company_id WHERE m.company_id=$1 AND m.user_id=$2',[companyId,userId])).rows[0];
- if(!member)return [];
+ const member=(await db.query('SELECT m.role_id,m.status,m.employee_scope,m.employee_roles,m.employee_permissions,m.role_profile_id,p.base_role,p.permissions,p.active FROM company_memberships m LEFT JOIN company_role_profiles p ON p.id=m.role_profile_id AND p.company_id=m.company_id WHERE m.company_id=$1 AND m.user_id=$2',[companyId,userId])).rows[0];
+ if(!member||member.status!=='active')return [];
+ if(member.employee_scope)return effectiveManagedPermissions(db,member);
  if(!member.role_profile_id)return baseline;
  if(!member.active||member.base_role!==role)return baseline.filter(p=>['workspace.read','company.read'].includes(p));
  const granted=baseline.filter(p=>member.permissions.includes(p)||['workspace.read','company.read'].includes(p));

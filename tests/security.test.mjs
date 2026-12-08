@@ -4,6 +4,22 @@ import {randomBytes} from 'node:crypto';
 import { unitEnvironment } from './helpers/env.mjs';
 unitEnvironment();
 const security=await import('../server/auth/security.js'),sessions=await import('../server/auth/sessions.js'),v=await import('../server/validation.js');
+const {signSession,readSessionToken}=await import('../server/auth/session-jwt.js');
+const {websiteText,escapeHtml}=await import('../server/utils/html.js');
+test('new session cookies use signed, expiring JWTs',async()=>{
+ const valid=await signSession(new Date(Date.now()+60000));
+ assert.equal(valid.split('.').length,3);
+ assert.equal(await readSessionToken(valid),valid);
+ assert.equal(await readSessionToken(await signSession(new Date(Date.now()-60000))),null);
+ assert.equal(await readSessionToken('invalid'),null);
+});
+test('display fields accept ordinary text and website copy stores only visible text',()=>{
+ assert.equal(websiteText('<strong>Solar &amp; storage</strong>'), 'Solar & storage');
+ assert.equal(websiteText('Power < 5 kW'), 'Power < 5 kW');
+ assert.equal(escapeHtml('R&D'), 'R&amp;D');
+ assert.throws(()=>v.text('<strong>Solar</strong>','name'),{code:'VALIDATION_ERROR'});
+ assert.equal(v.password('a <strong>literal password'), 'a <strong>literal password');
+});
 test('auth: Argon2id hashes round trip and reject a different password',async()=>{const hash=await security.hashPassword('Test-only password 123!');assert.match(hash,/^\$argon2id\$/);assert.equal(await security.verifyPassword(hash,'Test-only password 123!'),true);assert.equal(await security.verifyPassword(hash,'Different password 123!'),false);});
 test('auth: random session tokens are unique and digest is not plaintext',()=>{const a=security.randomToken(),b=security.randomToken();assert.match(a,/^[A-Za-z0-9_-]{43}$/);assert.notEqual(a,b);assert.notEqual(security.digest(a),a);assert.equal(security.safeEqual(a,b),false);assert.equal(security.safeEqual(a,a),true);assert.equal(security.safeEqual(null,a),false);});
 test('auth: CSRF rejects missing/mismatched token; anonymous access cannot become a user',()=>{const token=security.randomToken(),req={session:{user_id:null},sessionToken:token,get:()=>''};assert.throws(()=>sessions.csrf(req,{},()=>{}),{code:'CSRF_REJECTED'});assert.throws(()=>sessions.requireUser(req,{},()=>{}),{code:'SIGN_IN_REQUIRED'});let called=false;req.get=()=>sessions.csrfToken(token);sessions.csrf(req,{},()=>{called=true;});assert.equal(called,true);});

@@ -131,7 +131,7 @@ test('reviewed locality coverage never widens to the shared postal area',{skip:!
   const mobile='9876301051',pin='483729';await db.query('UPDATE users SET email_verified_at=now() WHERE id=$1',[customer.user.id]);
   const enrolled=await expect(customer.request('/auth/pin/enrol/request','POST',{mobile,countryCode:'+91',credential:'Integration-only password 123!'}),202);
   const {unseal}=await import('../server/auth/sealed.js');const job=(await db.query("SELECT payload FROM mail_jobs WHERE kind='pin_otp' AND reference_hash=$1",[enrolled.challenge])).rows[0];
-  await expect(customer.request('/auth/pin/enrol/confirm','POST',{challenge:enrolled.challenge,otp:unseal(job.payload).text.match(/code is (\d{6})/)[1],pin}),200);await customer.session();
+  await expect(customer.request('/auth/pin/enrol/confirm','POST',{challenge:enrolled.challenge,token:unseal(job.payload).text.match(/pinToken=([\w-]{43})/)[1],pin}),200);await customer.session();
   await (await import(script)).run({...fx,payload,references,mobile,pin});
  }
 });

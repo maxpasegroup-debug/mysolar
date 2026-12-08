@@ -1,4 +1,4 @@
-import '../../src/india-geography.js';
+import '../../shared/india-geography.js';
 import {badInput} from '../errors.js';
 import {text} from '../validation.js';
 

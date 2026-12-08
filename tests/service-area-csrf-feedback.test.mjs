@@ -15,7 +15,8 @@ function setup({differentCompany=false}={}) {
   };
   const window={addEventListener(){}};
   const context={window,document,fetch,AbortController,setTimeout,clearTimeout,URLSearchParams,location:{hash:'#/distributor/service-areas',protocol:'https:'},render(){renders++;}};
-  vm.runInNewContext(readFileSync(new URL('../src/account.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(readFileSync(new URL('../client/public/src/api-client.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(readFileSync(new URL('../client/features/account/account.js',import.meta.url),'utf8'),context);
   return {account:window.Account,get renders(){return renders;},get sessions(){return sessions;}};
 }
 

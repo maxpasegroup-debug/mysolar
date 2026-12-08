@@ -1,6 +1,7 @@
 import {activeQuotationSql} from '../purchase/active.js';
 import {workspaceBlueprint} from '../setup/sia-plan.js';
 import * as c from './core.js';
+import {workListViews} from '../models/operations/work-list-views.js';
 import {managementReport} from './reporting.js';
 
 export function salesPeriods(now=new Date()){
@@ -29,7 +30,7 @@ export async function bossSummary(db,ctx,{report=managementReport,now=new Date()
   result.team={activeEmployees:(await db.query("SELECT count(*)::int AS count FROM company_memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=$1 AND m.role_id<>'owner' AND m.status='active' AND u.status='active'",[ctx.companyId])).rows[0].count,overdueTasks:null};
   if(c.has(ctx,'tasks.manage')&&c.has(ctx,'tasks.own')){
    const b=new c.Bindings(),where=c.scope(ctx,'tasks',b);
-   result.team.overdueTasks=(await db.query(`SELECT count(*)::int AS count FROM business_tasks r WHERE ${where.join(' AND ')} AND r.status NOT IN ('completed','cancelled') AND r.due_date<(now() AT TIME ZONE 'Asia/Kolkata')::date`,b.values)).rows[0].count;
+   result.team.overdueTasks=(await db.query(`SELECT count(*)::int AS count FROM business_tasks r WHERE ${where.join(' AND ')} AND ${workListViews.tasks.overdue}`,b.values)).rows[0].count;
   }
  }
  return result;

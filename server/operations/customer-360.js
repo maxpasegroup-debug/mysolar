@@ -1,3 +1,4 @@
+import {salesSourcePredicate} from '../team/access.js';
 import {financeSummary} from './finance-ledger.js';
 import * as c from './core.js';
 import {salesPolicy} from '../people-sales.js';
@@ -54,11 +55,12 @@ export async function customer360(db,ctx,contact,page=1){
   ORDER BY due ASC NULLS LAST,CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 ELSE 2 END,kind,id LIMIT 8`,b.values)).rows;
  result.milestones=await c.paged(db,'m.project_id,p.name,m.code,m.status,m.updated_at','FROM project_milestones m JOIN installation_projects p ON p.id=m.project_id AND p.company_id=m.company_id',`m.company_id=${companyParam} AND m.project_id IN (SELECT id FROM (${sets.join(' UNION ALL ')}) visible WHERE kind='projects')`,b,page,'p.created_at DESC,p.id,m.code');
  result.activity=await c.paged(db,'e.id,e.record_type,e.record_id,e.action,e.notes,e.created_at,u.display_name AS actor','FROM operations_events e LEFT JOIN users u ON u.id=e.actor_id',`e.company_id=${companyParam} AND EXISTS(SELECT 1 FROM (${sets.join(' UNION ALL ')}) visible WHERE kind=e.record_type AND id=e.record_id)`,b,page,'e.created_at DESC,e.id DESC');
- result.documents=await c.paged(db,'d.id,d.record_type,d.record_id,d.title,d.reference,d.document_date,d.notes','FROM operations_documents d',`d.company_id=${companyParam} AND EXISTS(SELECT 1 FROM (${sets.join(' UNION ALL ')}) visible WHERE kind=d.record_type AND id=d.record_id)`,b,page,'d.created_at DESC,d.id');
- result.files=await c.paged(db,'f.id,f.record_kind,f.record_id,f.filename,f.mime,f.size,f.created_at','FROM managed_files f',`f.company_id=${companyParam} AND f.deleted_at IS NULL AND f.scan_status='clean' AND EXISTS(SELECT 1 FROM (${sets.join(' UNION ALL ')}) visible WHERE kind=f.record_kind AND id=f.record_id)`,b,page,'f.created_at DESC,f.id');
+ const filesVisible=!ctx.employeeScope||c.has(ctx,'employee.files.read');
+ result.documents=!filesVisible?{items:[],total:0,page,pageSize:20}:await c.paged(db,'d.id,d.record_type,d.record_id,d.title,d.reference,d.document_date,d.notes','FROM operations_documents d',`d.company_id=${companyParam} AND EXISTS(SELECT 1 FROM (${sets.join(' UNION ALL ')}) visible WHERE kind=d.record_type AND id=d.record_id)`,b,page,'d.created_at DESC,d.id');
+ result.files=!filesVisible?{items:[],total:0,page,pageSize:20}:await c.paged(db,'f.id,f.record_kind,f.record_id,f.filename,f.mime,f.size,f.created_at','FROM managed_files f',`f.company_id=${companyParam} AND f.deleted_at IS NULL AND f.scan_status='clean' AND EXISTS(SELECT 1 FROM (${sets.join(' UNION ALL ')}) visible WHERE kind=f.record_kind AND id=f.record_id)`,b,page,'f.created_at DESC,f.id');
  if(c.has(ctx,'quotations.read')){
   const qb=new c.Bindings(),cp=qb.add(company),customer=qb.add(contact.user_id),cid=qb.add(id);
-  result.quotations=await c.paged(db,'q.id,q.enquiry_id,q.reference,q.version,q.status,q.total_paise,q.valid_until','FROM quotation_versions q LEFT JOIN customer_enquiries e ON e.id=q.enquiry_id',`q.company_id=${cp} AND (q.manual_contact_id=${cid} OR e.customer_id=${customer} OR EXISTS(SELECT 1 FROM business_orders o WHERE o.company_id=${cp} AND o.contact_id=${cid} AND o.quotation_id=q.id) OR EXISTS(SELECT 1 FROM crm_leads l WHERE l.company_id=${cp} AND l.contact_id=${cid} AND l.enquiry_id=q.enquiry_id))`,qb,page,'q.created_at DESC,q.id');
+  result.quotations=await c.paged(db,'q.id,q.enquiry_id,q.reference,q.version,q.status,q.total_paise,q.valid_until','FROM quotation_versions q LEFT JOIN customer_enquiries e ON e.id=q.enquiry_id',`q.company_id=${cp} AND (q.manual_contact_id=${cid} OR e.customer_id=${customer} OR EXISTS(SELECT 1 FROM business_orders o WHERE o.company_id=${cp} AND o.contact_id=${cid} AND o.quotation_id=q.id) OR EXISTS(SELECT 1 FROM crm_leads l WHERE l.company_id=${cp} AND l.contact_id=${cid} AND l.enquiry_id=q.enquiry_id)) AND ${salesSourcePredicate(ctx,qb,'q.company_id','q.enquiry_id','q.source_lead_id')}`,qb,page,'q.created_at DESC,q.id');
  }
  if(allowed.invoices){
   const pb=new c.Bindings();

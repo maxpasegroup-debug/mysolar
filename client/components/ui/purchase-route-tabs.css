@@ -1,0 +1,75 @@
+.purchase-route-tabs {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  max-width: 100%;
+  border-radius: 999px;
+  background: var(--dashboard-paper);
+  isolation: isolate;
+}
+.purchase-route-tabs [data-purchase-tab-indicator] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(100% / var(--tab-count));
+  border-radius: inherit;
+  background: var(--dashboard-ink);
+  transform: translateX(calc(var(--tab-position) * 100%));
+  pointer-events: none;
+}
+.purchase-route-tabs:dir(rtl) [data-purchase-tab-indicator] {
+  transform: translateX(calc(var(--tab-position) * -100%));
+}
+/* Blending the link foreground keeps its label legible as the dark pill passes underneath. */
+.solar-dashboard-screen #main .purchase-route-tabs .purchase-route-tab {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  min-height: 44px;
+  gap: 6px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: white;
+  mix-blend-mode: difference;
+}
+.purchase-route-tab:is(:hover, [data-hover=true]) {text-decoration: underline; text-underline-offset: 3px}
+.purchase-route-tab:is(:focus-visible, [data-focus-visible=true]) {outline: 2px solid white; outline-offset: -4px}
+.operations-tabs-viewport {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  border-radius: 999px;
+}
+.purchase-route-tabs[data-purchase-route-tabs="operations"] {
+  display: grid;
+  width: 100%;
+  min-width: calc(var(--tab-count) * 8.5rem);
+  max-width: none;
+}
+.solar-dashboard-screen #main .operations-tabs-viewport .purchase-route-tab {
+  height: auto;
+  padding-block: 8px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.operations-tabs-viewport .icon {flex: none}
+@media (hover: none) {
+  .operations-tabs-viewport {scrollbar-width: none}
+}
+@media (max-width: 520px) {
+  .purchase-route-tabs {width: 100%}
+  .solar-dashboard-screen #main .purchase-route-tabs .purchase-route-tab {padding-inline: 6px; font-size: .8125rem}
+  .purchase-route-tabs .icon {display: none}
+}
+@media (forced-colors: active) {
+  .solar-dashboard-screen #main .purchase-route-tabs .purchase-route-tab {color: LinkText; mix-blend-mode: normal}
+  .purchase-route-tabs [data-purchase-tab-indicator] {display: none}
+  .purchase-route-tabs a[aria-current=page] {text-decoration: underline}
+}

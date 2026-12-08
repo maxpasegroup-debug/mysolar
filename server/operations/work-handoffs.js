@@ -1,3 +1,4 @@
+import {releaseDepartmentLeadership} from '../team/structure.js';
 import {audit} from '../db/pool.js';
 import {createHash} from 'node:crypto';
 import * as c from './core.js';
@@ -27,7 +28,7 @@ export async function employeeWork(db,company,user,project=null){
   work.orders=await query("SELECT id,reference,revision FROM business_orders WHERE company_id=$1 AND owner_id=$2 AND status NOT IN ('fulfilled','cancelled') ORDER BY id");
   const m=(await db.query('SELECT id FROM company_memberships WHERE company_id=$1 AND user_id=$2',[company,user])).rows[0];
   work.teams=m?(await db.query('SELECT id,name AS reference,revision FROM company_teams WHERE company_id=$1 AND manager_id=$2 AND active ORDER BY id',[company,m.id])).rows:[];
-  work.reports=m?(await db.query("SELECT id,user_id,people_revision FROM company_memberships WHERE company_id=$1 AND reporting_manager_id=$2 AND status='active' ORDER BY id",[company,m.id])).rows:[];
+  work.reports=m?(await db.query("SELECT id,user_id,people_revision FROM company_memberships WHERE company_id=$1 AND reporting_manager_id=$2 AND status IN ('active','pending') ORDER BY id",[company,m.id])).rows:[];
  }
  return work;
 }
@@ -72,6 +73,7 @@ export async function performHandoff(db,ctx,input){
    for(const team of w.teams)await db.query('UPDATE company_teams SET manager_id=$1,revision=revision+1 WHERE id=$2 AND company_id=$3',[preview.to.id,team.id,ctx.companyId]);
    for(const report of w.reports)await db.query('UPDATE company_memberships SET reporting_manager_id=$1 WHERE id=$2 AND company_id=$3',[preview.to.id,report.id,ctx.companyId]);
    await db.query('UPDATE company_memberships SET status=$1 WHERE id=$2 AND company_id=$3',[c.v.choice(status,['suspended','removed'],'departure access'),preview.from.id,ctx.companyId]);
+   await releaseDepartmentLeadership(db,ctx,preview.from.id);
    await audit(db,{actor:ctx.userId,company:ctx.companyId,action:'membership.handoff',target:preview.from.id,metadata:{previousAssigneeId:from,newAssigneeId:to,counts:preview.counts,status,handoff:input.operationKey,reason:why,teams:w.teams,reports:w.reports}});
   }
   return {message:projectId?'Outstanding project work transferred. The previous employee was removed from the project team.':'Outstanding work transferred and employee access revoked. Completed history was preserved.',counts:preview.counts,handoffId:input.operationKey};

@@ -12,7 +12,7 @@ function fixture(initial=''){
  const form={dataset:{},isConnected:true,elements:{state:{value:'Kerala'},district:{value:'Kannur'},pin:{value:'670307'}},querySelector:s=>s==='[data-reviewed-locality]'?choice:notice};
  const document={activeElement:null,addEventListener:(name,handler)=>(handlers[name]??=[]).push(handler)};
  const ctx={window:{},document,Event,URLSearchParams,escapeHTML:s=>String(s).replaceAll('<','&lt;').replaceAll('"','&quot;'),Account:{api:url=>new Promise((resolve,reject)=>requests.push({url,resolve,reject}))}};
- vm.runInNewContext(readFileSync(new URL('../src/company-location.js',import.meta.url),'utf8'),ctx);
+ vm.runInNewContext(readFileSync(new URL('../client/features/business/company-location.js',import.meta.url),'utf8'),ctx);
  return {ui:ctx.window.CompanyLocation,form,choice,input,saved,notice,list,handlers,requests,document};
 }
 const flush=()=>new Promise(resolve=>setImmediate(resolve));

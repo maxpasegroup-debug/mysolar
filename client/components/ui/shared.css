@@ -1,0 +1,259 @@
+@font-face {
+  font-family:"Noto Sans Telugu";font-style:normal;font-weight:100 900;font-display:swap;
+  src:url('/assets/fonts/noto-sans-telugu.woff2') format('woff2');
+  unicode-range:U+0951-0952,U+0964-0965,U+0B83,U+0C00-0C7F,U+1CD5-1CD6,U+1CD8,U+1CDA,U+1CF2,U+200C-200D,U+25CC;
+}
+html[lang=te] .solar-dashboard-screen :lang(te), .cd-language-option [lang=te] {
+  font-family:"Noto Sans Telugu",Inter,system-ui,sans-serif;
+}
+
+body:is(.solar-login-screen,.solar-dashboard-screen) {
+  --paper:#f4f4f5; --line:#d4d4d8; --ink:#18181b; --muted:#52525b;
+  --brand:#27272a; --gold:#a1a1aa; --surface:#fff; --subtle:#fafafa;
+  --focus:#52525b; --sidebar-bg:#27272a; --sidebar-active:#52525b;
+  font-family:Inter,system-ui,sans-serif;
+}
+body.solar-dashboard-screen {background:var(--paper);--boss-gold:#a1a1aa}
+body.solar-dashboard-screen.distributor-os .workspace {background:var(--paper)}
+body.solar-dashboard-screen .precompany-sia {border-color:var(--line)}
+body.solar-dashboard-screen .precompany-note {border-color:#a1a1aa;background:#e4e4e7;color:var(--muted)}
+body.solar-dashboard-screen .precompany-sia .sia-orb {filter:grayscale(1)}
+.solar-dashboard-screen .customer-desktop-shell {
+  --cd-red:var(--brand); --cd-ink:var(--ink); --cd-border:var(--line);
+  background:var(--paper);
+}
+.solar-dashboard-screen :is(.workspace,.public-main,.cd-main) {background:var(--paper)}
+/* The shell owns the sidebar offset. Only its content should fill the remaining space. */
+body.solar-dashboard-screen #main,
+body.solar-dashboard-screen :is(.cd-dashboard-v2,.precompany-dashboard,.boss-dashboard) {
+  box-sizing:border-box;width:100%;max-width:none;min-width:0;margin-inline:0;
+}
+body.solar-dashboard-screen #main {padding-inline:clamp(14px,1.65vw,28px)}
+body.solar-dashboard-screen .solar-heading {
+  position:relative;isolation:isolate;display:flex;flex-flow:row wrap;align-items:center;
+  justify-content:space-between;gap:20px;overflow:hidden;padding:clamp(24px,3.2vw,48px);
+  border:0;border-radius:18px;margin:0 0 22px;background:#27272a;color:#fff;
+}
+.solar-heading::before {
+  content:"";position:absolute;inset:0;z-index:-1;filter:grayscale(1);
+  background:linear-gradient(95deg,#18181b 15%,#27272aec 49%,#27272a60),url('/assets/landing-solar-960.webp') center 58% / cover;
+}
+.solar-dashboard-screen .solar-heading :is(h1,h2) {font:620 clamp(1.8rem,3.4vw,3.3rem)/1.08 Inter,system-ui,sans-serif;letter-spacing:-.045em;color:#fff;margin:.3em 0}
+.solar-dashboard-screen .solar-heading p {color:#e4e4e7;margin:0;max-width:64ch}
+.solar-dashboard-screen .solar-heading .eyebrow {color:#d4d4d8;font-size:.7rem;letter-spacing:.12em;font-weight:700}
+.solar-dashboard-screen :is(.cd-home-heading,.precompany-welcome).solar-heading {display:block}
+body.solar-dashboard-screen .solar-card {
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 2px 6px #18181b09;min-width:0;text-align:start;
+}
+.solar-dashboard-screen .solar-card:is(.panel,.stat-card,.cd-empty-state,.cd-home-group,.cd-catalogue) {padding:clamp(16px,2vw,26px)}
+.solar-dashboard-screen a.solar-card:hover {border-color:#a1a1aa;box-shadow:0 5px 18px #18181b12}
+.solar-dashboard-screen :is(.stat-card,.boss-kpi) strong {color:var(--ink);font-variant-numeric:tabular-nums}
+body.solar-dashboard-screen .sidebar,body.solar-dashboard-screen.boss-active .boss-sidebar {background:var(--sidebar-bg);color:#fafafa;border-inline-end:0}
+body.solar-dashboard-screen .sidebar :is(a,button,.nav-caption,.brand,summary,.person-label,small) {color:#f4f4f5}
+.solar-dashboard-screen .solar-menu-trigger {
+  display:flex;justify-content:flex-start;align-items:center;gap:12px;width:100%;height:auto;min-height:46px;
+  padding:10px 13px;border:0;border-radius:9px;background:#3f3f46;color:#fafafa;text-align:start;font-size:.86rem;font-weight:650;
+}
+.solar-dashboard-screen .solar-menu-trigger:is([data-hover=true],[aria-expanded=true]) {background:#52525b}
+.solar-menu-chevron {width:8px;height:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;margin-inline:auto 3px;transform:rotate(45deg);transition:transform .22s ease}
+.solar-menu-trigger[aria-expanded=true] .solar-menu-chevron {transform:rotate(225deg)}
+body.solar-dashboard-screen .workspace-nav-group>.solar-menu-panel {display:grid;padding:0}
+.solar-menu-panel>div {min-height:0;overflow:hidden}
+.solar-menu-items {padding:3px 0 6px 10px}
+.solar-dashboard-screen .sidebar .nav-item.solar-button {display:flex;justify-content:flex-start;width:100%;height:auto;min-width:0;text-align:start;white-space:normal}
+.solar-dashboard-screen .solar-profile-trigger {display:inline-flex;align-items:center;gap:8px;min-width:0;height:auto;min-height:44px;padding:4px 8px;color:var(--ink);background:transparent}
+.solar-profile-trigger strong,.solar-profile-trigger small {display:block;text-align:start}
+.solar-dashboard-screen .solar-profile-menu {align-items:stretch;min-width:210px;padding:6px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 12px 32px #18181b20}
+.solar-profile-menu .solar-button {display:flex;justify-content:flex-start;height:auto;min-height:42px;padding:9px 12px;color:#27272a;text-align:start}
+.solar-profile-menu .solar-button[data-hover=true] {background:#f4f4f5}
+.solar-menu-overlay {display:contents}
+body.solar-dashboard-screen .solar-menu-overlay>.sidebar-scrim {
+  position:fixed;inset:0;z-index:65;width:100%;height:100%;border:0;border-radius:0;
+  background:#18181b70;opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .24s ease,visibility 0s linear .24s;
+}
+body.solar-dashboard-screen .solar-menu-overlay[data-open]>.sidebar-scrim {opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+body.solar-dashboard-screen .sidebar[data-drawer] {
+  --drawer-offset:-100%;z-index:70;transform:translateX(var(--drawer-offset));visibility:hidden;
+  padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom));
+  transition:transform .25s cubic-bezier(.25,.8,.25,1),visibility 0s linear .25s;
+}
+body.solar-dashboard-screen .customer-desktop-shell[dir=rtl] .cd-sidebar[data-drawer] {--drawer-offset:100%}
+body.solar-dashboard-screen .sidebar[data-drawer].open {transform:translateX(0);visibility:visible;transition-delay:0s}
+body.solar-dashboard-screen .sidebar[data-drawer] .sidebar-close {display:inline-flex}
+@media(max-width:1099px) {
+  .solar-dashboard-screen .solar-profile-trigger.cd-profile>.icon {display:none}
+}
+@media(max-width:900px) {
+  .solar-dashboard-screen .solar-profile-trigger.boss-profile>span:nth-child(2) {display:none}
+}
+body.solar-dashboard-screen .sidebar .nav-item:is(:hover,.active) {background:var(--sidebar-active);color:#fff;border-inline-start-color:#a1a1aa}
+body.solar-dashboard-screen :is(.workspace-header,.cd-header) {background:var(--surface);border-bottom:1px solid var(--line)}
+.solar-dashboard-screen .workspace-main a:not(.solar-button,.solar-card) {color:var(--brand)}
+body.solar-dashboard-screen .cd-next-step.solar-card {display:flex;flex-direction:row;background:#eaeaec;align-items:center;justify-content:space-between;gap:16px;padding:24px}
+.solar-dashboard-screen .solar-card:is(.boss-kpi,.precompany-module,.feature) {display:flex}
+.solar-dashboard-screen .solar-card:is(.boss-kpi,.precompany-module) {flex-direction:row}
+.solar-dashboard-screen table {width:100%;border-collapse:collapse}
+.solar-dashboard-screen th {text-align:start;background:#f4f4f5;color:#3f3f46}
+.solar-dashboard-screen :is(td,th) {padding:12px}
+
+body:is(.solar-login-screen,.solar-dashboard-screen) .solar-button:is(.primary,.cd-next-action,.cd-call) {background:var(--brand);color:white;border-color:var(--brand)}
+body:is(.solar-login-screen,.solar-dashboard-screen) :is(button,[role=button],.solar-button,.btn) {border:0}
+body:is(.solar-login-screen,.solar-dashboard-screen) .solar-button.secondary {background:var(--cd-canvas,#f5f6f2);color:var(--ink)}
+body.solar-dashboard-screen .solar-heading a.solar-button {background:#f4f4f5;color:#27272a;border:0}
+body:is(.solar-login-screen,.solar-dashboard-screen) .solar-button[data-focus-visible=true] {outline:2px solid var(--focus);outline-offset:3px}
+body.solar-dashboard-screen .solar-heading .solar-button[data-focus-visible=true] {outline-color:#fff}
+body.solar-dashboard-screen :is(.cd-language,.cd-language select,.cd-avatar,.person,.round-icon,.precompany-module-icon,.boss-kpi-icon,.facility-status) {color:var(--brand);border-color:var(--line)}
+body.solar-dashboard-screen :is(.cd-avatar,.person,.round-icon,.precompany-module-icon,.boss-kpi-icon,.facility-status) {background:#e4e4e7}
+body.solar-dashboard-screen :is(.cd-next-eyebrow,.precompany-next .eyebrow,.precompany-next h2,.cd-v2-section-title h2,.cd-active-heading h2) {color:var(--ink)}
+body.solar-dashboard-screen .cd-header .cd-search:focus-within {border-color:var(--focus);box-shadow:0 0 0 3px #52525b28}
+
+.solar-login-screen .auth-signin-dialog,.solar-login-screen .admin-login {
+  width:min(800px,calc(100% - 32px));max-width:none;padding:0;overflow:auto;border:0;border-radius:20px;
+  background:#fff;color:var(--ink);box-shadow:0 18px 80px #18181b40;
+}
+.solar-login-screen .auth-signin-dialog[open] {animation:none}
+.solar-login-screen .auth-signin-dialog::backdrop {background:#18181bac;backdrop-filter:blur(3px)}
+.solar-login-screen .auth-signin-dialog .auth-login {position:relative;padding:0;width:100%;margin:0}
+.solar-login-screen .solar-login-card {display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);border-radius:0;overflow:visible;background:#fff}
+.solar-login-photo {position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;min-height:380px;padding:28px;color:white}
+.solar-login-photo::before {content:"";position:absolute;inset:0;z-index:-1;filter:grayscale(1);background:linear-gradient(180deg,#18181b8a 0%,#18181b35 35%,#18181bf3 100%),url('/assets/landing-solar-960.webp') center / cover}
+.solar-login-photo strong {font-size:clamp(24px,3.5vw,42px);line-height:1.05;letter-spacing:-.045em;font-weight:550}
+.solar-photo-brand {display:flex;align-items:center;gap:8px;font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.13em}
+.solar-photo-brand img {width:24px;height:24px}
+.solar-login-fields {padding:46px clamp(20px,3.4vw,42px) 32px;min-width:0}
+.solar-login-fields .solar-close {position:absolute;inset-block-start:10px;inset-inline-end:10px;background:#f4f4f5;color:#27272a;font:24px/1 system-ui;min-height:36px;height:36px;width:36px;min-width:36px;border:0;z-index:1}
+.solar-login-screen .solar-login-fields h1 {font:620 clamp(24px,3vw,36px)/1.1 Inter,system-ui,sans-serif;letter-spacing:-.045em;color:var(--ink);margin:0 0 10px}
+.solar-login-screen .solar-login-fields :is(.auth-signin-intro,.admin-login-intro,.auth-number-hint,.eyebrow,.auth-number-label) {color:var(--muted)}
+.solar-login-screen .account-form {display:grid;gap:16px;width:100%}
+:is(.solar-login-screen,.solar-dashboard-screen) .solar-input-wrap {display:flex;background:var(--subtle);border:1px solid #a1a1aa;border-radius:9px;padding:0 12px;min-height:44px;width:100%;box-shadow:none}
+:is(.solar-login-screen,.solar-dashboard-screen) .solar-input-wrap:focus-within {border-color:var(--focus);outline:2px solid #52525b4d}
+:is(.solar-login-screen,.solar-dashboard-screen) input.solar-input {padding:0;border:0;outline:0;box-shadow:none;background:transparent;width:100%;color:var(--ink)}
+.solar-login-screen .account-form .auth-phone-control {display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;border:0;background:none;padding:0;min-height:46px;overflow:visible;box-shadow:none}
+.solar-login-screen .auth-phone-control .solar-input {min-height:0;height:40px;padding:0!important;font-size:16px!important;letter-spacing:normal;outline:0!important;border:0!important}
+.solar-login-screen .solar-field {min-width:0}
+.solar-login-screen .auth-pin-cells>span {border-color:#a1a1aa;background:var(--subtle)}
+.solar-login-screen .auth-pin-cells>.is-filled::after {background:var(--ink)}
+.solar-login-screen .auth-pin-control:focus-within .auth-pin-cells>.is-current {border-color:var(--focus);box-shadow:0 0 0 3px #52525b28}
+.solar-login-screen .account-form .solar-button.primary {width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:10px}
+.solar-login-screen .solar-login-fields .text-link.solar-button {border:0;background:transparent;padding:0;min-width:0}
+.solar-login-screen .account-links :is(a,button) {color:var(--brand)}
+.solar-login-screen .account-feedback:empty {display:none}
+
+.solar-dashboard-screen :is(.cd-search,#boss-search) {flex-direction:row;align-items:center;gap:10px}
+.solar-dashboard-screen :is(.cd-search,#boss-search) .solar-field {min-width:0;flex:1}
+.solar-dashboard-screen :is(.cd-search,#boss-search) .solar-input-wrap {min-height:0;height:36px;border:0;background:transparent;box-shadow:none}
+.solar-dashboard-screen :is(.cd-search,#boss-search) .solar-input {padding-inline:0;min-height:0;outline:0!important}
+@layer theme { .solar-dashboard-screen .cd-search input.solar-input {outline:none!important} }
+.solar-dashboard-screen .cd-search .solar-input-wrap:focus-within {outline:0}
+body.solar-dashboard-screen.boss-active {--boss-primary:var(--brand);--boss-dark:var(--sidebar-bg);--boss-gold:#a1a1aa;--boss-paper:var(--paper);--boss-border:var(--line)}
+body.solar-dashboard-screen.boss-active .boss-welcome.solar-heading {padding:10px 20px;margin:0;gap:12px;flex-wrap:nowrap}
+body.solar-dashboard-screen.boss-active .boss-welcome.solar-heading h1 {font-size:clamp(22px,2vw,30px);margin:3px 0}
+body.solar-dashboard-screen.boss-active .boss-welcome.solar-heading .eyebrow {font-size:9px}
+body.solar-dashboard-screen.boss-active .boss-panel.solar-card {padding:12px 14px}
+body.solar-dashboard-screen.boss-active .boss-setup-facilities .solar-card {padding:10px 12px}
+body.solar-dashboard-screen.boss-active .boss-panel .solar-button {min-width:0;height:auto}
+body.solar-dashboard-screen.boss-active .boss-tool.solar-card {flex-direction:row;justify-content:flex-start}
+body.solar-dashboard-screen.boss-active .boss-quick-action.solar-button {background:#f4f4f5;color:var(--ink)}
+body.solar-dashboard-screen.boss-active .boss-quick-action.solar-button[data-hover=true] {background:#e4e4e7}
+body.solar-dashboard-screen.boss-active :is(.boss-quick-action svg,.boss-team-stat>svg,.boss-attention-icon) {color:var(--ink);background:#e4e4e7}
+body.solar-dashboard-screen.boss-active .boss-bar-track span {background:linear-gradient(#52525b,#27272a)}
+body.solar-dashboard-screen.boss-active .boss-bar-group:first-child .boss-bar-track span {background:linear-gradient(#d4d4d8,#a1a1aa)}
+
+/* Customer home */
+body.solar-dashboard-screen .cd-header {
+  gap:clamp(12px,1.45vw,24px);background:#f7f8f9;border-bottom:1px solid #737b891f;
+  box-shadow:inset 0 1px #fff,0 3px 16px #1720270a;
+}
+.solar-dashboard-screen .cd-header .cd-search {
+  max-width:760px;height:44px;margin-inline:auto;padding-inline:16px;background:#ffffffbd;
+  border:1px solid #555e6b30;border-radius:14px;
+}
+.solar-dashboard-screen .cd-header .cd-search:focus-within {border-color:var(--focus)}
+.solar-dashboard-screen .cd-header .cd-language-select {width:clamp(126px,10vw,158px);flex:0 1 auto;min-width:0}
+.cd-language-trigger {
+  height:44px;min-height:44px;width:100%;padding-inline:12px 28px;border-radius:22px;
+  border:1px solid #555e6b30;background:#ffffffb3;color:#353a41;box-shadow:none;
+}
+.cd-language-trigger:is([data-hover=true],[data-open=true]) {background:#fff;border-color:#989da5}
+.cd-language-trigger[data-focus-visible=true] {outline:2px solid #52525b;outline-offset:2px}
+.cd-language-inner {width:100%;min-width:0;display:flex;align-items:center;gap:8px}
+.cd-language-inner>.icon {width:17px;height:17px;flex:none}
+.cd-language-value {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start;font-size:.875rem;font-weight:600}
+.cd-language-chevron {position:absolute;inset-inline-end:10px;width:15px;height:15px}
+.cd-language-popover {min-width:min(180px,calc(100vw - 24px))}
+.cd-language-surface {width:100%;padding:5px;background:#fff;color:#27272a;border:1px solid #d4d4d8;border-radius:14px;box-shadow:0 10px 28px #18181b24}
+.cd-language-surface [role=listbox] {margin:0;padding:0;list-style:none}
+.cd-language-option {min-height:38px;border-radius:9px;padding:8px 10px;text-align:start;line-height:1.4}
+.cd-language-option:is([data-hover=true],[data-focus=true]) {background:#f4f4f5}
+.cd-language-option[aria-selected=true] {background:#e8eaee;color:#18181b}
+.cd-language-option[data-focus-visible=true] {outline:2px solid #52525b;outline-offset:-2px}
+.solar-dashboard-screen .cd-header :is(.cd-bell,.mobile-toggle) {
+  flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;
+  border:1px solid #555e6b30;border-radius:14px;color:#353a41;background:#ffffffad;
+}
+.solar-dashboard-screen .cd-header .cd-bell {
+  display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#e8eaed;
+  border-color:#d6d9dd;color:#414853;overflow:visible;
+}
+.solar-dashboard-screen .cd-header .cd-bell[data-hover=true] {background:#dfe3e8;color:#232931}
+.cd-bell .cd-notification-count {background:#3f4650;border:2px solid white;border-radius:999px;color:#fff;font-size:10px;line-height:1;min-width:16px;height:16px;padding-inline:3px}
+.cd-bell .cd-notification-count:empty {display:none}
+.cd-bell .cd-notification-count .cd-unread {position:static;background:none;color:inherit;min-width:0;height:auto;padding:0;font:inherit}
+.solar-dashboard-screen .cd-header .solar-profile-trigger {
+  gap:8px;padding-block:3px;padding-inline:4px 10px;border:1px solid #555e6b30;border-radius:24px;background:#ffffffad;
+}
+.solar-dashboard-screen .cd-header .cd-user-name {max-width:21ch}
+.solar-dashboard-screen .cd-profile>.icon {width:14px;height:14px;transform:rotate(90deg)}
+.solar-dashboard-screen .cd-profile[aria-expanded=true]>.icon {transform:rotate(-90deg)}
+.solar-dashboard-screen .cd-header .cd-avatar {
+  width:36px;height:36px;border-radius:50%;background:linear-gradient(145deg,#505965,#292e35);
+  color:#fff;font-size:12px;letter-spacing:.03em;
+}
+.solar-dashboard-screen .cd-header :is(.mobile-toggle,.solar-profile-trigger)[data-hover=true] {background:white}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  body.solar-dashboard-screen .cd-header {
+    background:linear-gradient(115deg,#ffffffed,#eff1f3cc);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  }
+}
+@media(max-width:1099px) {
+  .solar-dashboard-screen .cd-header .solar-profile-trigger {width:44px;height:44px;min-width:44px;padding:3px;justify-content:center}
+  .solar-dashboard-screen .cd-header .cd-language-select {margin-inline-start:auto}
+}
+@media(max-width:600px) {
+  body.solar-dashboard-screen .cd-header {gap:5px;padding-inline:8px}
+  .solar-dashboard-screen .cd-header .cd-brand {width:clamp(76px,22vw,100px);min-width:0;flex-shrink:1}
+  .solar-dashboard-screen .cd-header .cd-brand .ms-logo {padding-inline:0}
+  .solar-dashboard-screen .cd-header .cd-language-select {width:108px}
+  .cd-language-trigger {padding-inline:8px 20px}
+  .cd-language-inner {gap:4px}
+  .cd-language-inner>.icon {width:15px;height:15px}
+  .cd-language-value {font-size:.78rem}
+  .cd-language-chevron {inset-inline-end:6px;width:13px;height:13px}
+}
+@media(max-width:360px) {
+  .cd-language-inner>.icon {display:none}
+}
+@media(prefers-reduced-transparency:reduce) {
+  body.solar-dashboard-screen .cd-header {-webkit-backdrop-filter:none;backdrop-filter:none;background:#f7f8f9}
+}
+@media(max-width:640px){
+  .solar-login-screen .solar-login-card {grid-template-columns:1fr}
+  .solar-login-photo {min-height:96px;padding:18px 22px;gap:12px}
+  .solar-login-photo::before {background-position:center 58%}
+  .solar-login-photo strong {font-size:22px}
+  .solar-login-fields {padding:22px}
+  .solar-login-screen .auth-signin-dialog {width:min(420px,calc(100% - 20px))}
+  body.solar-dashboard-screen .cd-next-step.solar-card {flex-direction:column;align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){
+  :is(.solar-login-screen,.solar-dashboard-screen) .solar-button {transition:none;animation:none}
+  body.solar-dashboard-screen :is(.sidebar[data-drawer],.solar-menu-overlay>.sidebar-scrim,.solar-menu-chevron) {transition:none}
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  :is(.solar-dashboard-screen,.solar-login-screen) :is(.sidebar,dialog,[role=listbox],.table-scroll) {
+    scroll-behavior:smooth;
+  }
+}

@@ -33,12 +33,12 @@ test('captured payment evidence is retained when an operator agreement change pr
  assert.equal(r.reviewRequired,true);assert.ok(calls.some(x=>x.sql.startsWith('INSERT INTO os_billing_payments')));assert.ok(!calls.some(x=>x.sql.startsWith('INSERT INTO company_subscriptions')));
 });
 const {startFreeTrial}=await import('../server/commercial/free-trial.js');
-function ui(){const window={addEventListener(){}},context={window,document:{addEventListener(){}},setTimeout,clearTimeout,location:{hash:'#/distributor/activate'},escapeHTML:x=>String(x??'').replaceAll('<','&lt;'),Account:{},link:(p,l)=>`<a href="#${p}">${l}</a>`};vm.runInNewContext(readFileSync('src/business-access.js','utf8'),context);return window.BusinessAccess;}
+function ui(){const window={addEventListener(){}},context={window,document:{addEventListener(){}},setTimeout,clearTimeout,location:{hash:'#/distributor/activate'},escapeHTML:x=>String(x??'').replaceAll('<','&lt;'),Account:{},link:(p,l)=>`<a href="#${p}">${l}</a>`};vm.runInNewContext(readFileSync('client/features/business/business-access.js','utf8'),context);return window.BusinessAccess;}
 test('proposal cards contain exactly the approved monthly prices and user limits, no annual offer',()=>{const html=ui().proposalCards();for(const text of ['Starter','₹3,500','Up to 10 users','Pro','₹6,999','Up to 25 users','Elite','₹9,999','Up to 50 users','Enterprise','Custom pricing','Annual billing is unavailable'])assert.ok(html.includes(text),text);assert.ok(!html.includes('including owner'));assert.ok(!html.includes('data-ba-checkout'));assert.ok(!html.includes('% GST'));});
 test('post-trial offer rendering still needs explicit consent and never assumes a mandate',()=>{
  const data={plans:[{eligible:true,version_id:'unit-version',total_count:12,terms:{...terms,limits:{team:10}}}],contract:null,access:{status:'trial_required'},company:{name:'[UNIT FIXTURE] Company',lifecycle:'active'},billingAvailable:true,trialEligible:false,subscriptionEligible:true,mode:'test',reminders:[]};
  const window={addEventListener(){}},context={window,document:{addEventListener(){}},setTimeout,clearTimeout,location:{hash:'#/distributor/activate'},Account:{navAllowed:()=>false,resource:(_key,_url,draw)=>draw(data)},I18n:{money:x=>'INR '+x},crypto:{randomUUID:()=> 'unit-operation'},heading:(_tag,title)=>'<h1>'+title+'</h1>',escapeHTML:x=>String(x??'').replaceAll('<','&lt;'),link:(p,l)=>`<a href="#${p}">${l}</a>`};
- vm.runInNewContext(readFileSync('src/business-access.js','utf8'),context);const html=window.BusinessAccess.page('/distributor/activate');assert.match(html,/data-ba-checkout/);assert.match(html,/name="consent" type="checkbox" required/);assert.match(html,/No payment mandate is assumed/);assert.match(html,/annual billing is unavailable/i);assert.match(html,/TalkinLabs/);assert.match(html,/Coming Soon/);
+ vm.runInNewContext(readFileSync('client/features/business/business-access.js','utf8'),context);const html=window.BusinessAccess.page('/distributor/activate');assert.match(html,/data-ba-checkout/);assert.match(html,/name="consent" type="checkbox" required/);assert.match(html,/No payment mandate is assumed/);assert.match(html,/annual billing is unavailable/i);assert.match(html,/TalkinLabs/);assert.match(html,/Coming Soon/);
  data.billingAvailable=false;assert.doesNotMatch(window.BusinessAccess.page('/distributor/activate'),/data-ba-checkout/);
 });
 
@@ -98,8 +98,36 @@ test('a post-trial mandate authorisation without captured payment grants no acce
 test('new free trial is not offered and cannot open checkout',()=>{
  const data={plans:[],contract:null,access:{status:'subscription_required'},company:{name:'[UNIT FIXTURE]',lifecycle:'active'},billingAvailable:false,trialEligible:false,subscriptionEligible:false,freeTrial:null,mode:'disabled',reminders:[]};
  const window={addEventListener(){}},context={window,document:{addEventListener(){}},setTimeout,clearTimeout,location:{hash:'#/distributor/activate'},Account:{navAllowed:()=>false,resource:(_key,_url,draw)=>draw(data)},I18n:{money:x=>x},heading:(_tag,title)=>title,escapeHTML:x=>String(x??''),link:(p,l)=>l};
- vm.runInNewContext(readFileSync('src/business-access.js','utf8'),context);const html=window.BusinessAccess.page('/distributor/activate');
+ vm.runInNewContext(readFileSync('client/features/business/business-access.js','utf8'),context);const html=window.BusinessAccess.page('/distributor/activate');
  assert.doesNotMatch(html,/data-ba-trial/);assert.doesNotMatch(html,/data-ba-checkout/);assert.match(html,/No trial or automatic charge starts during company setup/);
  assert.equal(window.BusinessAccess.trialNotice({unlocked:true,renewalReminder:false}),'');
  assert.match(window.BusinessAccess.trialNotice({unlocked:true,renewalReminder:true,trialEnd:'2026-11-05T00:00:00Z'}),/No automatic charge is scheduled/);
+});
+
+test('marketplace enquiries link active owners to sales work and keep subscription entry for locked companies',()=>{
+ const data={company:{id:'company',name:'Solar',lifecycle:'active'},brand:{},published:true,enquiries:2,access:{unlocked:true}};
+ const context={window:{addEventListener(){}},document:{addEventListener(){}},location:{hash:'#/distributor/marketplace-leads'},setTimeout,clearTimeout,
+  Account:{navAllowed:()=>true,resource:(_key,_url,draw)=>draw(data)},escapeHTML:String,heading:(_tag,title,copy)=>title+' '+copy,link:(url,label)=>'<a href="'+url+'">'+label+'</a>'};
+ vm.runInNewContext(readFileSync('client/features/business/business-access.js','utf8'),context);
+ const page=()=>context.window.BusinessAccess.page('/distributor/marketplace-leads');
+ assert.match(page(),/Open received enquiries/);
+ assert.match(page(),/Review follow-ups/);
+ assert.doesNotMatch(page(),/subscription/i);
+ data.access.unlocked=false;
+ assert.match(page(),/Choose a subscription/);
+ assert.match(page(),/View my received enquiries/);
+});
+
+test('plan management reflects existing access and the renewal state without unlocking checkout',()=>{
+ const data={plans:[],company:{name:'Solar',lifecycle:'active'},access:{managed:true,hadAccess:true,unlocked:true,status:'active'},reminders:[]};
+ const context={window:{addEventListener(){}},document:{addEventListener(){}},location:{hash:'#/distributor/activate'},setTimeout,clearTimeout,
+  Account:{navAllowed:()=>true,resource:(_key,_url,draw)=>draw(data)},escapeHTML:String,heading:(_tag,title)=>title,link:(url,label)=>'<a href="'+url+'">'+label+'</a>'};
+ vm.runInNewContext(readFileSync('client/features/business/business-access.js','utf8'),context);
+ const page=()=>context.window.BusinessAccess.page('/distributor/activate');
+ assert.match(page(),/Manage your Solar OS access/);
+ assert.match(page(),/Open workspace/);
+ assert.doesNotMatch(page(),/Set up (?:now|your company first)|data-ba-checkout/);
+ data.access.unlocked=false;
+ assert.match(page(),/Review your renewal options/);
+ assert.doesNotMatch(page(),/data-ba-checkout/);
 });

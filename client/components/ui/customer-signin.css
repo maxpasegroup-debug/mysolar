@@ -1,0 +1,159 @@
+.solar-login-screen .auth-signin-dialog:has([data-customer-signin]) {
+  width:min(860px,calc(100% - 32px));
+  max-height:calc(100dvh - 32px);
+  border-radius:24px;
+  scrollbar-color:var(--cd-accent) var(--cd-canvas);
+}
+.auth-signin-dialog:has([data-customer-signin])::backdrop {background:rgb(23 30 27 / .67);backdrop-filter:blur(5px)}
+.solar-login-screen .customer-signin-card {
+  grid-template-columns:minmax(0,.81fr) minmax(0,1.19fr);
+  color:var(--cd-text);font-family:var(--cd-font);
+}
+.customer-signin-card .solar-login-photo {
+  justify-content:space-between;padding:30px;min-height:412px;overflow:hidden;
+  background:var(--cd-frame);color:#fff;
+}
+.customer-signin-card .solar-login-photo::before {
+  filter:none;background:linear-gradient(160deg,rgb(18 29 22 / .55),transparent 44%),
+    linear-gradient(0deg,rgb(15 28 22 / .94),rgb(20 34 28 / .08) 60%);
+}
+.customer-signin-card .solar-photo-brand {
+  gap:9px;color:white;font:750 13px/1 var(--cd-font);letter-spacing:.13em;
+}
+.customer-signin-card .solar-photo-brand img {width:32px;height:32px;border-radius:9px}
+.customer-signin-card .solar-login-photo strong {
+  max-width:9ch;font:600 clamp(32px,4vw,46px)/1.04 var(--cd-font);letter-spacing:-.055em;text-wrap:balance;
+}
+.customer-signin-card .solar-login-photo strong::before {
+  content:"";display:block;width:34px;height:4px;border-radius:2px;margin-bottom:17px;background:var(--cd-accent);
+}
+.customer-signin-card .solar-login-fields {padding:48px clamp(26px,3vw,42px) 30px;background:#fff}
+.solar-login-screen .customer-signin-card h1 {
+  font:650 clamp(28px,3vw,37px)/1.05 var(--cd-font);letter-spacing:-.052em;color:var(--cd-text);margin:0 0 8px;
+}
+.solar-login-screen .customer-signin-card .auth-signin-intro {
+  margin:0 0 26px;font:400 14px/1.5 var(--cd-font);color:var(--cd-muted);
+}
+.customer-signin-card .solar-close {
+  inset-block-start:10px;inset-inline-end:10px;background:var(--cd-canvas);color:var(--cd-frame);
+}
+.customer-signin-card .solar-close::after {content:"";position:absolute;inset:-4px}
+.solar-login-screen .customer-signin-card .account-form {gap:20px}
+.customer-signin-card .customer-credential {display:grid;gap:8px;min-width:0}
+.customer-signin-card .customer-credential label {
+  display:block;margin:0;color:var(--cd-text);font:650 14px/1.4 var(--cd-font);letter-spacing:0;
+}
+.customer-phone-row {display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:stretch;gap:8px}
+.customer-signin-card .customer-phone-row .solar-input-wrap,
+.customer-signin-card .calling-code-trigger,
+.customer-signin-card .auth-pin-cells > span {
+  background:var(--cd-canvas);color:var(--cd-text);box-shadow:inset 0 0 0 1px var(--cd-line);border:0;border-radius:11px;
+}
+.customer-signin-card .customer-phone-row .solar-input-wrap {height:49px;padding-inline:14px}
+.customer-signin-card input.solar-input {
+  font:500 16px/1.35 var(--cd-font);min-height:0;margin:0;letter-spacing:0;
+}
+.customer-signin-card input.solar-input::placeholder,.calling-code-search-input::placeholder {color:var(--cd-muted);opacity:1}
+.solar-login-screen .auth-signin-dialog:has([data-customer-signin]) :is(input.solar-input,input.calling-code-search-input):focus {
+  outline-width:0!important;outline-offset:0;box-shadow:none!important;
+}
+.customer-signin-card .customer-phone-row .solar-input-wrap:focus-within,
+.customer-signin-card .calling-code-trigger:focus-visible,
+.customer-signin-card .calling-code-trigger[data-focus-visible=true],
+.auth-signin-dialog .calling-code-search-wrap:focus-within,
+.customer-signin-card .auth-pin-control:focus-within .auth-pin-cells > .is-current {
+  outline:2px solid var(--cd-frame);outline-offset:1px;box-shadow:0 0 0 4px var(--cd-accent);
+}
+.customer-signin-card .calling-code-trigger {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-width:98px;height:49px;padding:0 11px;cursor:pointer;font:650 15px/1 var(--cd-font);
+}
+.calling-code-flag {font:20px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.calling-code-value,.calling-code-option-value {font-variant-numeric:tabular-nums;direction:ltr}
+.calling-code-chevron {width:13px;color:var(--cd-muted);transition:transform .16s ease}
+.calling-code-trigger[aria-expanded=true] .calling-code-chevron {transform:rotate(180deg)}
+.customer-signin-card .customer-pin-heading {display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.customer-pin-heading .account-links {display:inline-flex;margin:0}
+.customer-signin-card .customer-pin-heading a,
+.customer-signin-card .customer-signin-register button.text-link {
+  color:var(--cd-frame);text-decoration:underline;text-decoration-color:#89958b;text-underline-offset:3px;
+  font:600 13px/1.4 var(--cd-font);
+}
+.customer-signin-card .customer-pin-heading a {padding:4px 0;margin-block:-4px}
+.customer-signin-card .auth-pin-control {margin:0}
+.customer-signin-card .auth-pin-cells {gap:7px}
+.customer-signin-card .auth-pin-cells > span {height:48px;max-height:none;aspect-ratio:auto}
+.customer-signin-card .auth-pin-cells > .is-filled::after {width:9px;height:9px;background:var(--cd-frame)}
+.customer-signin-card .customer-pin-input {position:absolute;inset:0;opacity:0}
+.customer-signin-card .customer-pin-input [data-slot] {height:100%}
+.solar-login-screen .customer-signin-card .account-form .solar-button.primary {
+  min-height:48px;gap:10px;border-radius:12px;background:var(--cd-frame);color:#fff;
+  box-shadow:none;font:650 15px/1.3 var(--cd-font);
+}
+.customer-signin-card .account-form .solar-button.primary .icon {color:var(--cd-accent);width:18px;height:18px}
+.customer-signin-card .account-feedback:not(:empty),
+.customer-signin-card .info-callout {padding:10px 12px;background:var(--cd-canvas);border-radius:8px;font:500 13px/1.5 var(--cd-font)}
+.customer-signin-card .account-form:has([data-login-verification]) [data-login-credential] {display:none}
+.customer-signin-register {
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 6px;
+  margin-top:22px;padding-top:17px;border-top:1px solid var(--cd-line);
+  font:400 13px/1.45 var(--cd-font);color:var(--cd-muted);
+}
+.customer-signin-card .customer-signin-register button.text-link {min-height:28px;height:auto;padding:2px 0}
+.calling-code-content {
+  display:flex;align-items:stretch;gap:5px;width:min(290px,calc(100vw - 46px));padding:8px;
+  border-radius:14px;background:#fff;color:var(--cd-text);font-family:var(--cd-font);
+  box-shadow:0 6px 28px rgb(22 31 25 / .2),0 0 0 1px var(--cd-line);
+}
+.calling-code-search-wrap {min-height:40px;border:0;border-radius:8px;background:var(--cd-canvas);padding:0 10px}
+.calling-code-search input.calling-code-search-input {
+  height:36px;width:100%;margin:0;padding:0;border:0;background:transparent;outline:0;color:var(--cd-text);font:500 16px/1.3 var(--cd-font);
+}
+.calling-code-list {
+  max-height:min(180px,36dvh);padding:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  scrollbar-color:var(--cd-accent) var(--cd-canvas);
+}
+.calling-code-list [role=listbox] {list-style:none;margin:0;padding:0}
+.calling-code-option {display:flex;align-items:center;gap:9px;min-height:40px;padding:7px 10px;border-radius:7px;cursor:pointer}
+.calling-code-option-name {font:500 14px/1.25 var(--cd-font);overflow-wrap:anywhere}
+.calling-code-option-value {margin-inline-start:auto;font:600 13px/1 var(--cd-font);color:var(--cd-muted)}
+.calling-code-option:is([data-hover=true],[data-focus=true],[data-focus-visible=true]) {background:var(--cd-canvas)}
+.calling-code-option[aria-selected=true] {background:var(--cd-accent);color:var(--cd-frame)}
+.pin-verification-form,.pin-delivery-options {display:grid;gap:10px;width:100%}
+.pin-delivery-option,.pin-verify-primary {
+  width:100%;min-height:46px;padding:10px 15px;border-radius:11px;font:650 15px/1.4 var(--cd-font);
+}
+.pin-delivery-option {justify-content:space-between;background:var(--cd-canvas);color:var(--cd-text)}
+.pin-delivery-option[data-hover=true] {background:var(--cd-accent);color:var(--cd-frame)}
+.pin-verify-primary {justify-content:center;background:var(--cd-frame);color:white}
+.pin-code-field {display:grid;gap:6px;width:100%;min-width:0}
+.pin-code-field .pin-code-label {position:static;transform:none;font:650 14px/1.4 var(--cd-font);color:var(--cd-text)}
+.pin-code-field .solar-input-wrap {min-height:48px;padding-inline:14px;border:0;border-radius:11px;background:var(--cd-canvas)}
+.pin-code-field .solar-input-wrap:focus-within,.pin-login-verification button[data-focus-visible=true] {
+  outline:2px solid var(--cd-frame);outline-offset:1px;box-shadow:0 0 0 4px var(--cd-accent);
+}
+.pin-code-field input.pin-code-input {font:600 19px/1.4 var(--cd-font);letter-spacing:.22em;font-variant-numeric:tabular-nums}
+.pin-verification-actions {display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.pin-verification-actions button,.pin-verify-back {
+  min-width:0;min-height:38px;height:auto;padding:4px 0;color:var(--cd-text);background:transparent;
+  font:600 13px/1.4 var(--cd-font);text-decoration:underline;text-underline-offset:3px;
+}
+.pin-verify-back {margin-top:10px}
+.pin-verify-alert,.pin-verify-hint {margin:0;font:500 13px/1.45 var(--cd-font);color:var(--cd-muted)}
+.pin-verify-alert {background:var(--cd-canvas);padding:10px 12px;border-radius:8px}
+.pin-recovery-help {margin-top:14px}
+@media (max-width:640px) {
+  .solar-login-screen .auth-signin-dialog:has([data-customer-signin]) {width:min(430px,calc(100% - 20px));max-height:calc(100dvh - 16px);border-radius:19px}
+  .solar-login-screen .customer-signin-card {grid-template-columns:1fr}
+  .customer-signin-card .solar-login-photo {min-height:76px;padding:19px 23px;justify-content:center}
+  .customer-signin-card .solar-login-photo::before {background:linear-gradient(90deg,rgb(15 28 22 / .8),rgb(15 28 22 / .15))}
+  .customer-signin-card .solar-login-photo strong {display:none}
+  .customer-signin-card .solar-login-fields {padding:24px 21px 18px}
+  .customer-signin-card .solar-login-fields .solar-close {top:18px;right:15px;background:var(--cd-canvas)}
+  .solar-login-screen .customer-signin-card .auth-signin-intro {margin-bottom:21px}
+  .customer-signin-card .auth-pin-cells {gap:5px}
+  .customer-signin-card .auth-pin-cells > span {height:44px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .calling-code-chevron {transition:none}
+}

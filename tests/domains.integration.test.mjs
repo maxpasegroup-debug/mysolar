@@ -22,7 +22,7 @@ test('isolated PostgreSQL: migrations 009–011 and domain security/lifecycle',{
   const indexes=(await db.query('SELECT indexname FROM pg_indexes WHERE schemaname=$1',[schema])).rows.map(x=>x.indexname);
   for(const name of ['domain_hostname_claim','domain_primary_company','domain_company_directory','domain_operation_queue','domain_operation_history','domain_removed_cleanup','partner_pending_email','partner_accepted_pair','memberships_territory'])assert.ok(indexes.includes(name),name);
   const invalid=(await db.query('SELECT conname FROM pg_constraint WHERE connamespace=$1::regnamespace AND NOT convalidated',[schema])).rows;assert.deepEqual(invalid,[]);
-  assert.deepEqual((await db.query("SELECT permission_id FROM role_permissions WHERE role_id='part_time_sales' ORDER BY permission_id")).rows.map(x=>x.permission_id),['tasks.own','workspace.read']);
+  assert.deepEqual((await db.query("SELECT permission_id FROM role_permissions WHERE role_id='part_time_sales' ORDER BY permission_id")).rows.map(x=>x.permission_id),['tasks.own','workreports.own','workspace.read']);
   for(const [role,permission] of [['owner','partners.manage'],['owner','domains.manage'],['platform_admin','platform.domains.manage']])assert.equal((await db.query('SELECT 1 FROM role_permissions WHERE role_id=$1 AND permission_id=$2',[role,permission])).rowCount,1);
   await writeFile('.verification/phase10-migrations.json',JSON.stringify({database:'mysolar_test_phase1',schema,postgresVersion:env.version,migrations:history,checksumsMatch:true,repeatUnchanged:true,invalidConstraints:invalid,indexes:indexes.sort()},null,2));
  });

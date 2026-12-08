@@ -1,0 +1,571 @@
+/* Public landing, whose illustrated skyline gives way to a midnight meadow. */
+@font-face {
+  font-family: "Solar DM Sans";
+  src: url("/assets/fonts/dm-sans-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+}
+.lp-active {
+  --lp-nav-top: calc(env(safe-area-inset-top, 0px) + clamp(9px, 1vw, 26px));
+  --lp-nav-height: clamp(62px, 5vw, 118px);
+  --lp-nav-gutter: clamp(10px, 3vw, 115px);
+  background: #011b25;
+}
+.lp-active .lp-main {max-width: none; padding: 0; margin: 0}
+.auth-signin-background {
+  min-height: 100svh;
+  background: #011b25 url("/assets/solar-energy-landscape.svg#still") center / cover no-repeat;
+}
+.lp-page, .lp-footer, .lp-active .ph-header {
+  --night: #011b25;
+  --deep: #002832;
+  --lagoon: #0d4240;
+  --leaf: #145b52;
+  --butter: #ffe392;
+  --white: #f8fcf7;
+  --soft: #bad4d2;
+  --line: #386065;
+  --type: "Solar DM Sans", "DM Sans", system-ui, sans-serif;
+  font-family: var(--type);
+}
+.lp-page, .lp-footer {
+  background: var(--night);
+  color: var(--white);
+  font-size: clamp(16px, 1.15vw, 31px);
+  line-height: 1.6;
+}
+.lp-wrap {width: min(85%, 3200px); margin-inline: auto}
+.lp-page :is(h1,h2,h3,p), .lp-footer :is(h2,p) {margin: 0}
+.lp-page :is(h1,h2,h3), .lp-footer h2 {font-family: var(--type); font-weight: 740; letter-spacing: -.04em}
+.lp-page h2 {font-size: clamp(2.25rem, 4vw, 8.5rem); line-height: 1.09; color: var(--butter)}
+.lp-page h3 {font-size: clamp(1.16rem, 1.52vw, 3.2rem); line-height: 1.14; color: var(--white)}
+.lp-page em {font-style: normal; font-weight: inherit; color: inherit}
+.lp-page p {font-size: 1em; line-height: 1.64; color: var(--soft)}
+.lp-page section[id] {scroll-margin-top: calc(var(--lp-nav-top) + var(--lp-nav-height) + 10px)}
+.lp-section {position: relative; padding-block: clamp(74px, 8vw, 250px)}
+.lp-page .lp-kicker, .lp-section-heading .lp-kicker,
+.lp-intro-strip .lp-wrap > span, .lp-platform-end > span, .lp-preview-heading > span {
+  display: block; margin-bottom: 1em; color: #a0cebd;
+  font-size: .71em; font-weight: 700; letter-spacing: .12em; line-height: 1.5;
+}
+.lp-section-heading, .lp-feature-intro {display: flex; align-items: end; justify-content: space-between; gap: 3em; margin-bottom: 2.7em}
+.lp-section-heading > p {max-width: 34ch}
+.lp-page .icon {width: 1.2em; height: 1.2em; flex: none}
+.lp-page :is(a,button,input):focus-visible, .lp-footer a:focus-visible {
+  outline: 3px solid var(--butter); outline-offset: 4px;
+}
+.lp-button, .lp-text-link {
+  display: inline-flex; align-items: center; justify-content: center; gap: .8em;
+  min-height: 44px; text-decoration: none; font: 650 .89em/1.25 var(--type);
+}
+.lp-button {padding: .83em 1.6em; border-radius: 100px; color: var(--white); background: var(--leaf); border: 0}
+.lp-button:hover {background: #207266}
+.lp-button-gold {background: var(--butter); color: var(--night)}
+.lp-button-gold:hover {background: #ffedb6}
+.lp-button-outline, .lp-button-glass {background: transparent; color: var(--white); box-shadow: inset 0 0 0 1px #769b9c}
+.lp-button-outline:hover, .lp-button-glass:hover {background: var(--lagoon)}
+.lp-text-link {color: var(--butter)}
+.lp-text-link:hover {text-decoration: underline; text-underline-offset: .22em}
+.lp-inline-actions {display: flex; flex-wrap: wrap; align-items: center; gap: 1.2em}
+
+/* A separate glass layer leaves the flyouts and viewport-fixed mobile drawer free to extend past the bar. */
+.lp-active .ph-header {
+  position: fixed; inset: 0 0 auto; width: 100%; z-index: 50; border: 0;
+  background: transparent; box-shadow: none; transition: background-color .24s;
+}
+.lp-active .ph-header.ph-scrolled {background: #011b25f5}
+.lp-active .ph-header .ph-inner {width: 93%; min-height: clamp(62px, 7.1vw, 160px); margin-inline: auto; gap: 2.4vw}
+.lp-active:not(.auth-modal-open) .ph-header {
+  --lp-glass-rest: #103e42;
+  --lp-glass-scrolled: #0a2d32;
+  inset: var(--lp-nav-top) max(var(--lp-nav-gutter), env(safe-area-inset-right, 0px)) auto max(var(--lp-nav-gutter), env(safe-area-inset-left, 0px));
+  width: auto; max-width: 3200px; margin-inline: auto; border-radius: clamp(21px, 1.85vw, 40px);
+}
+.lp-active:not(.auth-modal-open) .ph-header.ph-scrolled {background: transparent}
+.lp-active:not(.auth-modal-open) .ph-header .ph-inner {
+  width: 100%; min-height: var(--lp-nav-height);
+  padding-inline: clamp(15px, 1.8vw, 56px) clamp(9px, 1.05vw, 34px);
+}
+.lp-active:not(.auth-modal-open) .ph-header::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  border-radius: inherit; background-color: var(--lp-glass-rest);
+  background-image: linear-gradient(110deg, rgb(138 233 204 / .12), transparent 47%);
+  box-shadow: inset 0 1px 0 rgb(205 255 234 / .24), 0 6px 24px rgb(0 27 33 / .16);
+  transition: background-color .25s ease;
+}
+.lp-active:not(.auth-modal-open) .ph-header.ph-scrolled::before {background-color: var(--lp-glass-scrolled)}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lp-active:not(.auth-modal-open) .ph-header {
+    --lp-glass-rest: rgb(5 46 48 / .82);
+    --lp-glass-scrolled: rgb(5 35 39 / .92);
+  }
+  .lp-active:not(.auth-modal-open) .ph-header::before {
+    -webkit-backdrop-filter: blur(18px) saturate(125%);
+    backdrop-filter: blur(18px) saturate(125%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lp-active:not(.auth-modal-open) .ph-header {
+    --lp-glass-rest: #103e42; --lp-glass-scrolled: #0a2d32;
+  }
+  .lp-active:not(.auth-modal-open) .ph-header::before {-webkit-backdrop-filter: none; backdrop-filter: none}
+}
+.lp-active .ph-header .ph-brand {min-height: 44px; border-radius: 8px}
+.lp-active .ph-header .ph-brand .ms-logo {
+  display: flex; width: clamp(140px, 11vw, 310px); height: auto; padding: 0;
+  background: transparent; box-shadow: none; border: 0; border-radius: 0;
+}
+.lp-active .ph-brand .ms-logo > svg {mix-blend-mode: normal; flex-shrink: 0; width: 100%}
+.lp-active .ph-brand .ms-logo > svg > g {stroke: var(--butter)}
+.lp-active .ph-brand .ms-logo-gloss {display: none}
+.lp-active .ph-header :is(a,button):focus-visible {outline: 3px solid var(--butter); outline-offset: 3px}
+
+@media (min-width: 1000px) {
+  .lp-active .ph-header .ph-navigation {flex: 1; margin-inline-start: 0; gap: clamp(16px,2vw,48px)}
+  .lp-active .ph-header .ph-nav {margin-inline: auto; gap: clamp(0px,.55vw,20px)}
+  .lp-active .ph-header .ph-actions {gap: clamp(8px,1vw,36px); margin-inline-start: 0}
+  .lp-active .ph-header :is(.ph-login,.ph-trigger,.ph-start) {
+    min-height: 44px; font: 640 clamp(13px, .98vw, 27px)/1.25 var(--type);
+    color: var(--white); border: 0; border-radius: 999px; text-shadow: none;
+  }
+  .lp-active .ph-header .ph-trigger {gap: .55em; padding: .65em .85em; background: transparent}
+  .lp-active .ph-header .ph-chevron {width: .87em; height: .87em; color: #bad8cb}
+  .lp-active .ph-header .ph-login {padding-inline: .83em; background: rgb(207 244 227 / .12)}
+  .lp-active .ph-header .ph-admin-login {padding-inline: .55em; color: #d3e7dc; background: transparent}
+  .lp-active .ph-header :is(.ph-trigger,.ph-login):is(:hover,[aria-expanded=true]) {
+    background: rgb(201 244 225 / .19); color: var(--white); box-shadow: none; text-decoration: none;
+  }
+  .lp-active .ph-header .ph-trigger[aria-expanded=true]::after {display: none}
+  .lp-active .ph-header .ph-actions .ph-start {
+    padding: .76em 1.25em; gap: .8em; background: var(--butter); color: var(--night); box-shadow: none;
+  }
+  .lp-active .ph-header .ph-actions .ph-start:hover {background: #ffedb5; transform: none}
+  .lp-active .ph-actions .ph-start .icon {width: 1.1em; height: 1.1em; color: currentColor}
+}
+@media (max-width: 999px) {
+  .lp-active .ph-header .ph-inner {justify-content: flex-start; gap: clamp(5px, 1.65vw, 12px)}
+  .lp-active .ph-header .ph-brand {
+    flex: 0 1 clamp(112px, 34vw, 168px); min-width: 0; margin-inline-end: auto;
+  }
+  .lp-active .ph-header .ph-brand .ms-logo {width: 100%; min-width: 0; flex-shrink: 1}
+  .lp-active .ph-header :is(.ph-compact-login,.ph-menu-toggle) {
+    flex: none; display: inline-flex; justify-content: center; align-items: center;
+    min-height: 44px; margin: 0; border: 0; border-radius: 999px; box-shadow: none;
+  }
+  .lp-active .ph-header .ph-compact-login {
+    gap: .45em; min-width: 0; padding: 0 clamp(10px, 3.6vw, 18px);
+    color: var(--night); background: var(--butter);
+    font: 700 14px/1.25 var(--type); white-space: nowrap;
+  }
+  .lp-active .ph-header .ph-compact-login:hover {background: #ffedb5; text-decoration: none}
+  .lp-active .ph-header .ph-menu-toggle {
+    width: 44px; min-width: 44px; padding: 0;
+    color: var(--white); background: rgb(211 246 230 / .14);
+  }
+  .lp-active .ph-header .ph-menu-toggle:is(:hover,[data-hover=true]) {background: rgb(211 246 230 / .23)}
+  .lp-active .ph-header .ph-menu-toggle .icon {width: 21px; height: 21px; color: currentColor}
+  .lp-active .ph-header .ph-menu-toggle > span {display: none}
+}
+.lp-opening {position: relative; isolation: isolate; --lp-stage-height: max(590px, 100svh)}
+.lp-opening[data-motion] .lp-landscape {position: sticky; top: min(0px, calc(100svh - var(--lp-stage-height)))}
+.lp-meadow-edge {position: relative; height: 0; z-index: 1; pointer-events: none}
+.lp-meadow-edge .lp-scene-meadow {inset: auto 0 -1px; height: var(--lp-stage-height)}
+.lp-feature-track {position: relative; z-index: 2; background: var(--night)}
+.lp-feature-track[data-pinned]::after {content: ""; display: block; height: 170svh}
+.lp-feature-track[data-pinned] .lp-values {position: sticky; top: 0; min-height: 100svh}
+.lp-landscape {
+  position: relative; isolation: isolate; overflow: hidden; min-height: max(590px, 100svh);
+  background: linear-gradient(#26c3f0 70%, #011b25 70%);
+}
+.lp-scene {position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 54% 72%; pointer-events: none}
+.lp-scene-sky {z-index: -3}
+.lp-landscape::before {
+  content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background: linear-gradient(104deg, #004a656b, #005b7138 36%, transparent 58%);
+}
+.lp-landscape::after {content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: var(--night)}
+.lp-hero-content {position: relative; z-index: 1; padding-block: max(clamp(112px, 15.3svh, 330px), calc(var(--lp-nav-top) + var(--lp-nav-height) + 1em)) max(10vh, 40px); pointer-events: none}
+.lp-hero-content .lp-hero-brand {font-size: .68em; font-weight: 740; color: #f3fffa; letter-spacing: .18em; margin-bottom: .8em}
+.lp-hero-content h1 {
+  color: white; max-width: 11ch; font-size: clamp(46px, 4.4vw, 170px); line-height: 1.06;
+  font-weight: 760; letter-spacing: -.047em; text-shadow: 0 1px 2px #335a6952;
+}
+.lp-hero-content h1 em {display: block}
+.lp-hero-content .lp-hero-description {
+  max-width: 32ch; color: white; font-weight: 560;
+  font-size: clamp(16px,1.38vw,47px); line-height: 1.6; margin-block: 1.15em 1.55em;
+  text-shadow: 0 1px 2px #144456;
+}
+.lp-page .lp-hero-action {background: #184b76; color: white; pointer-events: auto; padding-inline: 1.8em}
+.lp-page .lp-hero-action:hover {background: #103951}
+
+/* Each feature's green surface opens from its upper-left corner. */
+.lp-values {
+  isolation: isolate; min-height: min(100svh, 72vw); display: grid; align-items: center;
+  background: var(--night); overflow: hidden; padding-block: clamp(75px, 7.8vw, 240px);
+}
+.lp-values::before, .lp-values::after {
+  content: ''; position: absolute; pointer-events: none; z-index: -1;
+  border-radius: 44% 56% 63% 37% / 41% 42% 58% 59%; background: #052830;
+}
+.lp-values::before {width: 67%; height: 47%; top: 3%; left: -14%; transform: rotate(-6deg)}
+.lp-values::after {width: 28%; height: 36%; top: 7%; right: -9%; transform: rotate(8deg)}
+.lp-feature-intro {align-items: start; margin-bottom: clamp(44px, 6.2vw, 205px)}
+.lp-feature-intro p {max-width: 48ch; margin-top: 1.3em}
+.lp-feature-arrows {display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden}
+.lp-feature-arrows button {
+  display: grid; place-items: center; border: 0; border-radius: 0; padding: .6em .9em;
+  min-width: 44px; min-height: 44px; height: auto; background: transparent; color: var(--white); font: inherit;
+}
+.lp-feature-arrows button + button {border-left: 1px solid var(--line)}
+.lp-feature-arrows button:is(:hover,[data-hover=true],[data-focus-visible=true]) {background: var(--leaf)}
+.lp-feature-arrows button:focus-visible {outline-offset: -3px}
+.lp-feature-arrows svg {width: 1em; height: 1em}
+.lp-feature-layout {display: grid; grid-template-columns: minmax(0,3.5fr) minmax(9em,.84fr); gap: 4%}
+.lp-value-grid {
+  --lp-fold-time: 720ms; --lp-fold-ease: cubic-bezier(.3,.04,.23,1);
+  position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0;
+}
+.lp-value-grid[data-scrubbing] {
+  --lp-fold-time: 270ms; --lp-fold-ease: cubic-bezier(.2,.58,.35,1);
+}
+.lp-feature {
+  --lp-fill: 0;
+  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: flex-start; gap: .75em;
+  min-width: 0; border-radius: .65em; padding: 1.2em clamp(14px,1.65vw,62px) 1.4em; text-decoration: none;
+}
+.lp-feature[data-current] {--lp-fill: 1}
+.lp-value-grid[data-current] .lp-feature::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--leaf); border-radius: inherit; opacity: var(--lp-fill);
+  clip-path: ellipse(calc(150% * var(--lp-fill)) calc(150% * var(--lp-fill)) at 0% 0%);
+  transition: clip-path var(--lp-fold-time) var(--lp-fold-ease), opacity var(--lp-fold-time) var(--lp-fold-ease);
+}
+.lp-feature-icon {
+  width: clamp(58px, 7.7vw, 235px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(at 30% 30%, #184342, #052a30 80%); color: var(--butter); margin-bottom: .35em;
+}
+.lp-feature-icon svg {width: 45%; height: 45%; stroke-width: 1.55}
+.lp-feature h3 {max-width: 12ch; font-size: clamp(19px,1.65vw,58px)}
+.lp-feature > p {font-size: .9em; color: #deefdf}
+.lp-feature > .icon {margin-top: auto; color: var(--butter)}
+.lp-feature-aside {display: flex; flex-direction: column; justify-content: space-between; gap: 1.7em; padding-block: 1.2em 1.4em}
+.lp-feature-aside > p {color: var(--white); font-size: clamp(21px,2.1vw,78px); font-weight: 740; letter-spacing: -.04em; line-height: 1.12; text-transform: lowercase; text-wrap: balance}
+.lp-feature-aside > p::first-letter {text-transform: uppercase}
+@media (min-width: 781px) {
+  .lp-value-grid[data-current] .lp-feature > :is(p,.icon) {
+    opacity: var(--lp-fill); transform: translateY(calc((1 - var(--lp-fill)) * .7em));
+    transition: transform var(--lp-fold-time) var(--lp-fold-ease), opacity var(--lp-fold-time) var(--lp-fold-ease);
+  }
+}
+
+.lp-platform, .lp-journey {background: #03252d}
+.lp-platform-layout, .lp-sia-inner {display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: 6%}
+.lp-platform-copy, .lp-sia-copy, .lp-laptop {min-width: 0}
+.lp-platform-copy > p:not(.lp-kicker), .lp-sia-copy > p:not(.lp-kicker) {margin-block: 1.15em}
+.lp-platform-copy ul {display: grid; gap: .55em; list-style: none; padding: 0; margin: 1.25em 0}
+.lp-platform-copy li {display: flex; align-items: center; gap: .8em}
+.lp-platform-copy li .icon, .lp-sia-options .icon {color: var(--butter)}
+.lp-platform-copy > small, .lp-category-copy > small {display: block; margin-top: .8em; color: var(--soft); font-size: .77em}
+.lp-platform-end {position: relative; margin-top: 3.5em; padding-top: 1.5em; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1em}
+.lp-platform-end::before {
+  content: ''; position: absolute; inset: 0 0 auto; height: 1px; background: var(--line);
+  transform: scaleX(var(--lp-rule-scale, 1)); transform-origin: left;
+}
+.lp-platform-end > span {margin: 0}
+.lp-browser {border-radius: 1.1em; background: #0a3035; border: 1px solid var(--line); overflow: hidden}
+.lp-browser-bar {display: flex; align-items: center; justify-content: space-between; padding: 1.1em 1.6em; background: #0c3b3e; font-size: .61em; color: var(--soft); letter-spacing: .08em}
+.lp-browser-bar > span:first-child {color: var(--butter)}
+.lp-preview-body {padding: 1.4em}
+.lp-preview-brand {display: flex; align-items: center; justify-content: space-between; gap: .7em; margin-bottom: 1.2em}
+.lp-preview-brand .ms-logo, .lp-footer .ms-logo {
+  --lp-logo-word: #f8fcf7; background: transparent; border: 0; box-shadow: none; height: auto; width: clamp(98px, 10vw, 280px);
+}
+:is(.lp-preview-brand,.lp-footer) .ms-logo > svg {mix-blend-mode: normal}
+:is(.lp-preview-brand,.lp-footer) .ms-logo-gloss {display: none}
+.lp-preview-brand > span {color: var(--soft); font-size: .77em}
+.lp-preview-tabs, .lp-category-tabs {display: flex; flex-wrap: wrap; align-items: center; gap: .35em; padding: .35em 0}
+.lp-page :is(.lp-category-tabs,.lp-preview-tabs) button {
+  min-height: 44px; border: 0; border-radius: 99px; padding: .7em 1.05em; white-space: normal;
+  font: 640 .88em/1.2 var(--type); color: var(--soft); background: #092f36;
+}
+.lp-page :is(.lp-category-tabs,.lp-preview-tabs) button[aria-selected="true"] {background: var(--butter); color: #0d302f}
+.lp-page :is(.lp-category-tabs,.lp-preview-tabs) button:hover:not([aria-selected="true"]) {background: var(--leaf); color: white}
+.lp-preview-tabs {border-bottom: 1px solid var(--line); padding-bottom: .8em}
+.lp-preview-heading {margin: 1em 0}
+.lp-preview-heading > span {margin-bottom: .5em}
+.lp-preview-heading p {font-size: .84em; margin-top: .45em}
+.lp-preview-row {
+  display: grid; grid-template-columns: 1.16fr 1.25fr .65fr; gap: .5em; padding: .85em .2em;
+  align-items: center; font-size: .83em; line-height: 1.4; border-top: 1px solid var(--line); overflow-wrap: anywhere;
+}
+.lp-preview-row strong {font-weight: 650}
+.lp-preview-row:not(.lp-preview-labels) {
+  --lp-row-progress: clamp(0, calc(1.6 * var(--lp-ledger-progress, 1) - var(--lp-row-delay, 0)), 1);
+  transform: translateY(calc((1 - var(--lp-row-progress)) * 1.15em));
+  opacity: calc(.65 + .35 * var(--lp-row-progress));
+}
+.lp-preview-row:nth-child(3) {--lp-row-delay: .3}
+.lp-preview-row:nth-child(4) {--lp-row-delay: .6}
+.lp-laptop:focus-within {--lp-ledger-progress: 1 !important}
+.lp-browser:has(:focus-visible), .lp-platform-copy .lp-button:focus-visible, .lp-platform-end > a:focus-visible, .lp-discovery-entry .lp-text-link:focus-visible,
+#lp-catalogue-search:has(:focus-visible) .lp-search-controls {
+  transform: none !important; opacity: 1 !important;
+}
+.lp-preview-row small {display: block; font-size: .82em; color: var(--soft)}
+.lp-preview-row b {display: inline-block; padding: .25em .6em; border-radius: 1em; font-size: .88em; background: var(--lagoon); color: #ddf9df}
+.lp-preview-labels {color: var(--soft); font-weight: 650}
+.lp-page .lp-preview-note {font-size: .69em; color: var(--soft); margin-top: 1em}
+
+.lp-discovery, .lp-sia {background: #011e28}
+#lp-catalogue-search {width: min(100%, 37em); margin: 0 0 1.25em}
+.lp-search-controls {display: flex; align-items: center; gap: .75em; width: 100%; padding: .3em .35em .3em 1em; border-radius: 100px; background: #eaf4ed; color: #143d3c}
+.lp-search-controls:focus-within {outline: 2px solid var(--butter); outline-offset: 3px}
+.lp-search-controls :is(.lp-search-field,input) {flex: 1 1 0; min-width: 0}
+.lp-search-field :is([data-slot="main-wrapper"],[data-slot="input-wrapper"],[data-slot="inner-wrapper"]) {display: flex; align-items: center; min-height: 0; width: 100%; padding: 0; margin: 0; background: transparent; border: 0; box-shadow: none}
+.lp-search-controls input[type="search"] {display: block; width: 100%; min-height: 40px; padding: 0; border: 0; background: transparent; outline: 0; color: #143d3c; box-shadow: none; font: 500 1em/1.3 var(--type)}
+.lp-search-controls input::placeholder {color: #486360; opacity: 1}
+.lp-search-controls button[type="submit"] {display: inline-flex; flex: none; align-items: center; gap: .45em; padding: .8em 1.2em; border: 0; border-radius: 99px; height: auto; min-height: 44px; font: 650 .85em/1.15 var(--type); color: #fff; background: #15584f}
+.lp-search-controls button[type="submit"]:hover {background: #0c443e}
+.lp-category-panel {display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap: 6%; align-items: center; padding-block: 2em}
+.lp-category-copy h3 {font-size: clamp(27px,2.8vw,94px); color: var(--white)}
+.lp-category-copy > p:not(.lp-kicker) {max-width: 48ch; margin: 1em 0 1.5em}
+.lp-category-art {display: grid; place-items: center; position: relative; min-height: 13em; background: radial-gradient(ellipse at 65% 31%,#185654,#0c353a 72%); border-radius: 44% 56% 32% 68% / 46% 38% 62% 54%; padding: 1em 1.5em 2.5em}
+.lp-category-art svg {display: block; width: min(83%, 26em); height: auto}
+.lp-category-art > span {position: absolute; bottom: 10%; left: 8%; right: 8%; text-align: center; color: var(--soft); font-size: .69em}
+.lp-intro-strip {background: #103e40}
+.lp-intro-strip .lp-wrap {display: flex; align-items: center; justify-content: space-between; gap: 1em; padding-block: 1.6em}
+.lp-intro-strip .lp-wrap > span {margin: 0}
+.lp-intro-strip .lp-wrap > .icon {color: var(--butter); width: 1.8em; height: 1.8em}
+.lp-intro-strip p {color: #f2f9e9}
+.lp-audiences {background: #062b32}
+.lp-audience-grid, .lp-steps {display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: clamp(12px,1.5vw,50px)}
+.lp-audience {min-width: 0; border-radius: 16px; background: #0a373a; overflow: hidden; display: flex; flex-direction: column; transition: background .2s}
+.lp-audience:is(:hover,:focus-visible) {background: var(--leaf)}
+.lp-audience-part {order: -1; display: grid; place-items: center; padding: .5em; background: radial-gradient(ellipse at 50% 80%,#235557,#0c3237)}
+.lp-audience-part svg {display: block; width: 80%; height: auto; transition: transform .3s ease}
+.lp-audience:hover .lp-audience-part svg {transform: translateY(-4px)}
+.lp-audience-top, .lp-audience-bottom {padding: 1em}
+.lp-audience-top {display: flex; align-items: center; justify-content: space-between; gap: .3em; padding-bottom: 0}
+.lp-audience-top > span:first-child {font-size: .67em; font-weight: 700; letter-spacing: .1em; color: #c5deb5}
+.lp-circle-arrow {display: grid; place-items: center; width: 1.8em; aspect-ratio: 1; border-radius: 50%; background: #164744; color: var(--butter)}
+.lp-audience-bottom {display: flex; flex: 1; flex-direction: column}
+.lp-audience-bottom h3 {font-size: clamp(23px,2.2vw,74px)}
+.lp-audience-bottom p {margin: .8em 0 1.25em; font-size: .92em}
+.lp-audience-bottom > span {margin-top: auto; display: flex; align-items: center; gap: .5em; color: var(--butter); font-size: .82em; font-weight: 650}
+.lp-steps {list-style: none; margin: 0 0 2em; padding: 0}
+.lp-steps li {min-width: 0; position: relative; border-top: 1px solid var(--line); padding: 1.2em 0}
+.lp-step-number {float: right; color: #99c8b7; font-size: .78em}
+.lp-step-icon {width: 3em; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--lagoon); color: var(--butter); margin-bottom: 1em}
+.lp-steps p {margin-top: .7em; max-width: 30ch; font-size: .93em}
+.lp-sia-orbit {position: relative; display: grid; place-items: center; min-height: clamp(310px,32vw,1000px); isolation: isolate}
+.lp-orbit-ring {position: absolute; z-index: -1; width: 77%; height: 55%; border: 1px solid var(--line); border-radius: 50%; transform: rotate(-24deg)}
+.lp-orbit-ring-two {transform: rotate(25deg); width: 83%; height: 62%}
+.lp-orbit-label {position: absolute; z-index: 1; background: var(--lagoon); border-radius: 5em; padding: .4em .9em; color: var(--white); font-size: .78em}
+.lp-orbit-label-one {top: 17%; left: 4%}
+.lp-orbit-label-two {right: 4%; bottom: 19%}
+.lp-sia-core {display: grid; place-content: center; justify-items: center; width: 40%; aspect-ratio: 1; border-radius: 50%; background: var(--lagoon)}
+.lp-sia-core > span {font-size: .7em}
+.lp-sia-orbit > small {position: absolute; bottom: .5em; color: var(--soft); font-size: .7em}
+.lp-sia-options {display: grid; gap: .8em}
+.lp-sia-options > div {display: flex; gap: .8em}
+.lp-sia-options small {display: block; color: var(--soft)}
+.lp-sia-disclosure {padding-inline-start: 1em; border-left: 2px solid #d7c979; font-size: .84em}
+.lp-finale {isolation: isolate; position: relative; overflow: hidden; background: #0b3c40; padding-block: clamp(70px,7vw,220px)}
+.lp-finale::after {content: ''; position: absolute; z-index: -1; inset: 0; background: url("/assets/solar-energy-meadow.svg") center bottom / 100% auto no-repeat; opacity: .46}
+.lp-finale p:not(.lp-kicker) {margin: 1em 0 1.5em; color: #d8eae2}
+/* The illustrated brand panel and link directory share a single inset glass surface. */
+.lp-footer {
+  padding: clamp(30px, 3.8vw, 112px) max(var(--lp-nav-gutter), env(safe-area-inset-right, 0px))
+    max(clamp(20px, 2.4vw, 80px), env(safe-area-inset-bottom, 0px)) max(var(--lp-nav-gutter), env(safe-area-inset-left, 0px));
+  background: radial-gradient(ellipse at 12% 0%, #0b373c, transparent 60%), var(--night);
+}
+.lp-footer-shell {
+  margin-inline: auto; padding: clamp(18px, 2.2vw, 68px);
+  border-radius: clamp(22px, 2.2vw, 54px);
+  background: linear-gradient(122deg, rgb(23 66 69 / .85), rgb(7 40 48 / .95) 60%, rgb(9 45 51 / .88));
+  box-shadow: inset 0 1px 0 rgb(196 252 235 / .22), inset 0 0 0 1px rgb(143 228 217 / .12), 0 12px 40px rgb(0 14 20 / .16);
+}
+.lp-footer-grid {display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.75fr); align-items: stretch; gap: clamp(24px, 4.4vw, 140px)}
+.lp-footer-brand {
+  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: flex-start;
+  overflow: hidden; border-radius: clamp(14px, 1.35vw, 32px);
+  padding: clamp(18px, 1.7vw, 56px) clamp(18px, 2vw, 65px) clamp(64px, 5.1vw, 156px);
+  background: #0c393f;
+}
+.lp-footer-brand::before {
+  content: ''; position: absolute; inset: auto 0 0; height: clamp(106px, 8.5vw, 260px); z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, #0c393f, rgb(12 57 63 / .87) 42%, rgb(7 38 45 / .13) 86%),
+    url("/assets/solar-energy-landscape.svg#still") 72% 83% / cover no-repeat;
+}
+.lp-footer-brand .brand {width: fit-content; margin-inline-start: -.3em; border-radius: 4px}
+.lp-footer .lp-footer-brand .ms-logo {width: clamp(124px, 10.75vw, 300px); height: auto}
+.lp-footer .lp-footer-statement {
+  max-width: 14ch; margin: .52em 0 .4em;
+  font-size: clamp(27px, 2.45vw, 76px); font-weight: 700; letter-spacing: -.045em;
+  color: var(--white); line-height: 1.07; text-wrap: balance;
+}
+.lp-footer-description {max-width: 34ch; font-size: .93em; line-height: 1.55; color: #dbebe2}
+.lp-footer-directory {display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: clamp(14px, 2.1vw, 68px); padding-block: clamp(14px, 2vw, 62px)}
+.lp-footer-directory nav h2 {font-size: 1.09em; line-height: 1.25; letter-spacing: -.02em; color: var(--butter); margin-bottom: .95em}
+.lp-footer-directory ul {list-style: none; padding: 0; margin: 0}
+.lp-footer-directory a, .lp-footer-resources a {
+  display: inline-flex; align-items: center; max-width: 100%; min-height: 2.45em;
+  padding-block: .28em; font-size: .94em; line-height: 1.38; color: #d2e6e1; border-radius: 3px;
+}
+.lp-footer :is(.lp-footer-directory,.lp-footer-resources) a:is(:hover,:focus-visible) {
+  color: var(--white); text-decoration: underline; text-decoration-color: #d9c884; text-underline-offset: .24em;
+}
+.lp-footer-bottom {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  gap: .6em 2em; margin-top: clamp(20px, 2.15vw, 70px); padding-top: clamp(16px, 1.4vw, 46px);
+  border-top: 1px solid rgb(149 212 204 / .23);
+}
+.lp-footer-credit {display: grid; gap: .18em; font-size: .78em; line-height: 1.45; color: var(--soft)}
+.lp-footer-credit > span:first-child {font-weight: 650; color: var(--white)}
+.lp-footer-resources {display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .1em 1.25em}
+.lp-footer-resources a {font-size: .83em}
+.lp-footer-top {
+  display: inline-flex; align-items: center; justify-content: center; gap: .65em; justify-self: end;
+  min-height: 44px; padding: .45em .55em .45em 1.1em; border-radius: 999px;
+  background: #144448; color: var(--white); font-size: .86em; font-weight: 650; white-space: nowrap;
+}
+.lp-footer-top span {display: grid; place-items: center; width: 1.95em; aspect-ratio: 1; border-radius: 50%; background: var(--butter); color: var(--night); font-size: 1.12em}
+.lp-footer-top:is(:hover,:focus-visible) {background: #1b5555}
+@media (max-width: 999px) {
+  .lp-footer-grid {grid-template-columns: 1fr; gap: 1.5em}
+  .lp-footer-brand {padding-bottom: 1.5em}
+  .lp-footer-brand::before {
+    inset: 0 0 0 auto; width: 65%; height: auto;
+    background-image: linear-gradient(90deg, #0c393f 0%, rgb(12 57 63 / .78) 29%, rgb(7 38 45 / .14) 80%), url("/assets/solar-energy-landscape.svg#still");
+  }
+  .lp-footer-brand > p {max-width: min(50%, 42ch)}
+  .lp-footer-directory {padding: .3em .4em}
+  .lp-footer-bottom {grid-template-columns: 1fr auto}
+  .lp-footer-resources {grid-column: 1 / -1; grid-row: 1; justify-content: flex-start}
+}
+@media (max-width: 600px) {
+  .lp-footer-shell {padding: 14px}
+  .lp-footer-brand {padding: 18px 16px 66px}
+  .lp-footer-brand::before {inset: auto 0 0; width: 100%; height: 110px; background-image: linear-gradient(#0c393f, rgb(12 57 63 / .87) 42%, rgb(7 38 45 / .13) 86%), url("/assets/solar-energy-landscape.svg#still")}
+  .lp-footer .lp-footer-statement {max-width: 14ch}
+  .lp-footer-brand .lp-footer-description {max-width: 34ch}
+  .lp-footer-grid {gap: 1.5em}
+  .lp-footer-directory {grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1.3em 1em}
+  .lp-footer-directory nav:last-child {grid-column: 1 / -1}
+  .lp-footer-directory nav:last-child ul {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 1em}
+  .lp-footer-directory nav h2 {margin-bottom: .3em}
+  .lp-footer-directory a, .lp-footer-resources a {min-height: 44px}
+  .lp-footer-bottom {gap: .85em .5em; margin-top: 1.1em; padding-top: .6em}
+  .lp-footer-resources {gap: 0 1.15em}
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lp-footer-shell {background: #0c3339}
+}
+
+@media (max-width: 999px) {
+  .lp-wrap {width: 87%}
+  .lp-audience-grid {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .lp-feature-layout {grid-template-columns: minmax(0,3.6fr) minmax(7em,1fr); gap: 2%}
+  .lp-preview-brand > span {max-width: 12ch}
+}
+@media (max-width: 780px) {
+  .lp-feature-layout, .lp-platform-layout, .lp-sia-inner {grid-template-columns: 1fr}
+  .lp-feature-aside {flex-direction: row; align-items: center; padding: 1em .5em 0}
+  .lp-platform-copy {order: -1}
+  .lp-platform-layout, .lp-sia-inner {gap: 2.5em}
+  .lp-steps {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .lp-category-panel {gap: 3%}
+  .lp-section-heading {align-items: start; flex-direction: column; gap: 1.2em}
+  .lp-intro-strip .lp-wrap {flex-wrap: wrap; justify-content: start}
+  .lp-sia-orbit {order: 2}
+}
+@media (max-width: 600px) {
+  .lp-wrap {width: calc(100% - 40px)}
+  .lp-opening {--lp-stage-height: max(650px, 100svh)}
+  .lp-meadow-edge .lp-scene-meadow {height: calc(var(--lp-stage-height) * .69)}
+  .lp-landscape {min-height: max(650px,100svh); background: linear-gradient(#26c3f0 84%,#011b25 84%)}
+  .lp-scene {inset: auto 0 0; height: 69%; object-position: 67% bottom}
+  .lp-scene-sky {mask-image: linear-gradient(to bottom,transparent 0%,black 18%)}
+  .lp-landscape::before {background: linear-gradient(to bottom,#00455777 0%,#004d6840 42%,transparent 70%)}
+  .lp-hero-content {padding-top: max(clamp(96px,13svh,140px), calc(var(--lp-nav-top) + var(--lp-nav-height) + 1em)); padding-bottom: 54vw}
+  .lp-hero-content h1 {font-size: clamp(43px,10.8vw,62px)}
+  .lp-hero-content .lp-hero-brand {margin-bottom: .6em}
+  .lp-hero-content .lp-hero-description {font-size: 16px; max-width: 29ch; margin-block: .85em 1.15em}
+  .lp-section {padding-block: 56px}
+  .lp-values {padding-block: 68px}
+  .lp-section-heading, .lp-feature-intro {margin-bottom: 1.6em}
+  .lp-feature-intro {gap: 1em}
+  .lp-feature-intro h2 {font-size: clamp(29px,7.8vw,45px)}
+  .lp-value-grid {grid-template-columns: 1fr; gap: .4em}
+  .lp-feature {display: grid; grid-template-columns: auto 1fr auto; column-gap: .85em; row-gap: .4em; padding: .9em}
+  .lp-feature-icon {grid-column: 1; grid-row: 1/3; align-self: center; width: 42px; margin: 0}
+  .lp-feature h3 {grid-column: 2; max-width: none}
+  .lp-feature > p {grid-column: 2; font-size: .89em}
+  .lp-feature > .icon {grid-column: 3; grid-row: 1; width: 14px}
+  .lp-feature-arrows button {padding: .45em; min-width: 38px}
+  .lp-feature-aside > p {max-width: 12ch}
+  .lp-category-panel, .lp-audience-grid {grid-template-columns: 1fr}
+  .lp-category-panel {gap: 1.5em}
+  .lp-category-art {min-height: 160px}
+  .lp-audience {display: grid; grid-template-columns: .44fr 1fr}
+  .lp-audience-part {grid-column: 1; grid-row: 1/3; padding: .2em}
+  .lp-audience-part svg {width: 100%}
+  .lp-audience-top, .lp-audience-bottom {grid-column: 2}
+  .lp-audience-bottom p {margin-block: .6em}
+  .lp-preview-tabs button {font-size: .8em}
+  .lp-preview-body {padding: .85em}
+  .lp-intro-strip .lp-wrap > .icon {display: none}
+  .lp-steps {gap: 1em}
+}
+@media (max-width: 365px) {
+  .lp-wrap {width: calc(100% - 28px)}
+  .lp-feature-intro {flex-wrap: wrap}
+  .lp-audience {grid-template-columns: .32fr 1fr}
+  .lp-steps {grid-template-columns: 1fr}
+  .lp-search-controls {gap: .36em; padding-left: .7em}
+  .lp-search-controls button[type="submit"] {padding-inline: .7em}
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-page *, .lp-footer *, .lp-active .ph-header, .lp-active:not(.auth-modal-open) .ph-header::before, .lp-feature::before {animation: none !important; transition: none !important; scroll-behavior: auto !important}
+}
+
+/* Public navigation uses the same night surfaces as the landing's second scene. */
+.lp-active .ph-header .ph-panel {
+  background: #062b32; border-color: #315056; color: #f8fcf7;
+  box-shadow: 0 14px 35px #00161f4d;
+}
+.lp-active .ph-header .ph-panel :is(.ph-item strong,h2,h3,h4,.ds-category strong,.ph-language > span,.ds-brand) {color: #f5f9eb}
+.lp-active .ph-header .ph-panel :is(.ph-caption,.ds-eyebrow,.ds-benefits .icon,.ph-operator-link,.ds-retry) {color: #ffe392}
+.lp-active .ph-header .ph-panel :is(p,small,.ds-benefits li) {color: #bad4d2}
+.lp-active .ph-header .ph-panel :is(.ph-item:hover,.ph-item:focus-visible,.ph-item-emphasis,.ph-item-icon,.ds-category,.ds-belt,.ds-brand-heading button,.ph-language select) {
+  background: #11433f; color: #f8fcf7; border-color: #355d59;
+}
+.lp-active .ph-header .ph-panel :is(.ds-marketplace,.ds-marketplace:hover) {background: #ffe392; color: #092d33; border: 0; border-radius: 99px}
+.lp-active .ph-header .ph-panel :is(.ds-marketplace .icon,.ds-category > strong .icon) {color: currentColor}
+@media (max-width: 999px) {
+  .lp-active .ph-header .ph-navigation {
+    --drawer-bg: #072d33;
+    --drawer-ink: #f5fbf6;
+    --drawer-muted: #b4d1c9;
+    --drawer-tile: #103b40;
+    --drawer-selected: #1b4d4f;
+    --drawer-icon: #c0e5ce;
+    --drawer-icon-bg: #19494a;
+    --drawer-line: #31585a;
+    --drawer-cta: #ffe392;
+    --drawer-cta-ink: #082c30;
+  }
+  .lp-active .ph-header .ph-scrim {background: rgb(0 22 30 / .66)}
+  @media (min-height: 560px) {
+    .lp-active .ph-navigation .ph-nav:not(:has(.ph-trigger[aria-expanded=true]))::after {
+      content: '';
+      flex: 0 1 clamp(95px, 24dvh, 215px);
+      margin: auto calc(-1 * var(--drawer-pad)) 0;
+      background: linear-gradient(var(--drawer-bg) 1%, rgb(7 45 51 / .3) 42%, rgb(7 45 51 / .08) 80%, var(--drawer-bg)),
+        url("/assets/solar-energy-landscape.svg#still") center 78% / cover no-repeat;
+      pointer-events: none;
+    }
+  }
+}

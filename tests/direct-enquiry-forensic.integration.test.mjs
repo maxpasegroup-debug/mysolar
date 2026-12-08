@@ -48,8 +48,8 @@ test('direct enquiries diagnose legacy coverage, preserve eligibility and comple
  // Enrol fictional existing identity, then exercise the real mobile/PIN login API.
  const mobile='9876301041',pin='483729';await db.query('UPDATE users SET email_verified_at=now() WHERE id=$1',[customer.user.id]);
  const request=await expect(customer.request('/auth/pin/enrol/request','POST',{mobile,countryCode:'+91',credential:'Integration-only password 123!'}),202);
- const {unseal}=await import('../server/auth/sealed.js');const job=(await db.query("SELECT payload FROM mail_jobs WHERE kind='pin_otp' AND reference_hash=$1",[request.challenge])).rows[0];const otp=unseal(job.payload).text.match(/code is (\d{6})/)[1];
- await expect(customer.request('/auth/pin/enrol/confirm','POST',{challenge:request.challenge,otp,pin}),200);await customer.session();await expect(customer.request('/auth/pin/login','POST',{mobile,countryCode:'+91',pin}),200);await customer.session();
+ const {unseal}=await import('../server/auth/sealed.js');const job=(await db.query("SELECT payload FROM mail_jobs WHERE kind='pin_otp' AND reference_hash=$1",[request.challenge])).rows[0];const token=unseal(job.payload).text.match(/pinToken=([\w-]{43})/)[1];
+ await expect(customer.request('/auth/pin/enrol/confirm','POST',{challenge:request.challenge,token,pin}),200);await customer.session();await expect(customer.request('/auth/pin/login','POST',{mobile,countryCode:'+91',pin}),200);await customer.session();
  const complete=async enquiryId=>{
   assert.ok((await expect(a.request('/companies/current/enquiries'),200)).items.some(e=>e.id===enquiryId));
   await expect(b.request('/companies/current/enquiries/'+enquiryId),404);await expect(stranger.request('/customer/enquiries/'+enquiryId),404);

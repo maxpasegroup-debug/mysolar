@@ -27,10 +27,32 @@ test('customer home uses owned history, issued quotations and current permission
   const data=await home(stranger);assert.equal(data.home.state,'existing');assert.equal(data.home.enquiry.id,r.data.id);assert.equal(data.home.enquiry.quotation_count,0);
   const detail=await stranger.request('/customer/enquiries/'+r.data.id);assert.equal(detail.status,200);assert.equal(detail.data.enquiry.requested_service,'energy_consultation');assert.equal(detail.data.recipients.length,0);
  });
+ await t.test('active records can scroll through every owned row in stable order', async () => {
+  const expected = Array.from({length: 32}, () => randomUUID()).sort();
+  await db.query(`INSERT INTO customer_enquiries
+    (id, customer_id, submission_key, title, requested_item, project_type, state, district, pin, address,
+     contact_method, contact_snapshot, distribution_mode, status)
+    SELECT id, $1, id, 'Preview fixture', 'Solar', 'advice', 'Kerala', 'Ernakulam', '682001', 'Test site',
+           'in_app', '{}', 'matching', 'submitted' FROM unnest($2::uuid[]) AS u(id)`, [customer.user.id, expected]);
+  const preview = (await home(customer)).sections.find(s => s.key === 'enquiries');
+  assert.equal(preview.total, expected.length);
+  assert.deepEqual(preview.items.map(record => record.id), expected.slice(0, 6));
+  const page = (client, offset) => client.request('/customer/experience/overview?section=enquiries&offset='+offset);
+  const first = await page(customer, 6);
+  assert.equal(first.status, 200);
+  assert.ok(first.data.hasMore);
+  const last = await page(customer, 6 + first.data.items.length);
+  assert.equal(last.status, 200);
+  assert.equal(last.data.hasMore, false);
+  assert.deepEqual([...preview.items, ...first.data.items, ...last.data.items].map(record => record.id), expected);
+  assert.deepEqual((await page(stranger, 6)).data, {items: [], hasMore: false});
+  assert.equal((await page(customer, -1)).status, 400);
+ });
  await t.test('revoked quotation permission removes quotation metadata from home',async()=>{
   await db.query("DELETE FROM role_permissions WHERE role_id='customer' AND permission_id='customer.quotations.own'");
   const data=await home(customer);assert.equal(data.home.enquiry.quotation_count,undefined);assert.equal(data.home.enquiry.received_at,undefined);assert.equal(data.home.enquiry.has_viewed,undefined);assert.ok(!data.sections.some(s=>['review','preferred'].includes(s.key)));
   assert.equal((await customer.request('/customer/comparison?enquiryId='+enquiryId)).status,403);
+  assert.equal((await customer.request('/customer/experience/overview?section=review&offset=6')).status,403);
   await db.query("DELETE FROM role_permissions WHERE role_id='customer' AND permission_id='customer.enquiries.own'");
   assert.equal((await home(customer)).home.enquiry,null);
  });

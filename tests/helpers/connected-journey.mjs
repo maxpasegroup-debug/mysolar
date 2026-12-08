@@ -36,6 +36,10 @@ export async function connectedJourney(t,{db,a,b,customer,stranger,companyA,prod
   success(await customer.request('/customer/operations/orders/'+order+'/confirm','POST',{revision:2,confirmTerms:true}));
   success(await a.request('/companies/current/operations/orders/'+order+'/actions','POST',{revision:3,action:'confirm',reference:'',notes:'[TEST] explicit distributor acceptance'}));
   const record=success(await customer.request('/customer/operations/record/orders/'+order));assert.equal(record.record.total_paise,quotation.total_paise);assert.equal(record.links.enquiry,enquiryId);assert.equal(record.links.quotation,quotation.id);
+  const listedOrder = success(await customer.request('/customer/operations/list/orders')).items.find(item => item.id === order);
+  assert.ok(listedOrder);
+  assert.equal(listedOrder.total_paise, quotation.total_paise);
+  assert.equal(listedOrder.expected_date, payload.expectedDate);
   const companyQuote=success(await a.request('/companies/current/quotations/'+quotation.id));assert.ok(companyQuote.relatedOrders.some(x=>x.id===order));
   contact=(await db.query('SELECT contact_id FROM business_orders WHERE id=$1',[order])).rows[0].contact_id;
  });
@@ -54,7 +58,23 @@ export async function connectedJourney(t,{db,a,b,customer,stranger,companyA,prod
   const due=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
   invoice=success(await a.request('/companies/current/operations/invoices','POST',{operationKey:randomUUID(),orderId:order,reference:'TEST-CONNECTED-INVOICE',dueDate:due}),201).id;
   assert.equal((await customer.request('/customer/experience/exports/invoices/'+invoice)).status,404);
+  assert.ok(success(await customer.request('/customer/operations/list/invoices')).items.every(item => item.id !== invoice));
   success(await a.request('/companies/current/operations/invoices/'+invoice+'/actions','POST',{revision:1,action:'issue',reason:'[TEST] actual invoice issued'}));
+  for (const [kind, id, fields] of [
+   ['projects', project, ['reference', 'capacity', 'scheduled_date']],
+   ['invoices', invoice, ['total_paise', 'issue_date', 'due_date']],
+   ['service', service, ['issue', 'priority', 'created_at']]
+  ]) {
+   const endpoint = '/customer/operations/list/' + kind;
+   const listed = success(await customer.request(endpoint)).items.find(item => item.id === id);
+   const {record} = success(await customer.request('/customer/operations/record/' + kind + '/' + id));
+   assert.ok(listed);
+   for (const field of fields) {
+    assert.ok(Object.hasOwn(listed, field), kind + '.' + field);
+    assert.equal(listed[field], record[field]);
+   }
+   assert.ok(success(await stranger.request(endpoint)).items.every(item => item.id !== id));
+  }
   const journey=success(await customer.request('/customer/experience/journeys/'+enquiryId));for(const [kind,id] of [['orders',order],['projects',project],['invoices',invoice],['service',service]])assert.ok(journey[kind].some(x=>x.id===id),kind+' connected');
   for(const [kind,id] of [['quotations',quotation.id],['orders',order],['projects',project],['invoices',invoice],['service',service]]){
    const response=await customer.request('/customer/experience/exports/'+kind+'/'+id);const exported=success(response);assert.equal(exported.record.id,id);assert.match(response.headers.get('content-disposition'),/attachment/);assert.match(response.headers.get('cache-control'),/no-store/);

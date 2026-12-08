@@ -1,12 +1,13 @@
+import { chromiumExecutable, fixtureRequest, fixtureResponse } from './browser-fixtures.mjs';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
-import {mkdir,access,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {unitEnvironment} from '../tests/helpers/env.mjs';
 import {publicCatalogue} from '../server/legal/catalogue.js';
 unitEnvironment();
 const {app}=await import('../server/index.js'),{pool}=await import('../server/db/pool.js');
-const dir=resolve('.verification/legal-browser');await mkdir(dir,{recursive:true});let executable;for(const candidate of ['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'])try{await access(candidate);executable=candidate;break;}catch{}if(!executable)throw Error('Local Chromium unavailable');
+const dir=resolve('.verification/legal-browser');await mkdir(dir,{recursive:true});const executable=await chromiumExecutable();
 const server=app.listen(0,'127.0.0.1');await once(server,'listening');const base='http://127.0.0.1:'+server.address().port;
 const browser=spawn(executable,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-component-update','--disable-sync','--remote-debugging-port=0','--user-data-dir='+resolve(dir,'profile-'+process.pid),'about:blank'],{windowsHide:true,stdio:['ignore','ignore','pipe']});
 let diagnostics='';browser.stderr.on('data',chunk=>diagnostics+=chunk);let ws,counter=0,checks=[],exceptions=[],marketingPayload=null,admin=false;const pending=new Map(),user='00000000-0000-4000-8000-000000000001',caseId='00000000-0000-4000-8000-000000000002';
@@ -19,14 +20,14 @@ try{
  for(let n=0;n<200&&!/DevTools listening on (ws:\/\/[^\s]+)/.test(diagnostics);n++)await delay(50);const match=diagnostics.match(/DevTools listening on ws:\/\/127.0.0.1:(\d+)/);if(!match)throw Error('Browser debugger unavailable');
  const targets=await(await fetch('http://127.0.0.1:'+match[1]+'/json/list')).json();ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);await once(ws,'open');
  ws.addEventListener('message',async event=>{const data=JSON.parse(typeof event.data==='string'?event.data:await event.data.text());if(data.id){const task=pending.get(data.id);if(task){pending.delete(data.id);data.error?task.reject(Error('CDP request failed')):task.resolve(data.result);}return;}if(data.method==='Runtime.exceptionThrown')exceptions.push(data.params.exceptionDetails.text);if(data.method==='Fetch.requestPaused'){
-  const r=data.params.request,path=new URL(r.url).pathname;let body;
+  const r=fixtureRequest(data.params.request),path=new URL(r.url).pathname;let body;
   if(path==='/api/auth/session')body={user:{id:user,accountType:'business'},csrfToken:'fictional-only',platformPermissions:admin?['platform.audit.read','platform.commercial.settings']:[]};
   else if(path==='/api/legal/documents')body=publicCatalogue();
   else if(path==='/api/legal/me')body={receipts:[],marketingEmail:false,accountType:'business',grievances:[{id:caseId,created_at:'2026-10-30T00:00:00Z',metadata:{category:'privacy',message:'[TEST] <img src=x onerror=alert(1)>',reference:'fictional',acknowledgedBy:'2026-11-01',resolvedBy:'2026-11-30'},progress:{state:'submitted'}}]};
   else if(path==='/api/legal/marketing'){marketingPayload=JSON.parse(r.postData);body={enabled:marketingPayload.enabled,changed:true};}
   else if(path==='/api/platform/legal/grievances')body={items:[{id:caseId,metadata:{category:'privacy',message:'[TEST] Officer queue',reference:'fictional'},progress:{state:'submitted'}}]};
   else body={error:{message:'Unsupported fictional browser request'}};
-  await send('Fetch.fulfillRequest',{requestId:data.params.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(body)).toString('base64')});
+  await send('Fetch.fulfillRequest',{requestId:data.params.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(fixtureResponse(r,body))).toString('base64')});
  }});
  await send('Page.enable');await send('Runtime.enable');await send('Fetch.enable',{patterns:[{urlPattern:base+'/api/*'}]});
  for(const width of [360,390,768,1024,1280,1440]){

@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3840" height="2160" viewBox="0 0 1066.667 600">
+  <title>Wildflowers and meadow grasses</title>
+  <defs>
+
+    <g id="stalk">
+      <path d="M0 0C-4-16 3-28 3-42" fill="none" stroke="currentColor" stroke-width="1.55"/>
+      <path d="M-.8-10Q-13-14-14-25-.7-20-.8-10Zm1.3-10q-.5-9-7-16-.5 10 7 16Zm.1-4q5-11 12-13-2.4 8.2-12 13Zm1.8-11q-4-5-3-11 5 4 3 11Z" fill="currentColor"/>
+    </g>
+    <g id="sword"><path d="M0 0c-1-19-3-32-9-53C1-42 7-17 6-1q3-37 20-62C20-34 10-10 8 0q8-21 23-31C28-22 17-5 12 0Z" fill="currentColor"/></g>
+    <g id="frond"><path d="M0 0Q2-22 19-42" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2-9q-9-5-8-15 7 3 8 15Zm3-9q-5-8-3-14 6 4 3 14Zm4-8q-1-12 1-14 3 5-1 14Zm5-8q1-8 6-13 0 6-6 13Zm-9 18q4-9 15-9-4 6-15 9Zm5-12q7-7 13-7-3.5 5-13 7Z" fill="currentColor"/></g>
+    <g id="flower">
+      <path d="M0 0c-5 0-12-5-11-9 1.5-4 8-1.8 11 5-1-6-.3-15 5.1-15.5C12-20 12.7-12.4 4-4c6.4-7.8 12.8-7.6 14-3.2C19.5-2.6 12 2.5 3 .8 6.5 4 5.2 8.3 2 8.4-1.7 8.5-3.4 4.8 0 0Z" fill="currentColor"/>
+      <path d="M-3.2-.5q3.9-5.7 7-.9l1 3.6Q-.4 5.3-3.2-.5Z" fill="#cead59"/><path d="M-1.5-.4q1.5-2.8 3.3-1.5M.7-2.1l2 .9" stroke="#8c713d" stroke-width=".85" fill="none"/>
+    </g>
+    <g id="sprig"><path d="M0 0Q3-12-1-26m1.6 18L-5-15m5.5 3 7-6" stroke="#52634f" stroke-width=".85" fill="none"/><ellipse cx="-1.5" cy="-25" rx="2.3" ry="3" fill="#ede6c8" transform="rotate(-23 -1.5 -25)"/><circle cx="-5.5" cy="-15" r="2.1" fill="#d6bb8b"/><ellipse cx="7.6" cy="-19" rx="2.4" ry="3.2" fill="#fff0d7" transform="rotate(23 7.6 -19)"/><circle cx="1" cy="-12.2" r="1.7" fill="#c4a86a"/></g>
+
+<pattern id="pollen" width="39" height="39" patternUnits="userSpaceOnUse"><path d="M15.2 15.4l0.22 0.06M26.1 36.7l0.38 0.10M0.6 25.3l0.31 0.08M36.1 18.0l0.26 0.07M30.5 32.6l0.22 0.06M16.2 24.9l0.22 0.06M26.2 33.2l0.38 0.10M17.7 12.8l0.26 0.07M21.2 4.0l0.52 0.13M1.2 14.2l0.52 0.13M12.1 12.7l0.22 0.06M31.4 26.6l0.38 0.10M32.6 23.1l0.52 0.13M33.1 38.2l0.26 0.07M28.4 29.7l0.38 0.10M32.6 11.0l0.22 0.06M8.0 37.1l0.22 0.06M36.0 23.5l0.22 0.06M7.4 21.6l0.31 0.08M32.9 15.2l0.38 0.10M16.8 24.7l0.38 0.10M8.5 26.7l0.46 0.12M18.1 17.3l0.38 0.10M38.2 28.7l0.52 0.13M36.0 0.5l0.22 0.06M7.2 11.6l0.38 0.10M21.7 9.0l0.26 0.07M27.4 34.0l0.26 0.07M15.4 12.4l0.26 0.07M30.1 2.1l0.26 0.07M25.9 29.5l0.52 0.13M30.4 24.7l0.38 0.10M9.9 38.5l0.26 0.07M20.5 20.1l0.22 0.06M27.6 15.0l0.26 0.07M38.8 14.1l0.31 0.08M20.8 27.0l0.38 0.10M15.7 34.0l0.46 0.12M20.0 21.2l0.22 0.06M3.0 34.2l0.52 0.13M0.1 18.1l0.46 0.12M28.8 15.1l0.31 0.08M20.4 21.5l0.46 0.12M1.1 16.1l0.26 0.07M25.0 3.3l0.31 0.08M28.9 24.3l0.26 0.07M2.4 21.2l0.52 0.13M4.2 10.0l0.31 0.08M35.4 34.1l0.52 0.13M21.8 32.9l0.46 0.12M30.0 4.0l0.46 0.12M22.7 21.3l0.22 0.06M36.9 8.6l0.26 0.07M17.0 28.0l0.38 0.10M11.3 37.8l0.31 0.08M37.7 12.2l0.38 0.10M3.1 33.2l0.46 0.12M26.7 8.4l0.26 0.07M37.1 2.8l0.26 0.07M10.5 13.6l0.31 0.08M6.7 13.3l0.38 0.10M30.0 10.6l0.26 0.07M37.0 0.4l0.46 0.12M4.9 30.0l0.46 0.12M33.0 5.3l0.52 0.13M32.8 21.2l0.26 0.07M11.3 32.4l0.52 0.13M25.2 26.4l0.38 0.10M2.8 7.8l0.38 0.10M16.1 1.3l0.52 0.13M12.0 38.8l0.52 0.13M7.3 2.4l0.52 0.13M37.5 36.9l0.52 0.13M23.1 35.4l0.38 0.10M29.8 8.6l0.22 0.06M33.4 10.4l0.52 0.13M20.0 24.8l0.38 0.10M6.0 10.1l0.31 0.08M7.0 2.1l0.52 0.13M36.9 29.2l0.26 0.07" fill="none" stroke="#e4deab" stroke-width=".5" stroke-linecap="round"/></pattern>
+  </defs>
+  <path d="M0 520c72-19 115-5 171 19 50 23 106 27 157 26 55-1 93-14 127-10 50 7 99 6 152-9 82-24 113 13 179 1 69-13 116-41 196-29 43 7 68-18 85-18v101H0Z" fill="#08313a"/>
+<use xlink:href="#stalk" transform="translate(-1.6 520.4) rotate(-15.7) scale(-0.91 0.91)" color="#0a363b"/>
+<use xlink:href="#frond" transform="translate(12.3 518.8) rotate(6.3) scale(0.84 0.84)" color="#0a363b"/>
+<use xlink:href="#sword" transform="translate(34.6 539.3) rotate(30.2) scale(0.94 0.94)" color="#0c373b"/>
+<use xlink:href="#sword" transform="translate(58.2 546.1) rotate(23.4) scale(-0.79 0.79)" color="#0c373b"/>
+<use xlink:href="#stalk" transform="translate(71.5 536.9) rotate(-27.7) scale(-0.46 0.46)" color="#0c373b"/>
+<use xlink:href="#frond" transform="translate(84.1 535.5) rotate(-8.7) scale(0.69 0.69)" color="#124447"/>
+<use xlink:href="#sword" transform="translate(119.2 547.1) rotate(17.8) scale(-0.58 0.58)" color="#124447"/>
+<use xlink:href="#sword" transform="translate(134.7 543.4) rotate(-12.4) scale(0.55 0.55)" color="#0c373b"/>
+<use xlink:href="#sword" transform="translate(157.6 542.6) rotate(-23.6) scale(0.44 0.44)" color="#0c373b"/>
+<use xlink:href="#stalk" transform="translate(184.2 551.7) rotate(0.2) scale(-0.36 0.36)" color="#0c373b"/>
+<use xlink:href="#sword" transform="translate(204.1 554.7) rotate(7.7) scale(0.63 0.63)" color="#124447"/>
+<use xlink:href="#sword" transform="translate(221.8 555.4) rotate(34.2) scale(0.40 0.40)" color="#0c373b"/>
+<use xlink:href="#sword" transform="translate(245.8 559.6) rotate(-20.3) scale(-0.36 0.36)" color="#124447"/>
+<use xlink:href="#sword" transform="translate(258.2 558.1) rotate(7.5) scale(-0.62 0.62)" color="#0a363b"/>
+<use xlink:href="#frond" transform="translate(274.8 551.7) rotate(-16.9) scale(0.62 0.62)" color="#124447"/>
+<use xlink:href="#sword" transform="translate(298.0 565.8) rotate(12.8) scale(-0.61 0.61)" color="#0c373b"/>
+<use xlink:href="#sword" transform="translate(314.0 573.9) rotate(10.0) scale(0.66 0.66)" color="#0a363b"/>
+<use xlink:href="#frond" transform="translate(336.7 573.2) rotate(1.1) scale(-0.36 0.36)" color="#0c373b"/>
+<use xlink:href="#stalk" transform="translate(354.2 575.4) rotate(14.9) scale(-0.33 0.33)" color="#0c373b"/>
+<use xlink:href="#stalk" transform="translate(368.6 585.4) rotate(-16.3) scale(-0.54 0.54)" color="#0c373b"/>
+<use xlink:href="#frond" transform="translate(390.1 588.6) rotate(16.1) scale(0.55 0.55)" color="#0a363b"/>
+<use xlink:href="#stalk" transform="translate(413.8 586.0) rotate(-24.2) scale(-0.67 0.67)" color="#0a363b"/>
+<use xlink:href="#sword" transform="translate(427.5 581.1) rotate(18.1) scale(0.49 0.49)" color="#0c373b"/>
+<use xlink:href="#frond" transform="translate(446.3 581.6) rotate(-4.7) scale(0.46 0.46)" color="#0c373b"/>
+<use xlink:href="#frond" transform="translate(475.3 562.9) rotate(16.3) scale(-0.60 0.60)" color="#124447"/>
+<use xlink:href="#stalk" transform="translate(506.4 566.4) rotate(-30.1) scale(-0.42 0.42)" color="#124447"/>
+<use xlink:href="#frond" transform="translate(517.1 553.8) rotate(-24.6) scale(-0.69 0.69)" color="#0c373b"/>
+<use xlink:href="#sword" transform="translate(542.8 562.3) rotate(26.5) scale(0.53 0.53)" color="#124447"/>
+<use xlink:href="#sword" transform="translate(557.0 553.8) rotate(3.4) scale(-0.36 0.36)" color="#0c373b"/>
+<use xlink:href="#frond" transform="translate(574.8 545.2) rotate(-11.1) scale(0.39 0.39)" color="#0a363b"/>
+<use xlink:href="#sword" transform="translate(604.4 546.8) rotate(-23.5) scale(0.70 0.70)" color="#0c373b"/>
+<use xlink:href="#stalk" transform="translate(617.0 547.2) rotate(26.6) scale(-0.46 0.46)" color="#0a363b"/>
+<use xlink:href="#sword" transform="translate(635.8 555.8) rotate(29.5) scale(0.43 0.43)" color="#0c373b"/>
+<use xlink:href="#frond" transform="translate(657.1 548.1) rotate(-1.5) scale(0.52 0.52)" color="#0a363b"/>
+<use xlink:href="#frond" transform="translate(673.2 548.4) rotate(-4.1) scale(0.39 0.39)" color="#0a363b"/>
+<use xlink:href="#frond" transform="translate(694.0 542.5) rotate(-30.4) scale(0.38 0.38)" color="#0c373b"/>
+<use xlink:href="#sword" transform="translate(713.2 545.5) rotate(-18.6) scale(0.70 0.70)" color="#0a363b"/>
+<use xlink:href="#sword" transform="translate(745.0 543.8) rotate(-8.7) scale(-0.45 0.45)" color="#0c373b"/>
+<use xlink:href="#sword" transform="translate(755.4 540.4) rotate(10.1) scale(-0.61 0.61)" color="#124447"/>
+<use xlink:href="#frond" transform="translate(787.1 523.8) rotate(-15.3) scale(-0.67 0.67)" color="#0c373b"/>
+<use xlink:href="#frond" transform="translate(798.1 526.9) rotate(14.8) scale(0.65 0.65)" color="#124447"/>
+<use xlink:href="#frond" transform="translate(812.5 512.4) rotate(10.8) scale(0.42 0.42)" color="#124447"/>
+<use xlink:href="#stalk" transform="translate(827.1 510.3) rotate(11.1) scale(-0.59 0.59)" color="#124447"/>
+<use xlink:href="#stalk" transform="translate(857.4 511.6) rotate(16.1) scale(-0.71 0.71)" color="#124447"/>
+<use xlink:href="#stalk" transform="translate(873.3 516.8) rotate(29.5) scale(0.57 0.57)" color="#124447"/>
+<use xlink:href="#stalk" transform="translate(897.7 517.8) rotate(-13.5) scale(0.55 0.55)" color="#124447"/>
+<use xlink:href="#frond" transform="translate(912.2 512.2) rotate(-32.5) scale(-0.71 0.71)" color="#124447"/>
+<use xlink:href="#frond" transform="translate(931.7 515.0) rotate(-16.5) scale(-0.49 0.49)" color="#0a363b"/>
+<use xlink:href="#sword" transform="translate(946.3 518.8) rotate(18.1) scale(-0.70 0.70)" color="#0a363b"/>
+<use xlink:href="#sword" transform="translate(968.1 524.9) rotate(1.0) scale(-0.67 0.67)" color="#0a363b"/>
+<use xlink:href="#sword" transform="translate(984.6 529.6) rotate(-20.8) scale(0.58 0.58)" color="#124447"/>
+<use xlink:href="#stalk" transform="translate(1012.3 519.1) rotate(17.9) scale(0.83 0.83)" color="#0c373b"/>
+<use xlink:href="#sword" transform="translate(1047.0 527.8) rotate(14.5) scale(0.62 0.62)" color="#124447"/>
+<use xlink:href="#stalk" transform="translate(1062.3 517.6) rotate(11.4) scale(0.48 0.48)" color="#0c373b"/>
+  <path d="M0 523c54-12 107 23 172 33 53 8 108 27 161 16 59-13 97-20 141-13 65 11 105 4 158-8 40-9 89 7 123 7 53 0 101-21 148-29 72-13 119 9 164-22v95H0Z" fill="#072a32"/>
+<use xlink:href="#sword" transform="translate(-9.0 542.6) rotate(30.2) scale(-1.15 1.15)" color="#082b33"/>
+<use xlink:href="#stalk" transform="translate(9.6 543.2) rotate(-3.8) scale(-0.72 0.72)" color="#082b33"/>
+<use xlink:href="#sword" transform="translate(33.3 557.0) rotate(-8.0) scale(-0.72 0.72)" color="#052831"/>
+<use xlink:href="#sword" transform="translate(53.6 547.8) rotate(-12.3) scale(-0.79 0.79)" color="#06242d"/>
+<use xlink:href="#frond" transform="translate(72.8 562.2) rotate(8.8) scale(-0.67 0.67)" color="#06242d"/>
+<use xlink:href="#frond" transform="translate(92.8 561.2) rotate(32.6) scale(-0.91 0.91)" color="#052831"/>
+<use xlink:href="#frond" transform="translate(100.8 557.5) rotate(6.1) scale(-0.94 0.94)" color="#06242d"/>
+<use xlink:href="#sword" transform="translate(121.7 572.1) rotate(-11.7) scale(-0.94 0.94)" color="#052831"/>
+<use xlink:href="#stalk" transform="translate(140.2 569.1) rotate(5.0) scale(-0.87 0.87)" color="#082b33"/>
+<use xlink:href="#sword" transform="translate(161.4 562.8) rotate(12.7) scale(0.55 0.55)" color="#082b33"/>
+<use xlink:href="#stalk" transform="translate(176.3 568.7) rotate(-24.5) scale(0.65 0.65)" color="#06242d"/>
+<use xlink:href="#frond" transform="translate(209.5 568.3) rotate(-1.4) scale(0.60 0.60)" color="#052831"/>
+<use xlink:href="#frond" transform="translate(223.8 560.0) rotate(22.6) scale(0.67 0.67)" color="#06242d"/>
+<use xlink:href="#frond" transform="translate(253.2 570.0) rotate(15.7) scale(-0.59 0.59)" color="#06242d"/>
+<use xlink:href="#sword" transform="translate(263.9 572.1) rotate(-7.2) scale(0.79 0.79)" color="#082b33"/>
+<use xlink:href="#stalk" transform="translate(295.7 578.8) rotate(15.4) scale(-0.40 0.40)" color="#052831"/>
+<use xlink:href="#frond" transform="translate(317.1 592.2) rotate(-10.7) scale(0.40 0.40)" color="#052831"/>
+<use xlink:href="#stalk" transform="translate(346.6 586.6) rotate(27.3) scale(-0.56 0.56)" color="#052831"/>
+<use xlink:href="#sword" transform="translate(362.0 604.1) rotate(-24.1) scale(0.46 0.46)" color="#052831"/>
+<use xlink:href="#sword" transform="translate(378.8 601.9) rotate(22.6) scale(0.56 0.56)" color="#06242d"/>
+<use xlink:href="#sword" transform="translate(406.3 605.1) rotate(8.7) scale(0.47 0.47)" color="#06242d"/>
+<use xlink:href="#frond" transform="translate(429.3 592.8) rotate(8.6) scale(-0.73 0.73)" color="#052831"/>
+<use xlink:href="#stalk" transform="translate(444.1 583.2) rotate(-5.4) scale(0.92 0.92)" color="#06242d"/>
+<use xlink:href="#sword" transform="translate(463.8 582.2) rotate(-23.3) scale(-0.76 0.76)" color="#082b33"/>
+<use xlink:href="#frond" transform="translate(476.6 590.9) rotate(1.7) scale(-0.48 0.48)" color="#052831"/>
+<use xlink:href="#sword" transform="translate(502.2 574.1) rotate(20.4) scale(0.40 0.40)" color="#082b33"/>
+<use xlink:href="#sword" transform="translate(523.4 573.5) rotate(-4.8) scale(0.44 0.44)" color="#082b33"/>
+<use xlink:href="#sword" transform="translate(540.7 575.9) rotate(-21.9) scale(-0.96 0.96)" color="#06242d"/>
+<use xlink:href="#frond" transform="translate(552.3 569.0) rotate(-12.5) scale(-0.67 0.67)" color="#052831"/>
+<use xlink:href="#stalk" transform="translate(578.1 569.5) rotate(7.5) scale(-0.47 0.47)" color="#082b33"/>
+<use xlink:href="#stalk" transform="translate(597.4 571.0) rotate(-0.3) scale(0.97 0.97)" color="#052831"/>
+<use xlink:href="#frond" transform="translate(612.7 573.3) rotate(31.6) scale(0.86 0.86)" color="#052831"/>
+<use xlink:href="#stalk" transform="translate(632.8 567.5) rotate(-17.3) scale(-0.86 0.86)" color="#082b33"/>
+<use xlink:href="#frond" transform="translate(658.4 577.4) rotate(-13.9) scale(-0.53 0.53)" color="#06242d"/>
+<use xlink:href="#stalk" transform="translate(678.9 575.5) rotate(-13.1) scale(0.88 0.88)" color="#052831"/>
+<use xlink:href="#stalk" transform="translate(703.0 556.7) rotate(8.4) scale(0.77 0.77)" color="#06242d"/>
+<use xlink:href="#sword" transform="translate(734.6 559.2) rotate(10.2) scale(-0.81 0.81)" color="#06242d"/>
+<use xlink:href="#stalk" transform="translate(765.5 545.9) rotate(-9.7) scale(-0.95 0.95)" color="#06242d"/>
+<use xlink:href="#stalk" transform="translate(782.6 546.6) rotate(-16.6) scale(0.48 0.48)" color="#06242d"/>
+<use xlink:href="#frond" transform="translate(799.7 540.2) rotate(0.0) scale(-0.94 0.94)" color="#06242d"/>
+<use xlink:href="#frond" transform="translate(813.4 537.2) rotate(6.1) scale(0.76 0.76)" color="#052831"/>
+<use xlink:href="#frond" transform="translate(822.0 541.9) rotate(-27.3) scale(0.46 0.46)" color="#052831"/>
+<use xlink:href="#sword" transform="translate(846.2 531.7) rotate(-3.9) scale(-0.49 0.49)" color="#06242d"/>
+<use xlink:href="#stalk" transform="translate(874.4 529.7) rotate(-10.9) scale(0.45 0.45)" color="#06242d"/>
+<use xlink:href="#frond" transform="translate(889.2 539.2) rotate(-4.9) scale(0.42 0.42)" color="#052831"/>
+<use xlink:href="#sword" transform="translate(907.9 539.5) rotate(26.9) scale(-0.72 0.72)" color="#06242d"/>
+<use xlink:href="#frond" transform="translate(937.3 543.2) rotate(19.0) scale(0.40 0.40)" color="#052831"/>
+<use xlink:href="#stalk" transform="translate(958.6 535.2) rotate(26.8) scale(0.56 0.56)" color="#052831"/>
+<use xlink:href="#sword" transform="translate(980.7 547.5) rotate(5.7) scale(1.09 1.09)" color="#052831"/>
+<use xlink:href="#frond" transform="translate(995.6 534.9) rotate(-6.7) scale(-0.73 0.73)" color="#06242d"/>
+<use xlink:href="#stalk" transform="translate(1022.9 545.3) rotate(19.6) scale(-0.99 0.99)" color="#082b33"/>
+<use xlink:href="#stalk" transform="translate(1030.5 543.7) rotate(22.2) scale(1.26 1.26)" color="#06242d"/>
+<use xlink:href="#sword" transform="translate(1058.5 533.4) rotate(22.8) scale(-0.62 0.62)" color="#06242d"/>
+<use xlink:href="#sword" transform="translate(1079.2 543.3) rotate(0.5) scale(-1.22 1.22)" color="#052831"/>
+  <path d="M0 547c65-34 137 19 200 25 54 5 109 18 159 7 50-11 85-22 134-12 77 16 117 3 171-5 63-10 89 11 135 3 55-9 88-26 136-25 51 1 88-8 132-14v75H0Z" fill="#031e27"/>
+<use xlink:href="#sword" transform="translate(5 583) rotate(-13) scale(1.55 1.64)" color="#031e27"/>
+<use xlink:href="#stalk" transform="translate(46 573) rotate(-19) scale(1.08 1.27)" color="#031e27"/>
+<use xlink:href="#sword" transform="translate(83 578) rotate(8) scale(1.53 1.23)" color="#031e27"/>
+<use xlink:href="#frond" transform="translate(130 583) rotate(13) scale(-1.03 1.18)" color="#031e27"/>
+<use xlink:href="#sword" transform="translate(278 593) rotate(7) scale(-1.04 0.89)" color="#031e27"/>
+<use xlink:href="#sword" transform="translate(451 576) rotate(-12) scale(-0.86 1.04)" color="#031e27"/>
+<use xlink:href="#frond" transform="translate(620 574) rotate(-2) scale(-0.87 1.36)" color="#031e27"/>
+<use xlink:href="#sword" transform="translate(755 572) rotate(-23) scale(1.09 1.1)" color="#031e27"/>
+<use xlink:href="#sword" transform="translate(912 570) rotate(11) scale(1.15 1.26)" color="#031e27"/>
+<use xlink:href="#frond" transform="translate(981 552) rotate(5) scale(-0.99 1.15)" color="#031e27"/>
+<use xlink:href="#sword" transform="translate(1055 564) rotate(12) scale(-1.56 1.46)" color="#031e27"/>
+    <path d="M0 557c78-25 144 28 220 24 57-3 86 13 142 3 44-7 97-23 146-9 57 16 104 7 146-3 61-15 107 10 161 1 71-13 112-23 154-22 54 0 71-9 98-16v65H0Z" fill="url(#pollen)" opacity=".09"/>
+<path d="M69 508q-2 9 1 38" fill="none" stroke="#153c3d" stroke-width="1.41"/>
+<use xlink:href="#flower" transform="translate(69 507) rotate(-17) scale(1.01)" color="#e4cca4"/>
+<path d="M91 529q-2 9 1 19" fill="none" stroke="#153c3d" stroke-width="0.71"/>
+<use xlink:href="#flower" transform="translate(91 528) rotate(7) scale(0.51)" color="#fee7cb"/>
+<path d="M42 537q-2 9 1 11" fill="none" stroke="#153c3d" stroke-width="0.43"/>
+<use xlink:href="#flower" transform="translate(42 536) rotate(-7) scale(0.31)" color="#ddbd89"/>
+<path d="M165 566q-2 9 1 37" fill="none" stroke="#153c3d" stroke-width="1.39"/>
+<use xlink:href="#flower" transform="translate(165 565) rotate(17) scale(0.99)" color="#fff0d8"/>
+<path d="M177 558q-2 9 1 14" fill="none" stroke="#153c3d" stroke-width="0.53"/>
+<use xlink:href="#flower" transform="translate(177 557) rotate(-24) scale(0.38)" color="#d6c395"/>
+<path d="M201 580q-2 9 1 12" fill="none" stroke="#153c3d" stroke-width="0.48"/>
+<use xlink:href="#flower" transform="translate(201 579) rotate(28) scale(0.34)" color="#f3d6ae"/>
+<path d="M302 569q-2 9 1 12" fill="none" stroke="#153c3d" stroke-width="0.46"/>
+<use xlink:href="#flower" transform="translate(302 568) rotate(15) scale(0.33)" color="#d6b987"/>
+<path d="M385 558q-2 9 1 29" fill="none" stroke="#153c3d" stroke-width="1.08"/>
+<use xlink:href="#flower" transform="translate(385 557) rotate(-16) scale(0.77)" color="#f0dcb7"/>
+<path d="M408 570q-2 9 1 10" fill="none" stroke="#153c3d" stroke-width="0.38"/>
+<use xlink:href="#flower" transform="translate(408 569) rotate(-10) scale(0.27)" color="#f2d9a9"/>
+<path d="M541 572q-2 9 1 12" fill="none" stroke="#153c3d" stroke-width="0.46"/>
+<use xlink:href="#flower" transform="translate(541 571) rotate(26) scale(0.33)" color="#ffe8ba"/>
+<path d="M622 554q-2 9 1 26" fill="none" stroke="#153c3d" stroke-width="0.99"/>
+<use xlink:href="#flower" transform="translate(622 553) rotate(-17) scale(0.71)" color="#e9d6a8"/>
+<path d="M640 565q-2 9 1 15" fill="none" stroke="#153c3d" stroke-width="0.59"/>
+<use xlink:href="#flower" transform="translate(640 564) rotate(15) scale(0.42)" color="#ffebc8"/>
+<path d="M783 557q-2 9 1 11" fill="none" stroke="#153c3d" stroke-width="0.43"/>
+<use xlink:href="#flower" transform="translate(783 556) rotate(-20) scale(0.31)" color="#f9e9cd"/>
+<path d="M864 536q-2 9 1 28" fill="none" stroke="#153c3d" stroke-width="1.05"/>
+<use xlink:href="#flower" transform="translate(864 535) rotate(17) scale(0.75)" color="#edcfad"/>
+<path d="M895 545q-2 9 1 12" fill="none" stroke="#153c3d" stroke-width="0.46"/>
+<use xlink:href="#flower" transform="translate(895 544) rotate(5) scale(0.33)" color="#e0c18d"/>
+<path d="M1008 512q-2 9 1 22" fill="none" stroke="#153c3d" stroke-width="0.81"/>
+<use xlink:href="#flower" transform="translate(1008 511) rotate(-10) scale(0.58)" color="#f0d7b2"/>
+<path d="M1037 530q-2 9 1 14" fill="none" stroke="#153c3d" stroke-width="0.53"/>
+<use xlink:href="#flower" transform="translate(1037 529) rotate(18) scale(0.38)" color="#f9e8c6"/>
+<use xlink:href="#sprig" transform="translate(18 551) rotate(-26) scale(0.77)"/>
+<use xlink:href="#sprig" transform="translate(107 548) rotate(8) scale(0.9)"/>
+<use xlink:href="#sprig" transform="translate(144 564) rotate(-20) scale(0.52)"/>
+<use xlink:href="#sprig" transform="translate(208 584) rotate(12) scale(0.68)"/>
+<use xlink:href="#sprig" transform="translate(328 580) rotate(-27) scale(0.84)"/>
+<use xlink:href="#sprig" transform="translate(359 571) rotate(10) scale(0.48)"/>
+<use xlink:href="#sprig" transform="translate(427 567) rotate(17) scale(0.87)"/>
+<use xlink:href="#sprig" transform="translate(579 570) rotate(-17) scale(0.8)"/>
+<use xlink:href="#sprig" transform="translate(668 565) rotate(9) scale(0.51)"/>
+<use xlink:href="#sprig" transform="translate(692 559) rotate(-10) scale(0.69)"/>
+<use xlink:href="#sprig" transform="translate(832 554) rotate(25) scale(0.79)"/>
+<use xlink:href="#sprig" transform="translate(918 545) rotate(-19) scale(0.79)"/>
+<use xlink:href="#sprig" transform="translate(994 544) rotate(25) scale(0.6)"/>
+<use xlink:href="#sprig" transform="translate(1057 520) rotate(-16) scale(0.76)"/>
+</svg>

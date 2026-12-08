@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
-const source=await readFile(new URL('../src/workspace.js',import.meta.url),'utf8');
+const source=await readFile(new URL('../client/features/workspace/workspace.js',import.meta.url),'utf8');
 function workspace(permissions=[],preset='distributor'){const context={window:{},Account:{isDemo:()=>false,activeCompany:{lifecycle:'active',business_preset:preset},session:{permissions},navAllowed:url=>permissions.includes('company.setup.read')||url==='/distributor/dashboard'},FormData:class{constructor(form){this.form=form;}getAll(){return this.form.types;}},escapeHTML:value=>String(value).replaceAll('<','&lt;'),link:(url,label)=>`<a href="#${url}">${label}</a>`,icon:()=>'',t:x=>x};vm.runInNewContext(source,context);return context.window.Workspace;}
 test('business presets retain the existing supported company types',()=>{assert.deepEqual(Object.keys(workspace().presets),['distributor','dealer','installer','both']);});
 test('unsaved services follow the business preset without mutating input',()=>{const w=workspace(),data={profile:{business_type:'installer'},business:{services:[],rooftop_available:false},onboarding:{}};const result=w.businessDefaults(data);assert.ok(result.services.includes('rooftop_installation'));assert.equal(result.rooftop_available,true);assert.equal(data.business.services.length,0);});

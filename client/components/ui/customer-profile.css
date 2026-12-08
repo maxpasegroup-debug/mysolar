@@ -1,0 +1,153 @@
+.customer-profile-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(9rem, 21vw, 13.5rem);
+  align-items: center;
+  gap: clamp(16px, 4vw, 60px);
+  margin-block-end: 16px;
+  padding: clamp(12px, 1.5vw, 22px) clamp(20px, 4vw, 64px);
+  border: 0;
+  border-radius: 20px;
+  background: var(--dashboard-paper);
+  color: var(--dashboard-ink);
+  font-family: var(--dashboard-font);
+  text-align: start;
+  box-shadow: none;
+}
+.customer-profile-copy {min-width: 0; padding-block: 12px}
+.customer-profile-copy > p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 10px;
+  color: var(--dashboard-muted);
+  font-size: .73rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.customer-profile-copy > p:first-child::before {
+  content: "";
+  flex: none;
+  width: 19px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--dashboard-accent);
+}
+.customer-profile-copy h1 {
+  margin: 0;
+  color: var(--dashboard-ink);
+  font: 720 clamp(1.8rem, 3.3vw, 3rem)/1.12 var(--dashboard-font);
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.customer-profile-copy h1 + p {
+  max-inline-size: 47ch;
+  margin: 10px 0 0;
+  color: var(--dashboard-muted);
+  font-size: clamp(.92rem, 1.2vw, 1rem);
+  line-height: 1.5;
+}
+.customer-profile-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 22px;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--dashboard-tile);
+}
+.customer-profile-facts > div {min-inline-size: 0; overflow-wrap: anywhere}
+.customer-profile-facts dt {color: var(--dashboard-muted); font-size: .75rem; line-height: 1.4}
+.customer-profile-facts dd {margin: 2px 0 0; color: var(--dashboard-ink); font-size: .9rem; font-weight: 650; line-height: 1.4}
+.customer-profile-art {display: block; width: 100%; height: auto; object-fit: contain}
+
+.profile-editor {
+  --profile-inset: clamp(18px, 3vw, 40px);
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--dashboard-paper);
+  color: var(--dashboard-ink);
+  font-family: var(--dashboard-font);
+  box-shadow: none;
+}
+.profile-editor .profile-editor-header {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 12px 24px; padding: 22px var(--profile-inset) 0;
+}
+.profile-editor-header h2 {margin: 0; color: inherit; font: 700 clamp(1.4rem, 2vw, 1.8rem)/1.15 var(--dashboard-font); letter-spacing: -.035em}
+.profile-editor-email {display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%}
+.profile-editor-email > svg {flex: none; color: var(--dashboard-muted)}
+.profile-editor-email > div {min-width: 0}
+.profile-email-caption {display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--dashboard-muted); font: 600 .75rem/1.4 var(--dashboard-font)}
+.profile-editor-email bdi {display: block; margin-top: 3px; overflow-wrap: anywhere; font: 550 .91rem/1.4 var(--dashboard-font)}
+.profile-editor .profile-email-readonly {height: auto; padding: 2px 6px; background: var(--dashboard-tile); color: var(--dashboard-muted); font-size: .69rem}
+.profile-email-readonly [data-slot=content] {padding: 0}
+.profile-editor .profile-editor-body {padding: 22px var(--profile-inset); overflow: visible}
+.profile-editor .profile-edit-form {display: grid; gap: 20px; width: 100%}
+.profile-edit-grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 16px 20px}
+@media (min-width: 760px) {
+  .profile-edit-grid {grid-template-columns: repeat(2, minmax(0, 1fr))}
+}
+.profile-editor .profile-edit-field {min-width: 0}
+.profile-editor .profile-edit-label {margin: 0; color: var(--dashboard-ink); font: 600 .85rem/1.4 var(--dashboard-font)}
+.profile-editor .profile-edit-control {
+  min-height: 48px; padding-inline: 14px; border: 0; border-radius: 12px;
+  background: var(--dashboard-tile); color: var(--dashboard-ink); box-shadow: none;
+}
+.profile-editor .profile-edit-control:is(:hover, [data-hover=true]) {background: color-mix(in srgb, var(--dashboard-tile) 65%, var(--dashboard-canvas))}
+.profile-editor .profile-edit-control:has(input:focus-visible),
+.profile-editor .profile-edit-control[data-focus-visible=true] {outline: 2px solid var(--dashboard-ink); outline-offset: 2px}
+.profile-editor .profile-edit-input, .profile-editor .profile-edit-value {
+  color: var(--dashboard-ink); font: 500 .95rem/1.45 var(--dashboard-font);
+}
+.profile-editor .profile-edit-input:is(input, input:focus, input:focus-visible) {
+  min-height: 0; padding: 0; border: 0; outline: none; background: transparent; box-shadow: none;
+}
+.profile-edit-input[type=tel] {direction: ltr}
+.profile-editor:dir(rtl) .profile-edit-input[type=tel] {text-align: right}
+/* The wrapper draws the focus ring around the full control. */
+@layer theme {
+  .profile-editor input[data-slot=input] {outline: none !important; box-shadow: none !important}
+}
+.profile-edit-actions {display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px}
+.profile-edit-feedback {flex: 1 1 14rem; margin: 0; color: var(--dashboard-ink); font-size: .9rem}
+.profile-edit-feedback:empty {display: none}
+.profile-editor .profile-edit-save, .profile-editor .profile-signout {
+  min-height: 44px; height: auto; padding: 9px 18px; border: 0; border-radius: 999px;
+  font: 650 .86rem/1.4 var(--dashboard-font); white-space: normal;
+}
+.profile-editor .profile-edit-save {background: var(--dashboard-ink); color: var(--dashboard-paper)}
+.profile-edit-save svg:dir(rtl) {transform: rotate(180deg)}
+.profile-editor .profile-security {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px;
+  padding: 10px var(--profile-inset); background: var(--dashboard-tile);
+}
+.profile-security h3 {display: flex; align-items: center; gap: 8px; margin: 0; color: var(--dashboard-muted); font: 600 .83rem/1.4 var(--dashboard-font)}
+.profile-editor .profile-signout {background: var(--dashboard-paper); color: var(--dashboard-ink)}
+.profile-editor :is(.profile-edit-save, .profile-signout):is(:focus-visible, [data-focus-visible=true]) {outline: 2px solid var(--dashboard-ink); outline-offset: 2px}
+
+@media (max-width: 460px) {
+  .customer-profile-hero {
+    grid-template-columns: minmax(0, 1fr) clamp(5.5rem, 28vw, 8rem);
+    grid-template-areas: "eyebrow art" "title art" "note note" "facts facts";
+    gap: 0 10px;
+    padding: 16px 18px 20px;
+    border-radius: 16px;
+  }
+  .customer-profile-copy {display: contents}
+  .customer-profile-copy > p:first-child {grid-area: eyebrow; align-self: end; margin-bottom: 7px}
+  .customer-profile-copy h1 {grid-area: title; align-self: start}
+  .customer-profile-copy h1 + p {grid-area: note; margin-top: 10px}
+  .customer-profile-facts {grid-area: facts; margin-block-start: 12px}
+  .customer-profile-art {grid-area: art}
+  .profile-editor {border-radius: 16px}
+  .profile-edit-grid {grid-template-columns: minmax(0, 1fr)}
+  .profile-editor .profile-edit-input, .profile-editor .profile-edit-value {font-size: 16px}
+  .profile-editor-header, .profile-editor .profile-editor-body {padding-block-start: 18px}
+  .profile-editor .profile-edit-save {width: 100%}
+}

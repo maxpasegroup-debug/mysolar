@@ -1,0 +1,34 @@
+{
+  "name": "@my-solar/client",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "npm run build:ui",
+    "dev": "node scripts/dev.mjs",
+    "prebuild": "npm run build:ui",
+    "build": "next build",
+    "start": "next start",
+    "build:ui": "node ../scripts/build-ui.mjs"
+  },
+  "dependencies": {
+    "@heroui/react": "2.8.10",
+    "@heroui/shared-icons": "2.1.10",
+    "@heroui/theme": "2.4.26",
+    "@internationalized/date": "3.12.0",
+    "@react-aria/i18n": "3.12.16",
+    "animejs": "4.5.0",
+    "apexcharts": "8.10.0",
+    "framer-motion": "13.4.5",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.2.1",
+    "esbuild": "0.28.2",
+    "postcss": "8.5.34",
+    "tailwindcss": "4.2.1"
+  }
+}

@@ -1,0 +1,22 @@
+* {box-sizing:border-box}
+html {min-height:100%;background:#05262d}
+body {
+  margin:0;min-height:100svh;display:grid;place-items:center;
+  padding:max(1.25rem,env(safe-area-inset-top)) 1.25rem max(1.25rem,env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at top right,#10504f 0,transparent 65%),#05262d;
+  color:#edf5ed;font:1.03rem/1.65 system-ui,sans-serif;
+}
+main {
+  width:min(100%,40rem);border-radius:clamp(1.2rem,3vw,2.5rem);padding:clamp(1.5rem,4vw,3.5rem);
+  background:#0a3337;border:1px solid #315954;
+}
+main::before {
+  content:"";display:block;height:clamp(7rem,12vw,11rem);margin-bottom:1.5rem;border-radius:.9rem;
+  background:#125050 url("/assets/solar-energy-landscape.svg#still") center 60%/cover no-repeat;
+}
+img {display:block;width:3.5rem;height:3.5rem}
+img + p {font-size:.8rem;color:#cce1d9;letter-spacing:.09em;font-weight:700}
+h1 {margin:1rem 0;font-size:clamp(2.25rem,4.8vw,4rem);letter-spacing:-.055em;line-height:1.03;color:#f6e7a1;text-wrap:balance}
+a {display:inline-flex;align-items:center;min-height:48px;background:#f6e7a1;color:#05262d;border-radius:999px;padding:.65rem 1.35rem;font-weight:650;text-decoration:none}
+a:focus-visible {outline:3px solid #41d4ee;outline-offset:4px}
+.note {font-size:.94rem;color:#c6d8d4;border-top:1px solid #345655;margin:1.7rem 0 0;padding-top:1.2rem}

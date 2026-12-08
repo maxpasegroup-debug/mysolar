@@ -35,7 +35,13 @@ test('mobile/PIN identity, email proof, durable lockout and recovery boundaries'
   await db.query('UPDATE users SET email_verified_at=now() WHERE id=$1',[legacy.user.id]);
   assert.equal((await legacy.request('/auth/pin/enrol/request','POST',{mobile,credential:'Integration-only password 123!'})).status,409);
   const r=await legacy.request('/auth/pin/enrol/request','POST',{mobile:'9876504322',credential:'Integration-only password 123!'});assert.equal(r.status,202,JSON.stringify(r.data));
-  const code=await deliver('pin-legacy@example.invalid');assert.equal((await legacy.request('/auth/pin/enrol/confirm','POST',{challenge:r.data.challenge,otp:code,pin:'064829'})).status,200);await legacy.session();assert.equal(legacy.user,null);await again.session();assert.equal(again.user,null);
+  await mailTick();const mail=messages.find(m=>m.to==='pin-legacy@example.invalid');assert.ok(mail);
+  const link=new URLSearchParams(new URL(mail.text.split('\n\n').at(-1)).hash.split('?')[1]);assert.equal(link.get('challenge'),r.data.challenge);const token=link.get('pinToken');assert.match(token,/^[A-Za-z0-9_-]{43}$/);assert.doesNotMatch(mail.text,/code is \d{6}/);
+  const proof={challenge:r.data.challenge,token,pin:'064829'};
+  await again.session();
+  assert.equal((await again.request('/auth/pin/enrol/confirm','POST',proof)).status,400);
+  assert.equal((await legacy.request('/auth/pin/enrol/confirm','POST',{challenge:r.data.challenge,otp:'000000',pin:proof.pin})).status,400);
+  assert.equal((await legacy.request('/auth/pin/enrol/confirm','POST',proof)).status,200);await legacy.session();assert.equal(legacy.user,null);await again.session();assert.equal(again.user,null);
   assert.equal((await legacy.request('/auth/pin/login','POST',{mobile:'+91 98765 04322',pin:'064829'})).status,200);
  });
  await t.test('wrong PIN attempts persist and a correct PIN cannot bypass the account lock',async()=>{
@@ -84,7 +90,12 @@ test('mobile/PIN identity, email proof, durable lockout and recovery boundaries'
  });
  await t.test('anti-enumeration, CSRF, origin and unique mobile constraints',async()=>{
   const c=env.client();await c.session();await db.query('DELETE FROM rate_limit_buckets');
-  const unknown=await c.request('/auth/pin/reset/request','POST',{mobile:'9876504999'}),known=await c.request('/auth/pin/reset/request','POST',{mobile});assert.equal(unknown.status,known.status);assert.equal(unknown.data.message,known.data.message);assert.deepEqual(Object.keys(unknown.data).sort(),['challenge','message']);
+  const unknown=await c.request('/auth/pin/reset/request','POST',{mobile:'9876504999'}),known=await c.request('/auth/pin/reset/request','POST',{mobile});
+  assert.equal(unknown.status,known.status);
+  assert.equal(unknown.data.message,known.data.message);
+  assert.equal(unknown.data.resendAfter,60);
+  assert.equal(unknown.data.resendAfter,known.data.resendAfter);
+  assert.deepEqual(Object.keys(unknown.data).sort(),['challenge','message','resendAfter']);
   assert.equal((await c.request('/auth/pin/login','POST',{mobile,pin:'592840'},{'X-CSRF-Token':'wrong'})).status,403);
   assert.equal((await c.request('/auth/pin/login','POST',{mobile,pin:'592840'},{Origin:'https://untrusted.invalid'})).status,403);
   const metadata=(await db.query("SELECT metadata::text FROM audit_events WHERE action LIKE 'auth.pin%'")).rows.map(r=>r.metadata).join('');assert.ok(!metadata.includes('592840'));assert.ok(!metadata.includes(email));

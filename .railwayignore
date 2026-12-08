@@ -11,3 +11,9 @@ node_modules/
 .agents/
 .aws/
 *.log
+
+client/.next/
+client/generated/
+client/public/dist/ui/
+client/.env.local
+server/.env

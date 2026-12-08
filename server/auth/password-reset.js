@@ -7,7 +7,7 @@ import {enqueueMail} from '../mail-queue.js';
 import {otpEmail} from './otp-email.js';
 import {csrf,clearSessionCookie,invalidateAll} from './sessions.js';
 import {limit,privateDigest,digest,safeEqual,hashPassword} from './security.js';
-import {accountType} from './account-type.js';
+import {accountType,recoveryEmailEligibleSQL} from './account-type.js';
 import {HttpError} from '../errors.js';
 import * as v from '../validation.js';
 
@@ -19,7 +19,7 @@ passwordReset.post('/request',async(req,res)=>{
  ready();const input=v.body(req.body,['email','accountType']),email=v.email(input.email),type=accountType(input.accountType);
  await limit(req,'password-code-ip',req.ip,20,3600);await limit(req,'password-code-account',type+':'+email,3,3600);await limit(req,'password-code-cooldown',type+':'+email,1,60);
  const challenge=await transaction(async db=>{
-  const user=(await db.query("SELECT id,email,password_hash FROM users WHERE email=$1 AND account_type=$2 AND status='active' FOR UPDATE",[email,type])).rows[0];
+  const user=(await db.query(`SELECT id,email,password_hash FROM users u WHERE email=$1 AND account_type=$2 AND status='active' AND ${recoveryEmailEligibleSQL('u')} FOR UPDATE`,[email,type])).rows[0];
   if(!user)return randomUUID();
   await db.query('UPDATE password_reset_challenges SET used_at=now() WHERE user_id=$1 AND session_hash=$2 AND used_at IS NULL',[user.id,req.session.token_hash]);
   const id=randomUUID(),code=String(randomInt(0,1000000)).padStart(6,'0'),expires=new Date(Date.now()+900000);
@@ -35,7 +35,7 @@ passwordReset.post('/confirm',async(req,res)=>{
  const hash=await hashPassword(password);
  const changed=await transaction(async db=>{
   const owner=(await db.query('SELECT user_id FROM password_reset_challenges WHERE id=$1',[id])).rows[0];if(!owner)return false;
-  const user=(await db.query("SELECT id,password_hash FROM users WHERE id=$1 AND status='active' FOR UPDATE",[owner.user_id])).rows[0];
+  const user=(await db.query(`SELECT id,password_hash FROM users u WHERE id=$1 AND status='active' AND ${recoveryEmailEligibleSQL('u')} FOR UPDATE`,[owner.user_id])).rows[0];
   const row=(await db.query('SELECT * FROM password_reset_challenges WHERE id=$1 FOR UPDATE',[id])).rows[0];
   if(!user||!row||row.used_at||row.attempts>=5||Date.parse(row.expires_at)<=Date.now()||row.session_hash!==req.session.token_hash||row.credential_hash!==digest(user.password_hash))return false;
   if(!safeEqual(row.code_hash,privateDigest('password-reset:'+id+':'+input.otp))){await db.query('UPDATE password_reset_challenges SET attempts=attempts+1 WHERE id=$1',[id]);await audit(db,{actor:user.id,action:'auth.password_code_rejected'});return false;}

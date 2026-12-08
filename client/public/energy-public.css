@@ -1,0 +1,241 @@
+@font-face {
+  font-family:"DM Sans";
+  src:url("/assets/fonts/dm-sans-latin.woff2") format("woff2");
+  font-weight:400 750;
+  font-display:swap;
+}
+
+/* The public pages share the landing illustration. Keep native product and company data in the foreground. */
+.energy-masthead {
+  --mast-surface:var(--cd-frame,#061f26);
+  isolation:isolate;
+  position:relative;
+  display:grid;
+  align-content:center;
+  justify-items:start;
+  min-width:0;
+  min-height:clamp(13rem,18vw,25rem);
+  padding:clamp(1.6rem,4.1vw,5rem);
+  overflow:hidden;
+  border-radius:clamp(1.25rem,2.5vw,2.25rem);
+  color:white;
+  background:var(--mast-surface);
+}
+.energy-masthead::before {
+  content:"";
+  z-index:-1;
+  position:absolute;
+  inset:0;
+  background:linear-gradient(90deg,var(--mast-surface) 0 40%,color-mix(in srgb,var(--mast-surface) 84%,transparent) 48%,transparent 84%),
+    url("/assets/solar-energy-landscape.svg") right 62% / 62% auto no-repeat;
+}
+.energy-masthead > :is(h1,div,p) {max-width:min(63%,52rem)}
+.energy-masthead h1 {
+  font-family:inherit;
+  font-size:clamp(2rem,3.8vw,4.9rem);
+  font-weight:750;
+  line-height:1.04;
+  letter-spacing:-.047em;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+  margin:0;
+}
+.energy-masthead p {
+  margin:.8rem 0 0;
+  color:#f6f9ef;
+  line-height:1.55;
+  text-wrap:pretty;
+}
+.energy-brand-mark {
+  position:relative;
+  display:inline-grid;
+  place-items:center;
+  flex:none;
+  width:2.05rem;
+  aspect-ratio:1;
+  color:var(--cd-accent,#f4e7a0);
+  border:1.7px solid currentColor;
+  border-radius:50%;
+}
+.energy-brand-mark::before {
+  content:"";
+  width:50%;
+  height:50%;
+  border:1px solid currentColor;
+  border-radius:50%;
+  background:repeating-conic-gradient(currentColor 0deg 8deg,transparent 8deg 45deg);
+  mask:radial-gradient(circle,black 0 28%,transparent 30% 51%,black 53% 100%);
+}
+
+.solar-public-document {
+  --doc-ground:#05262d;
+  --doc-panel:#0a3337;
+  --doc-ink:#f6faf3;
+  --doc-copy:#c6d8d4;
+  --doc-highlight:#f6e7a1;
+  --doc-line:#345655;
+  min-height:100svh;
+  margin:0;
+  display:flex;
+  flex-direction:column;
+  background:var(--doc-ground);
+  color:var(--doc-ink);
+  font-family:"DM Sans","Segoe UI",system-ui,sans-serif;
+}
+.solar-public-document .public-document {
+  width:min(100%,104rem);
+  max-width:none;
+  flex:1;
+  margin:0 auto;
+  padding:clamp(1rem,2.5vw,2.5rem) clamp(1rem,4vw,5rem) clamp(3rem,6vw,7rem);
+}
+.doc-navigation {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:.6rem 2rem;
+  padding:.85rem max(1rem,calc((100vw - 94rem) / 2),4vw);
+  color:var(--doc-ink);
+  background:#051e24;
+}
+.doc-navigation nav {display:flex;flex-wrap:wrap;align-items:center;gap:.15rem clamp(.6rem,1.8vw,1.8rem)}
+.doc-navigation a {display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:none;font-size:.92rem;font-weight:600}
+.doc-navigation a:hover {color:var(--doc-highlight)}
+.doc-navigation .doc-brand {gap:.6rem;font-size:1rem;font-weight:750;letter-spacing:-.025em}
+.solar-public-document :focus-visible {outline:3px solid var(--doc-highlight);outline-offset:4px}
+.solar-public-document .energy-masthead {margin-bottom:clamp(2rem,5vw,5rem)}
+.solar-public-document .energy-masthead h1 {color:var(--doc-ink)}
+.doc-copy {max-width:76ch;margin-inline:auto;font-size:clamp(1rem,1.1vw,1.18rem);line-height:1.75;color:var(--doc-copy)}
+.doc-copy > * {margin-block:0}
+.doc-copy > * + * {margin-top:1.25em}
+.doc-copy :is(h2,h3) {color:var(--doc-highlight);font-family:inherit;font-weight:700;line-height:1.2;letter-spacing:-.025em}
+.doc-copy h2 {font-size:clamp(1.32rem,1.7vw,1.9rem)}
+.doc-copy > h2:not(:first-child),.doc-copy > section:not(:first-child) {margin-top:2em}
+.doc-copy section p {margin:.6rem 0 0}
+.doc-copy a {color:var(--doc-highlight);text-decoration:underline;text-underline-offset:.2em}
+.doc-copy :is(.btn.primary,.btn.secondary) {background:var(--doc-highlight);color:var(--doc-ground);border:0;border-radius:999px;text-decoration:none}
+.doc-copy :is(.settings-panel,.panel,details) {background:var(--doc-panel);color:var(--doc-ink);border:1px solid var(--doc-line);border-radius:1rem;padding:clamp(1rem,2.5vw,2rem)}
+.doc-copy :is(summary,label) {color:var(--doc-ink)}
+.doc-copy .muted,.doc-copy .fine-print {color:var(--doc-copy)}
+.doc-copy input:not([type=checkbox]),.doc-copy select,.doc-copy textarea {color:#152f2c;background:#eff5e9;border:1px solid #809b92}
+.doc-copy li + li {margin-block-start:.45rem}
+
+@media(max-width:700px) {
+  .energy-masthead {min-height:15rem;align-content:start;padding:1.35rem 1.3rem 4.75rem}
+  .energy-masthead::before {background-image:linear-gradient(110deg,var(--mast-surface),color-mix(in srgb,var(--mast-surface) 86%,transparent) 45%,transparent 100%),url("/assets/solar-energy-landscape.svg");background-position:right bottom;background-size:cover}
+  .energy-masthead > :is(h1,div,p) {max-width:88%}
+  .doc-navigation {gap:.15rem 1rem}
+  .doc-navigation nav {column-gap:1rem}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .energy-masthead h1,.energy-masthead p {animation:energy-title-enter .36s cubic-bezier(.2,.75,.25,1) both}
+  @keyframes energy-title-enter {from{opacity:.45;transform:translateY(.45rem)}to{opacity:1;transform:none}}
+}
+
+/* Public client routes include the interactive company finder, offers, self-service account forms and registration dialog. */
+.public-main:not(.lp-main) {
+  --public-ink:#202624;
+  --public-frame:#232729;
+  --public-accent:#d6ef8d;
+  --public-canvas:#f5f6f2;
+  --public-muted:#56605b;
+  width:min(100%,104rem);
+  max-width:none;
+  padding-inline:clamp(1rem,4vw,5rem);
+  font-family:"DM Sans","Noto Sans Telugu",system-ui,sans-serif;
+}
+.public-main:not(.lp-main) :is(.page-heading,.entry-hero,.auth-layout > div:first-child) {
+  color:white;
+  background:linear-gradient(90deg,var(--public-frame) 8%,color-mix(in srgb,var(--public-frame) 95%,transparent) 36%,color-mix(in srgb,var(--public-frame) 10%,transparent)),
+    url("/assets/solar-energy-landscape.svg#still") right 64% / cover no-repeat,var(--public-frame);
+  border-radius:clamp(1rem,2vw,2rem);
+  padding:clamp(1.5rem,3.2vw,4rem);
+}
+.public-main:not(.lp-main) :is(.page-heading,.entry-hero) {
+  margin-top:clamp(.8rem,2vw,2.25rem);
+  min-height:clamp(12rem,15vw,19rem);
+  align-content:center;
+}
+.public-main:not(.lp-main) :is(.page-heading h1,.entry-hero h1,.auth-layout h1,.store-identity h1) {
+  margin-block:0 .45rem;
+  font:750 clamp(2rem,3.55vw,4.25rem)/1.06 "DM Sans",system-ui,sans-serif;
+  letter-spacing:-.045em;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+}
+.public-main:not(.lp-main) :is(.page-heading,.entry-hero,.auth-layout > div:first-child) .muted {color:#eff3ed;font-size:clamp(.95rem,1.15vw,1.13rem);line-height:1.55;max-width:55ch}
+.public-main:not(.lp-main) :is(.page-heading,.entry-hero,.auth-layout) .eyebrow {color:var(--public-accent);letter-spacing:.095em}
+.public-main .auth-layout {align-items:stretch;gap:clamp(1rem,2.2vw,2.5rem);padding:clamp(1rem,2.5vw,2.5rem) 0}
+.public-main .auth-layout > div:first-child {align-self:stretch;display:flex;flex-direction:column;justify-content:start;min-width:0;min-height:22rem;background-position:center,bottom 8% right 25%}
+.public-main .auth-layout .auth-art {display:none}
+.public-main .auth-layout > .settings-panel {min-width:0;align-self:center;width:100%;border:0;border-radius:1.5rem;background:white;padding:clamp(1.3rem,2.8vw,3.5rem);box-shadow:0 .4rem 2.8rem #2327290d}
+.public-main .auth-layout .settings-panel :is(h2,h3) {font-family:inherit;font-weight:700;letter-spacing:-.03em}
+.public-main .auth-layout .settings-panel :is(.primary,.btn.primary) {background:var(--public-frame);border-color:transparent;color:white;border-radius:999px}
+.public-main .auth-layout .settings-panel :is(a.text-link,.fine-print a) {color:var(--public-ink);text-decoration:underline;text-underline-offset:.18em}
+.public-main .cd-vendor-directory .cd-company-search-surface {border-radius:0}
+.public-main .cd-company-search-surface .cd-company-search-bar {max-width:62rem}
+.public-main .cd-product-detail .panel.cd-detail-overview {border:0;background:var(--public-frame);color:white}
+.public-main .cd-product-detail .cd-detail-summary :is(h1,strong,.cd-detail-price) {color:white}
+.public-main .cd-product-detail .cd-detail-summary :is(p,small,.cd-detail-price span) {color:#d1dcd3}
+.public-main .cd-product-detail .cd-detail-summary .cd-detail-quote {background:var(--public-accent);color:var(--public-frame);border-radius:999px}
+.public-main .solar-marketplace {color:var(--public-ink);font-family:inherit}
+.public-main .solar-marketplace :is(.sm-help,.sm-guide) {background:var(--public-frame);color:#f5f8ed;border:0;border-radius:1.4rem}
+.public-main .solar-marketplace :is(.sm-help,.sm-guide) :is(h2,h3) {color:var(--public-accent);font-family:inherit}
+.public-main .solar-marketplace :is(.sm-guide li p,.sm-help p) {color:#d8dfd7}
+.public-main .solar-marketplace .sm-help > div+div {background:#303737;border-color:#505957}
+.public-main .solar-marketplace :is(.sm-product,.sm-category) {border:0;border-radius:1.2rem;box-shadow:0 .25rem 1.4rem #23272909}
+.public-main .solar-marketplace :is(.sm-product-image,.sm-category-art) {background:var(--public-canvas)}
+.public-main .store-experience .store-identity {
+  border:0;border-radius:1.5rem;
+  padding:clamp(1.5rem,3.2vw,4rem);
+  color:white;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--store-primary,var(--public-frame)) 42%,var(--public-frame)) 12%,color-mix(in srgb,var(--public-frame) 91%,transparent) 50%,color-mix(in srgb,var(--public-frame) 42%,transparent)),
+    url("/assets/solar-energy-landscape.svg#still") right 64% / cover no-repeat,var(--public-frame);
+}
+.public-main .store-experience .store-identity :is(h1,p) {color:white}
+.public-main .store-experience .store-identity .eyebrow {color:var(--public-accent)}
+.public-main .store-experience .store-public-label {background:var(--public-frame);color:white}
+@media(max-width:760px) {
+  .public-main .auth-layout > div:first-child {min-height:12.5rem}
+  .public-main:not(.lp-main) :is(.page-heading,.entry-hero,.auth-layout > div:first-child) .muted {max-width:90%}
+}
+
+.ob-dialog.ob-customer,.ob-dialog.ob-distributor {
+  --ob-burgundy:#232729;
+  --ob-gold:#d6ef8d;
+  width:min(36rem,calc(100% - 1.5rem));
+  border:0;
+  border-radius:1.5rem;
+  background:#f5f6f2;
+  font-family:"DM Sans",system-ui,sans-serif;
+}
+.ob-dialog .ob-top {background:#f5f6f2}
+.ob-dialog :is(.ob-heading,.ob-success) h2 {color:#202624;font-family:inherit;font-weight:750;letter-spacing:-.045em}
+.ob-dialog .ob-heading > p {color:#56605b}
+.ob-dialog :is(.ob-decoration,.ob-sun) {display:none}
+.ob-dialog .ob-heading {
+  border-radius:1rem;
+  background:linear-gradient(90deg,#232729 0%,#232729f0 38%,#23272985),url("/assets/solar-energy-landscape.svg#still") right 70% / cover;
+  padding:1rem 1.2rem;
+  margin-bottom:1rem;
+}
+.ob-dialog .ob-heading h2,.ob-dialog .ob-heading > p {color:#f5f6f2}
+.ob-dialog .ob-heading > p:last-child {margin-bottom:0}
+.ob-dialog .ob-heading .ob-badge {color:#d6ef8d;background:transparent;border:0}
+.ob-dialog :is(.ob-links,.ob-switch) > :is(a,button),.ob-dialog .ob-back {color:#364b3c}
+.ob-dialog .ob-submit {background:#232729;color:white;border:0;border-radius:999px}
+.ob-dialog .ob-submit .icon {color:#d6ef8d}
+.ob-dialog .ob-close {background:white;color:#232729;border:0;border-radius:50%}
+.ob-dialog .ob-boundary,.ob-dialog .ob-hint {color:#56605b}
+.ob-dialog .ob-links {gap:.25rem .75rem}
+
+body.solar-public-document,.solar-public-document * {box-sizing:border-box}
+.solar-public-document .public-document {overflow-wrap:anywhere}
+
+@media(min-width:2100px) {
+  html:has(> body:is(.public-marketplace,.solar-public-document)) {font-size:clamp(16px,.78vw,30px)}
+  .public-main:not(.lp-main) {width:min(90%,145rem)}
+}
+.ob-dialog .ob-sia-guide p {color:#d6ef8d;font-weight:650}
+.ob-dialog .ob-heading .ob-step-count {color:#d6ef8d!important}

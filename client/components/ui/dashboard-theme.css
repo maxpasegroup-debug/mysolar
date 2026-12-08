@@ -1,0 +1,126 @@
+/* Colors sampled from the approved dashboard reference. The shared tokens also
+   reach HeroUI popovers and dialogs that render outside the workspace shell. */
+:root {
+  --dashboard-canvas: #e6e3de;
+  --dashboard-paper: #fff;
+  --dashboard-tile: #f2f1ed;
+  --dashboard-ink: #111;
+  --dashboard-accent: #f4f45e;
+  --dashboard-muted: #625f59;
+  --dashboard-line: #dedbd4;
+  --dashboard-font: "DM Sans", "Noto Sans Telugu", system-ui, sans-serif;
+}
+/* Scrollbar pseudos on the document element inherit from html. */
+html:has(> body.solar-dashboard-screen :is(.customer-desktop-shell, .workspace-header, .platform-workspace-main)) {
+  --cd-accent: var(--dashboard-accent);
+  --cd-frame-line: var(--dashboard-tile);
+}
+body.solar-dashboard-screen:has(.customer-desktop-shell, .workspace-header, .platform-workspace-main) {
+  --cd-frame: var(--dashboard-ink);
+  --cd-frame-line: var(--dashboard-line);
+  --cd-accent: var(--dashboard-accent);
+  --cd-canvas: var(--dashboard-tile);
+  --cd-text: var(--dashboard-ink);
+  --cd-muted: var(--dashboard-muted);
+  --cd-line: var(--dashboard-line);
+  --cd-font: var(--dashboard-font);
+  --paper: var(--dashboard-canvas);
+  --surface: var(--dashboard-paper);
+  --subtle: var(--dashboard-tile);
+  --ink: var(--dashboard-ink);
+  --line: var(--dashboard-line);
+  --muted: var(--dashboard-muted);
+  --brand: var(--dashboard-ink);
+  --gold: var(--dashboard-accent);
+  --focus: var(--dashboard-ink);
+  --sidebar-bg: var(--dashboard-paper);
+  --sidebar-active: var(--dashboard-ink);
+  --heroui-primary: 0 0% 7%;
+  --heroui-focus: 0 0% 7%;
+  background: var(--dashboard-canvas);
+  color: var(--dashboard-ink);
+  font-family: var(--dashboard-font);
+}
+body.solar-dashboard-screen:has(.customer-desktop-shell) :is(.cd-vendor-popover, .solar-skeleton-group) {
+  --cd-canvas: var(--dashboard-tile);
+  --cd-frame: var(--dashboard-ink);
+  --cd-accent: var(--dashboard-accent);
+  --cd-text: var(--dashboard-ink);
+  --cd-muted: var(--dashboard-muted);
+  --cd-line: var(--dashboard-line);
+}
+body.solar-dashboard-screen .customer-desktop-shell :is(.cd-main, .cd-footer) {
+  background: var(--dashboard-canvas);
+}
+body.solar-dashboard-screen .customer-desktop-shell #main {
+  padding: 0 clamp(12px, 1.4vw, 24px) 28px;
+}
+body.solar-dashboard-screen .customer-desktop-shell .page-heading {
+  padding: 14px 0 8px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--dashboard-ink);
+}
+.customer-desktop-shell .page-heading :is(h1, h2) {
+  color: var(--dashboard-ink);
+  font: 580 clamp(1.6rem, 2.5vw, 2.4rem)/1.12 var(--dashboard-font);
+  letter-spacing: -.045em;
+}
+.customer-desktop-shell .page-heading :is(p, .muted, .eyebrow) {color: var(--dashboard-muted)}
+body.solar-dashboard-screen .customer-desktop-shell .cd-main .panel:not(.quote-marketplace),
+.customer-desktop-shell .cd-vendor-directory :is(.cd-company-filter-card, .cd-company-card, .cd-company-state) {
+  background: var(--dashboard-paper);
+  border: 0;
+  border-radius: 20px;
+  box-shadow: none;
+}
+.customer-desktop-shell .cd-main :is(.experience-count, .experience-notice, .experience-update, .experience-filter,
+  .purchase-callout, .purchase-recipient, .purchase-nav a, .info-callout, .customer-action-icon,
+  .sm-round-arrow, .sm-category-art, .sm-category-symbol, .sm-product-image, .sm-guide li > .icon, .sm-help) {
+  background: var(--dashboard-tile);
+  color: var(--dashboard-ink);
+  border-color: var(--dashboard-line);
+}
+.customer-desktop-shell .cd-main :is(.purchase-nav a.active, .purchase-nav a[aria-current=page]) {background:var(--dashboard-ink);color:white}
+.customer-desktop-shell :is(.sm-help>div:first-child>.icon,.sm-category-symbol>.icon) {color:var(--dashboard-ink)}
+.customer-desktop-shell .sm-category:is(:hover,.is-selected) {border-color:var(--dashboard-ink);box-shadow:none}
+.customer-desktop-shell .sm-offer-count {background:var(--dashboard-tile)}
+.customer-desktop-shell .sm-compare-choice input {accent-color:var(--dashboard-ink)}
+.customer-desktop-shell .sm-search input:focus-visible {outline-color:var(--dashboard-ink)}
+.customer-desktop-shell .cd-main .btn:is(.primary,.secondary),
+.customer-desktop-shell .cd-main :is(.cd-detail-quote,.cd-company-action,.quote-header-links a,.quote-match-actions button,.quote-send-actions button) {border-radius:999px}
+body.solar-dashboard-screen .customer-desktop-shell .page-heading .btn {background:var(--dashboard-paper);color:var(--dashboard-ink)}
+.customer-desktop-shell .cd-main :is(th,.category-message,.customer-milestones li) {background:var(--dashboard-tile);color:var(--dashboard-ink)}
+.customer-desktop-shell :is(.cd-company-search-surface, .quote-header-card) {background:var(--dashboard-paper);color:var(--dashboard-ink)}
+.customer-desktop-shell .cd-vendor-directory .cd-company-search-heading h1 {color:var(--dashboard-ink)}
+.customer-desktop-shell .cd-company-search-bar {background:var(--dashboard-tile);border-radius:999px}
+.customer-desktop-shell .cd-company-search-bar:has(input.cd-company-value:focus-visible) {outline-color:var(--dashboard-ink)}
+.customer-desktop-shell .cd-vendor-directory :is(.cd-company-service-choice,.cd-company-filter-toggle) {
+  background:var(--dashboard-tile);color:var(--dashboard-ink);border-radius:999px;
+}
+.customer-desktop-shell .cd-vendor-directory .cd-company-service-choice[aria-pressed=true] {background:var(--dashboard-accent);color:var(--dashboard-ink)}
+.customer-desktop-shell .cd-vendor-directory .cd-company-filter-toggle[aria-expanded=true] {background:var(--dashboard-ink);color:white}
+.customer-desktop-shell .cd-vendor-directory .cd-company-avatar {background:var(--dashboard-tile)}
+.customer-desktop-shell .quote-header .quote-header-card {background:var(--dashboard-paper)}
+.customer-desktop-shell .quote-header-photo::after {
+  background:linear-gradient(to right,var(--dashboard-paper) 2%,rgb(255 255 255 / .8) 22%,transparent 70%);
+}
+.customer-desktop-shell .quote-header :is(h1,.quote-kicker) {color:var(--dashboard-ink)}
+.customer-desktop-shell .quote-header .quote-intro {color:var(--dashboard-muted)}
+.customer-desktop-shell .quote-header .quote-header-links .quote-history-link {background:var(--dashboard-ink);color:white}
+.customer-desktop-shell .quote-header .quote-quotes-link {background:var(--dashboard-tile);color:var(--dashboard-ink)}
+.customer-desktop-shell .quote-marketplace .quote-step {border:0;box-shadow:none;border-radius:20px}
+.customer-desktop-shell .quote-marketplace .quote-product-card:is(:hover,[data-hover=true]) {background:var(--dashboard-line)}
+.customer-desktop-shell .quote-marketplace .quote-product-card.is-selected,
+.customer-desktop-shell .quote-marketplace .quote-company-card:has(input:checked) {
+  background:color-mix(in srgb,var(--dashboard-accent) 35%,white);
+  box-shadow:inset 0 0 0 1px var(--dashboard-ink);
+}
+.customer-desktop-shell .quote-marketplace :is(.quote-selection-review,.purchase-callout,.quote-fields .quote-input-box,.quote-fields .quote-select-trigger) {background:var(--dashboard-tile)}
+.customer-desktop-shell .quote-marketplace .location-combobox [role=option]:is(:hover,.location-active) {background:var(--dashboard-tile)}
+.customer-desktop-shell .quote-marketplace :is(input,select,summary,button,a):focus-visible,
+.customer-desktop-shell .quote-marketplace :is(.quote-input-box:focus-within,[data-focus-visible=true]) {outline-color:var(--dashboard-ink)}
+@media (max-width:680px) {
+  .customer-desktop-shell .quote-header-photo {display:none}
+  .customer-desktop-shell .quote-header .quote-header-copy {max-width:none}
+}

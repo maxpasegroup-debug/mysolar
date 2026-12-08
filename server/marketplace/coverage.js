@@ -1,6 +1,6 @@
 import {badInput} from '../errors.js';
 import {normalize} from './validation.js';
-import '../../src/india-geography.js';
+import '../../shared/india-geography.js';
 
 // Bind declarations only during an explicit owner save. Never backfill legacy rows.
 export async function reviewedCoverage(db,areas){

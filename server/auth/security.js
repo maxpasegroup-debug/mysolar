@@ -20,10 +20,14 @@ export function sameOrigin(req, res, next) {
   }
   next();
 }
-export async function limit(req, namespace, identifier, maximum, seconds = 900) {
+export async function limit(req, namespace, identifier, maximum, seconds = 900, db = pool) {
   const windowStart = new Date(Math.floor(Date.now() / (seconds * 1000)) * seconds * 1000);
-  const result = await pool.query(`INSERT INTO rate_limit_buckets(key_hash,window_start,hits,expires_at) VALUES($1,$2,1,$3)
-    ON CONFLICT(key_hash,window_start) DO UPDATE SET hits=rate_limit_buckets.hits+1 RETURNING hits`,
-  [privateDigest(`${namespace}:${identifier}`), windowStart, new Date(windowStart.getTime() + seconds * 2000)]);
-  if (result.rows[0].hits > maximum) throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Please wait and try again.');
+  const result = await db.query(`INSERT INTO rate_limit_buckets(key_hash,window_start,hits,expires_at) VALUES($1,$2,1,$3)
+    ON CONFLICT(key_hash,window_start) DO UPDATE SET hits=rate_limit_buckets.hits+1
+    WHERE rate_limit_buckets.hits < $4 RETURNING hits`,
+  [privateDigest(`${namespace}:${identifier}`), windowStart, new Date(windowStart.getTime() + seconds * 2000), maximum]);
+  if (!result.rowCount) {
+    const remaining = Math.max(1, Math.ceil((windowStart.getTime() + seconds * 1000 - Date.now()) / 1000));
+    throw new HttpError(429, 'RATE_LIMITED', `Too many attempts. Try again in ${remaining} seconds.`, remaining);
+  }
 }

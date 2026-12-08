@@ -1,0 +1,139 @@
+.purchase-form[data-enquiry-filters] {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 16px 20px;
+  width: 100%;
+  padding: clamp(16px, 2vw, 24px);
+  border-radius: 20px;
+  background: var(--dashboard-paper);
+  color: var(--dashboard-ink);
+  font-family: var(--dashboard-font);
+}
+
+[data-enquiry-filters] > [data-slot="base"] {
+  min-width: 0;
+  gap: 6px;
+}
+
+[data-enquiry-filters] [data-slot="label"] {
+  display: block;
+  margin: 0;
+  padding: 0;
+  color: var(--dashboard-ink);
+  font: 600 .875rem/1.4 var(--dashboard-font);
+}
+
+[data-enquiry-filters] :is([data-slot="input-wrapper"], [data-slot="trigger"]) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--dashboard-tile);
+  color: var(--dashboard-ink);
+  box-shadow: none;
+}
+
+[data-enquiry-filters] [data-slot="trigger"] {cursor: pointer}
+[data-enquiry-filters] [data-slot="trigger"]:is([data-hover="true"], [aria-expanded="true"]) {
+  background: var(--dashboard-canvas);
+}
+
+[data-enquiry-filters] input[data-slot="input"] {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+}
+/* HeroUI's important outline utility lives in a cascade layer. The wrapper owns focus. */
+@layer theme {
+  [data-enquiry-filters] input[data-slot="input"] {outline: none !important; box-shadow: none !important}
+}
+
+[data-enquiry-filters] :is(input[data-slot="input"], [data-slot="value"], [data-slot="segment"]) {
+  color: var(--dashboard-ink);
+  font: 450 .9375rem/1.4 var(--dashboard-font);
+}
+[data-enquiry-filters] [data-slot="segment"][data-placeholder="true"] {color: var(--dashboard-muted)}
+[data-enquiry-filters] [data-slot="segment"]:focus {background: var(--dashboard-ink); color: white}
+[data-enquiry-filters] [data-slot="selector-button"] {
+  border: 0;
+  background: transparent;
+  color: var(--dashboard-muted);
+  cursor: pointer;
+}
+
+[data-enquiry-filters] .purchase-feedback:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[data-enquiry-filters] button[type="submit"] {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-height: 44px;
+  padding-inline: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dashboard-ink);
+  color: var(--dashboard-paper);
+  cursor: pointer;
+}
+[data-enquiry-filters] [data-slot="input-wrapper"]:has(input:focus-visible, [data-slot="segment"]:focus-visible),
+[data-enquiry-filters] button:is(:focus-visible, [data-focus-visible="true"]) {
+  outline: 2px solid var(--dashboard-ink);
+  outline-offset: 2px;
+}
+
+.enquiry-filter-popover,
+.enquiry-filter-calendar {
+  background: var(--dashboard-paper);
+  color: var(--dashboard-ink);
+  font-family: var(--dashboard-font);
+  box-shadow: 0 6px 24px rgb(17 17 17 / 14%);
+}
+.enquiry-filter-popover [role="listbox"] {list-style: none; margin: 0; padding: 0}
+.enquiry-filter-popover [role="option"]:is([aria-selected="true"], [data-hover="true"], [data-focus="true"]) {
+  background: var(--dashboard-tile);
+  color: var(--dashboard-ink);
+}
+.enquiry-filter-popover [role="option"][data-focus-visible="true"],
+.enquiry-filter-calendar [data-focus-visible="true"] {
+  outline: 2px solid var(--dashboard-ink);
+  outline-offset: -2px;
+}
+
+/* The workspace table defaults also reach the portalled calendar. */
+.enquiry-filter-calendar [data-slot="grid-header-cell"],
+.enquiry-filter-calendar [data-slot="cell"] {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  font-size: .875rem;
+}
+.enquiry-filter-calendar [data-slot="grid-header-cell"] {color: var(--dashboard-muted)}
+.enquiry-filter-calendar [data-slot="cell"] [data-selected="true"] {
+  background: var(--dashboard-ink);
+  color: var(--dashboard-paper);
+}
+.enquiry-filter-calendar [data-slot="cell"] [data-selected="true"][data-focus-visible="true"] {
+  outline-color: var(--dashboard-paper);
+}
+
+@media (max-width: 900px) {
+  .purchase-form[data-enquiry-filters] {grid-template-columns: repeat(2, minmax(0, 1fr))}
+}
+@media (max-width: 520px) {
+  .purchase-form[data-enquiry-filters] {grid-template-columns: minmax(0, 1fr)}
+  [data-enquiry-filters] button[type="submit"] {justify-self: stretch}
+}

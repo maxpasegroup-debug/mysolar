@@ -15,11 +15,12 @@ function page(res,{title,description,path,body,noindex=false,scripts=[]}){
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/assets/app-mark.svg" type="image/svg+xml" sizes="any">
 <link rel="canonical" href="${e(config.origin+path)}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}"><meta property="og:url" content="${e(config.origin+path)}">
 <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/organization.css"><link rel="stylesheet" href="/energy-public.css">
+<script type="module" src="/dist/ui/site-scroll.js"></script>
 ${scripts.map(src=>`<script defer src="${e(src)}"></script>`).join('')}</head>
 <body class="solar-public-document"><a class="skip-link" href="#main">Skip to content</a>
-<header class="doc-navigation"><a class="doc-brand" href="/"><span class="energy-brand-mark" aria-hidden="true"></span>MY Solar Solutions</a><nav aria-label="Main navigation"><a href="/catalogue">Products</a><a href="/companies">Solar businesses</a><a href="/solar-basics">Learn solar</a><a href="/#/distributor/login">Business login</a></nav></header>
+<header class="doc-navigation"><a class="doc-brand" href="/"><span class="energy-brand-mark" aria-hidden="true"></span>MY Solar Solutions</a><nav aria-label="Main navigation"><a href="/catalogue">Products</a><a href="/companies">Solar businesses</a><a href="/#/distributor/login">Business login</a></nav></header>
 <main id="main" class="public-document" tabindex="-1"><header class="energy-masthead"><h1>${e(title)}</h1><p>${e(description)}</p></header><div class="doc-copy">${body}</div></main>
-<footer class="doc-navigation"><nav aria-label="Help and legal"><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>
+<footer class="doc-navigation"><nav aria-label="Help and legal"><a href="/solar-basics">Learn solar</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>
 </body></html>`);
 }
 publicPages.get('/catalogue',async(req,res)=>{const rows=(await pool.query('SELECT id,name,brand,description FROM marketplace_products ORDER BY updated_at DESC,id LIMIT 100')).rows;return page(res,{title:'Solar products and equipment',description:'Published product information. Confirm supplied specifications and quotation scope with the distributor.',path:'/catalogue',body:rows.length?rows.map(p=>`<article class="panel facility-card"><h2><a href="/products/${e(p.id)}">${e(p.name)}</a></h2><p>${e(p.brand)}</p><p>${e(p.description)}</p></article>`).join(''):'<p>No published products are available. <a href="/#/search">Explore categories</a>.</p>'});});

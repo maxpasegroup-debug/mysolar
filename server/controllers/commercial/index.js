@@ -485,6 +485,7 @@ export async function getHistory(req, res) {
           [(n - 1) * 20]
         )
       ).rows,
+      total: (await db.query("SELECT count(*)::int AS count FROM audit_events WHERE action LIKE 'commercial.%'")).rows[0].count,
       page: n,
       pageSize: 20
     }))

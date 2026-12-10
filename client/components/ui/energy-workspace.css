@@ -1,85 +1,52 @@
-/* Reuse the illustrated landscape from the public site within the workspace palette. */
-.solar-dashboard-screen,
-.solar-login-screen {
-  --energy-landscape: url("/assets/solar-energy-landscape.svg#still");
-}
-
+/* Keep routine workspace headings compact and reserve artwork for the customer overview. */
 .solar-dashboard-screen #main :is(.cd-home-heading, .page-heading, .precompany-welcome, .boss-welcome) {
-  --heading-art-width: clamp(140px, 31%, 30rem);
-  position: relative;
-  isolation: isolate;
   min-inline-size: 0;
-  padding: clamp(17px, 2.2vw, 34px);
-  padding-inline-end: calc(var(--heading-art-width) + 12px);
-  overflow: hidden;
+  padding: 12px 0;
   border: 0;
-  border-radius: 20px;
-  background: var(--dashboard-paper);
+  border-radius: 0;
+  background: transparent;
   text-align: start;
-
-  &::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset-block: 0;
-    inset-inline-end: 0;
-    inline-size: var(--heading-art-width);
-    pointer-events: none;
-    background: var(--energy-landscape) 85% 73% / cover no-repeat;
-    mask-image: linear-gradient(to right, transparent, black 38%);
-  }
-
-  &:where(:dir(rtl))::after {
-    mask-image: linear-gradient(to left, transparent, black 38%);
-  }
-
-  & h1 {
-    margin: 0;
-    color: var(--dashboard-ink);
-    font: 720 clamp(1.7rem, 2.6vw, 3.1rem)/1.07 var(--dashboard-font);
-    letter-spacing: -.048em;
-    overflow-wrap: anywhere;
-    text-wrap: balance;
-  }
-
-  & h1 + p {
-    max-inline-size: 66ch;
-    margin-block: .55em 0;
-    color: var(--dashboard-muted);
-    line-height: 1.5;
-  }
 }
-
+.solar-dashboard-screen #main :is(.cd-home-heading, .page-heading, .precompany-welcome, .boss-welcome) h1 {
+  margin: 0;
+  color: var(--dashboard-ink);
+  font: 600 clamp(1.65rem, 2.5vw, 2.6rem)/1.12 var(--dashboard-font);
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+.solar-dashboard-screen #main :is(.cd-home-heading, .page-heading, .precompany-welcome, .boss-welcome) h1 + p {
+  max-inline-size: 66ch;
+  margin-block: .45em 0;
+  color: var(--dashboard-muted);
+  line-height: 1.5;
+}
 .solar-dashboard-screen #main .cd-home-heading {
-  --energy-landscape: url("/assets/customer-rooftop-installer.jpg");
-  --heading-art-width: min(48%, 34rem);
+  --home-art-width: min(32%, 22rem);
+  position: relative;
   display: grid;
   align-content: center;
-  min-block-size: clamp(140px, 14vw, 226px);
-  margin-block: 0 clamp(12px, 1.1vw, 20px);
+  min-block-size: 8rem;
+  margin-block-end: 12px;
+  padding: clamp(16px, 2vw, 28px);
+  padding-inline-end: calc(var(--home-art-width) + 16px);
+  border-radius: var(--dashboard-panel-radius);
+  background: var(--dashboard-paper);
 }
-
-.solar-dashboard-screen #main .cd-home-heading::after {background-position: center}
-
-.solar-dashboard-screen #main .cd-home-heading h1 {
-  max-inline-size: 22ch;
-  font-size: clamp(2.1rem, 3.4vw, 4.1rem);
+.solar-dashboard-screen #main .cd-home-heading::after {
+  content: "";
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-end: 8px;
+  inline-size: var(--home-art-width);
+  border-radius: var(--dashboard-tile-radius);
+  background: var(--dashboard-tile) url("/assets/customer-rooftop-installer.jpg") center / cover;
 }
-
-.solar-dashboard-screen #main .cd-home-heading > p {font-size: clamp(.88rem, 1.1vw, 1.12rem)}
-.solar-dashboard-screen #main .cd-detail-summary h1 {font-weight: 720; letter-spacing: -.045em}
 .solar-dashboard-screen #main .page-heading .eyebrow {margin-block: 0 .5em}
 .solar-dashboard-screen #main .page-heading .btn.secondary {background: var(--dashboard-tile)}
 .solar-dashboard-screen #main .page-heading .btn.primary {background: var(--dashboard-ink); color: white}
 .solar-dashboard-screen #main .page-heading :is(a, button):focus-visible {outline: 2px solid var(--dashboard-ink); outline-offset: 3px}
 
-/* Compact business summaries share their height with the live charts below. */
-@media (min-width: 641px) {
-  .solar-dashboard-screen.boss-active #main .boss-welcome {
-    padding: 6px clamp(12px, 1.3vw, 24px);
-    padding-inline-end: calc(var(--heading-art-width) + 8px);
-  }
-}
+.solar-dashboard-screen.boss-active #main .boss-welcome {padding-block: 4px}
 .solar-dashboard-screen.boss-active #main .boss-welcome h1 {font-size: clamp(1.35rem, 1.9vw, 2.2rem)}
 .solar-dashboard-screen.boss-active #main .boss-welcome h1 + p {margin-block-start: 2px; line-height: 1.3}
 
@@ -89,27 +56,11 @@
   letter-spacing: .09em;
 }
 
-/* Compact icon discs echo the feature cards visible after the landscape scrolls away. */
-.solar-dashboard-screen .cd-metrics .cd-metric .icon {
-  box-sizing: content-box;
-  padding: 6px;
-  border-radius: 50%;
-  background: var(--dashboard-tile);
-  color: var(--dashboard-ink);
+.solar-dashboard-screen #main :is(.boss-kpi strong, .stat-card strong, td) {
+  font-variant-numeric: tabular-nums;
 }
-.solar-dashboard-screen .cd-metrics .cd-metric-accent .icon {background: var(--dashboard-ink); color: white}
 .solar-dashboard-screen .cd-main .cd-product-title,
-.solar-dashboard-screen #main .boss-panel-heading h2 {font-weight: 650}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .solar-dashboard-screen #main :is(a.cd-metric, a.cd-product, a.boss-kpi, a.boss-tool, a.precompany-module, a.solar-os-module) {
-    transition: translate 180ms ease-out, background-color 180ms ease-out, box-shadow 180ms ease-out;
-  }
-  .solar-dashboard-screen #main :is(a.cd-metric, a.cd-product, a.boss-kpi, a.boss-tool, a.precompany-module, a.solar-os-module):hover {
-    translate: 0 -2px;
-    box-shadow: 0 5px 14px rgb(17 17 17 / .09);
-  }
-}
+.solar-dashboard-screen #main .boss-panel-heading h2 {font-weight: 600}
 
 /* Sign-in artwork stays behind its copy and never intercepts form events. */
 .solar-login-screen .solar-login-card .solar-login-photo {
@@ -141,40 +92,15 @@
 }
 .solar-login-screen .solar-login-card .solar-login-fields h1 {
   font-family: var(--cd-font, "DM Sans", system-ui, sans-serif);
-  font-weight: 730;
+  font-weight: 600;
   line-height: 1.08;
 }
 
-@media (max-width: 850px) {
-  .solar-dashboard-screen #main .page-heading {--heading-art-width: 20%}
-  .solar-dashboard-screen #main .cd-home-heading {--heading-art-width: 38%}
-}
 @media (max-width: 640px) {
-  .solar-dashboard-screen #main :is(.cd-home-heading, .page-heading, .precompany-welcome, .boss-welcome) {
-    --heading-art-width: 100%;
-    padding: 18px;
-    padding-block-end: 58px;
-    gap: 12px;
-    border-radius: 16px;
-  }
-  .solar-dashboard-screen #main :is(.cd-home-heading, .page-heading, .precompany-welcome, .boss-welcome)::after {
-    inset-block: auto 0;
-    height: 54px;
-    background-position: 82% 68%;
-    mask-image: linear-gradient(to bottom, transparent, black 65%);
-  }
   .solar-dashboard-screen #main .cd-home-heading {
-    --home-art-height: clamp(7rem, 34vw, 11rem);
-    min-block-size: 0;
-    padding-block-end: calc(var(--home-art-height) + 12px);
-    gap: 0;
+    --home-art-width: 28%;
+    min-block-size: 7rem;
   }
-  .solar-dashboard-screen #main .cd-home-heading::after {
-    height: var(--home-art-height);
-    background-position: center;
-    mask-image: linear-gradient(to bottom, transparent, black 22%);
-  }
-  .solar-dashboard-screen #main .cd-home-heading h1 {font-size: clamp(1.75rem, 7vw, 2.5rem)}
   .solar-login-screen .solar-login-card .solar-login-photo::before {
     background: linear-gradient(100deg, rgb(13 31 35 / .84), rgb(13 31 35 / .12));
   }

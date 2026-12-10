@@ -57,7 +57,7 @@ body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platf
   background: var(--dashboard-paper);
   color: var(--dashboard-ink);
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--dashboard-panel-radius);
   box-shadow: none;
 }
 body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platform-workspace-main) :is(.solar-button.primary,.btn.primary,.boss-banner-link) {
@@ -81,7 +81,7 @@ body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platf
   background: var(--dashboard-tile);
   color: var(--dashboard-ink);
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--dashboard-tile-radius);
 }
 body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platform-workspace-main) :is(th,thead,[data-slot=th]) {
   background: var(--dashboard-tile);
@@ -121,12 +121,12 @@ body.solar-dashboard-screen.business-workspace-screen.boss-active .boss-dashboar
   padding: 0 2px;
   min-height: 0;
 }
-body.solar-dashboard-screen.business-workspace-screen.boss-active .boss-panel.solar-card {border-radius: 22px; padding: clamp(12px,1vw,18px)}
+body.solar-dashboard-screen.business-workspace-screen.boss-active .boss-panel.solar-card {border-radius: var(--dashboard-panel-radius); padding: clamp(12px,1vw,18px)}
 body.solar-dashboard-screen.business-workspace-screen.boss-active .boss-panel-heading h2 {font-size: clamp(14px,1.25vw,19px); font-weight: 600; letter-spacing: -.035em}
 body.solar-dashboard-screen.business-workspace-screen.boss-active .boss-kpis .boss-kpi {
   position: relative;
   align-items: flex-start;
-  border-radius: 19px;
+  border-radius: var(--dashboard-panel-radius);
 }
 body.solar-dashboard-screen.business-workspace-screen.boss-active .boss-kpis .boss-kpi:last-child {background: var(--dashboard-accent)}
 body.solar-dashboard-screen.business-workspace-screen.boss-active .boss-kpis .boss-kpi-icon {display: none}
@@ -210,7 +210,7 @@ body.solar-dashboard-screen.business-workspace-screen.boss-active .boss-dashboar
   color: var(--dashboard-ink);
   background: var(--dashboard-tile);
   border: 0;
-  border-radius: 13px;
+  border-radius: var(--dashboard-tile-radius);
 }
 body.solar-dashboard-screen.business-workspace-screen.boss-active .boss-dashboard :is(.boss-quick-action svg,.boss-team-stat>svg,.boss-attention-icon,.boss-tool em) {
   color: var(--dashboard-ink);
@@ -239,6 +239,9 @@ body.solar-dashboard-screen.business-workspace-screen .platform-workspace-layout
   padding: clamp(12px,1.35vw,22px);
 }
 body.solar-dashboard-screen.business-workspace-screen .platform-workspace-layout #main {margin: 0; padding: 8px 0 24px; min-width: 0}
+/* Route changes focus this landmark so the next Tab reaches the page controls. */
+.platform-workspace-layout .platform-workspace-main[tabindex="-1"]:focus {outline: none}
+.platform-workspace-layout :focus-visible {outline-color: var(--dashboard-ink)}
 body.solar-dashboard-screen.business-workspace-screen .platform-workspace-navigation {
   display: flex;
   flex-direction: column;
@@ -249,7 +252,7 @@ body.solar-dashboard-screen.business-workspace-screen .platform-workspace-naviga
   padding: 12px;
   background: var(--dashboard-paper);
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--dashboard-panel-radius);
   scrollbar-width: none;
 }
 body.solar-dashboard-screen.business-workspace-screen .platform-workspace-navigation :is(a,button) {
@@ -273,15 +276,39 @@ body.solar-dashboard-screen.business-workspace-screen .platform-workspace-naviga
 body.solar-dashboard-screen.business-workspace-screen .platform-workspace-navigation :is(a,button):hover {background: var(--dashboard-tile)}
 body.solar-dashboard-screen.business-workspace-screen .platform-workspace-navigation a[aria-current=page] {background: var(--dashboard-ink); color: var(--dashboard-paper)}
 body.solar-dashboard-screen.business-workspace-screen .platform-workspace-navigation button[data-account-action=logout] {order: 1; margin-top: 8px; background: var(--dashboard-tile)}
-body.solar-dashboard-screen.business-workspace-screen:has(.platform-workspace-main) .ph-header {
-  --ph-green: var(--dashboard-ink);
-  --ph-gold: var(--dashboard-accent);
-  background: var(--dashboard-canvas);
-  color: var(--dashboard-ink);
-  border: 0;
-  box-shadow: none;
+#app:has(> .platform-header) {
+  --platform-header-inset: clamp(14px,1.4vw,22px);
+  padding-block-start: var(--platform-header-inset);
 }
-body.solar-dashboard-screen.business-workspace-screen:has(.platform-workspace-main) .ph-header .ph-start {background: var(--dashboard-ink); color: var(--dashboard-paper); border-radius: 100px}
+.platform-header {
+  position: sticky; top: var(--platform-header-inset); z-index: 30;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 0 clamp(12px,1.35vw,22px); padding: 10px clamp(12px,1.5vw,22px);
+  border-radius: 18px; background: var(--dashboard-paper); color: var(--dashboard-ink);
+  box-shadow: 0 4px 20px rgb(35 32 26 / .07); font-family: var(--dashboard-font);
+}
+.platform-header-brand,.platform-header-tools,.platform-header .platform-home {
+  display: flex; align-items: center; gap: clamp(8px,1.2vw,18px); min-width: 0;
+}
+.platform-header .platform-home {gap: 8px; color: inherit; font-weight: 750; letter-spacing: .04em; text-decoration: none}
+.platform-home .icon {width: 36px; height: 36px; padding: 8px; border-radius: 12px; background: var(--dashboard-ink); color: var(--dashboard-accent); box-sizing: border-box}
+.platform-header-title {border-inline-start: 1px solid var(--dashboard-line); padding-inline-start: clamp(8px,1.2vw,18px); font-weight: 600; line-height: 1.2}
+.platform-header .cd-language-select {width: clamp(94px,10vw,148px)}
+.platform-header .cd-language-trigger,.platform-header .platform-account {
+  min-height: 44px; background: var(--dashboard-tile); color: var(--dashboard-ink); border: 0; border-radius: 999px; box-shadow: none;
+}
+.platform-header .platform-account {display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 5px; text-decoration: none}
+.platform-avatar {display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--dashboard-ink); color: white; font-size: 13px; font-weight: 650}
+.platform-account-name {max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.platform-header :is(a,button):is(:focus-visible,[data-focus-visible=true]) {outline: 2px solid var(--dashboard-ink); outline-offset: 2px}
+@media (max-width: 620px) {
+  .platform-header {margin-inline: 8px; padding: 8px; gap: 6px}
+  .platform-home span,.platform-account-name {display: none}
+  .platform-header .platform-home {min-width: 36px}
+  .platform-header-title {border: 0; padding: 0; font-size: .9rem}
+  .platform-header .platform-account {min-width: 44px; padding: 4px}
+  .platform-header-tools {gap: 4px; flex-shrink: 0}
+}
 @media (min-width:901px) {
   body.solar-dashboard-screen.business-workspace-screen .platform-workspace-navigation {
     position: sticky;
@@ -305,3 +332,275 @@ body.solar-dashboard-screen.business-workspace-screen:has(.platform-workspace-ma
 .boss-attention {display: flex; flex-direction: column}
 .boss-attention-list {min-height: 0; max-height: 15rem; overflow-y: auto; scrollbar-width: thin}
 .boss-attention-list .boss-attention-item:focus-visible {outline-offset: -2px}
+
+/* Platform screens share one rail, content rhythm and record layout. */
+.platform-workspace-layout {--admin-space: clamp(16px,2vw,32px); font-family: var(--dashboard-font)}
+.platform-nav-compact {display: none}
+.platform-nav-wide,.platform-nav-group {display: grid; gap: 3px}
+.platform-nav-wide {gap: 16px}
+.platform-nav-group p {margin: 6px 12px; font-size: .88rem; letter-spacing: .045em; font-weight: 650; color: var(--dashboard-muted)}
+.platform-nav-group .icon {flex: none; width: 17px; height: 17px}
+.platform-workspace-navigation .platform-nav-link {gap: 10px; line-height: 1.32; text-decoration: none}
+.platform-workspace-navigation .platform-nav-link[aria-current=page] .icon {color: var(--dashboard-accent)}
+.platform-workspace-layout .platform-workspace-main {width: 100%; max-width: none; overflow-wrap: anywhere}
+.platform-workspace-layout #main > :where(.panel,.commercial-panel,.commercial-cards,.market-editor-grid,.admin-review-grid,form) {margin-block: 0 16px}
+body.solar-dashboard-screen .platform-workspace-layout #main .page-heading {padding: 8px 0 14px; margin: 0 0 10px}
+.platform-workspace-main .page-heading .eyebrow {font-size: .88rem; font-weight: 650; letter-spacing: .1em}
+.platform-workspace-main .page-heading .muted {max-width: 72ch; line-height: 1.5}
+.platform-workspace-layout #main .panel {min-width: 0; max-width: 100%; box-sizing: border-box; border-radius: 18px; padding: var(--admin-space)}
+.platform-workspace-layout #main .panel h2 {letter-spacing: -.025em; line-height: 1.2}
+.platform-workspace-main .admin-search {display:grid; grid-template-columns: minmax(12rem,1.6fr) repeat(2,minmax(8.5rem,1fr)) auto; gap: 12px; align-items:end; margin: 0 0 20px}
+.platform-workspace-main .admin-search label {min-width:0; font-size: 1rem; font-weight: 600; color: var(--dashboard-muted)}
+.platform-workspace-main .admin-search :is(.solar-input-wrap,.platform-filter-trigger) {min-height: 44px; background: var(--dashboard-tile); border:0; border-radius:12px; box-shadow:none}
+.platform-workspace-main :is(.table-scroll,.table-wrap) {display:block; max-width:100%; min-width:0; overflow-x:auto; border-radius:12px}
+/* Keep native scrolling on wide tables and long directories without hover tracks. */
+@media (forced-colors: none) {
+  html:has(.platform-workspace-main table),
+  .platform-workspace-main:has(table),
+  .platform-content-pane,
+  .platform-workspace-main :is(.platform-table-viewport, .table-scroll, .table-wrap, table, :has(> table), .panel:has(table)) {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+  }
+}
+.platform-workspace-main table {border-collapse: separate; border-spacing:0; width:100%; font-size: 1rem; text-align:start}
+.platform-workspace-main table :is(td,th) {padding: 13px 14px; vertical-align:middle; line-height:1.45; text-align:start}
+.platform-workspace-main table th {font-size:.94rem; font-weight:650; white-space:nowrap}
+.platform-workspace-main table td {border:0; border-bottom:1px solid var(--dashboard-tile)}
+.platform-workspace-main tbody tr:last-child td {border-bottom:0}
+.platform-workspace-main tbody tr:is(:hover,:focus-within) td {background: #f8f7f3}
+.platform-workspace-main .table-foot {display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0 0; font-size:1rem}
+.platform-workspace-main td summary {cursor:pointer; white-space:nowrap; font-weight:600}
+.platform-workspace-main td details[open] {min-width: 12rem}
+.platform-workspace-main .platform-records {margin-top:16px}
+.platform-workspace-main .admin-directory table {width:100%; min-width:0; table-layout:fixed}
+.platform-workspace-main .platform-records table {min-width: 35rem}
+.platform-workspace-main :is(.commercial-cards,.admin-review-grid,.market-editor-grid)>* {min-width:0}
+.platform-workspace-main pre {white-space:pre-wrap; overflow-wrap:anywhere}
+@media (min-width:901px) {
+  body.solar-dashboard-screen .platform-workspace-layout .platform-workspace-navigation {top:calc(var(--platform-header-inset) + 80px); max-height:calc(100dvh - var(--platform-header-inset) - 96px); padding:12px 8px}
+}
+@media (max-width:900px) {
+  .platform-nav-wide {display:none}
+  .platform-nav-compact {display:flex; align-items:center; gap:8px; width:100%}
+  body.solar-dashboard-screen.business-workspace-screen .platform-workspace-navigation .platform-nav-trigger {width:100%; background:var(--dashboard-tile); justify-content:space-between}
+  .platform-workspace-layout .admin-search {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .platform-workspace-main .admin-search > :first-child {grid-column:1/-1}
+  .platform-workspace-main .admin-search > button {justify-self:start}
+  .platform-workspace-main :is(.commercial-cards,.admin-review-grid,.market-editor-grid) {grid-template-columns:minmax(0,1fr)}
+}
+.platform-nav-options {background:var(--dashboard-paper); color:var(--dashboard-ink); border-radius:14px; box-shadow:0 10px 30px rgb(25 24 20 / .15)}
+.platform-nav-options [data-slot=listboxWrapper] {max-height:min(50dvh,20rem); overflow-y:auto}
+.platform-nav-options [role=option] {height:auto; min-height:40px}
+.platform-nav-options [role=option]:is([data-focus=true],[data-selected=true]) {background:var(--dashboard-tile)}
+.platform-table-title {display:flex; align-items:center; gap:10px; margin-bottom:18px}
+.platform-table-title h2 {margin:0; font-size:1.2rem}
+.platform-table-title span {border-radius:99px; padding:3px 10px; font-size:.95rem; font-weight:650; font-variant-numeric:tabular-nums; background:var(--dashboard-accent); color:var(--dashboard-ink)}
+.platform-workspace-layout #main table .text-link {display:inline-flex; align-items:center; gap:4px; min-height:32px; font-size:.95rem; font-weight:650; text-decoration:none}
+.platform-workspace-layout #main table .text-link:hover {text-decoration:underline; text-underline-offset:3px}
+.platform-workspace-main .platform-records td:nth-last-child(2) {font-variant-numeric:tabular-nums}
+
+
+.platform-workspace-layout {--admin-body: 1rem}
+body.solar-dashboard-screen.business-workspace-screen .platform-workspace-navigation :is(a,button),
+.platform-nav-options [data-label] {font-size: .9375rem; font-weight: 500}
+.platform-workspace-layout #main :is(p:not(.eyebrow),li,dd,dt,td,input,textarea,select,[data-slot=value]) {
+  font-size: var(--admin-body); line-height: 1.55;
+}
+.platform-workspace-layout #main :is(label,summary,button,.btn,.text-link,th) {font-size: .9375rem}
+.platform-workspace-layout #main :is(small,.fine-print,.status,.chip,[data-slot=chip] [data-slot=content],.status [data-slot=content]) {font-size: .92rem}
+.platform-workspace-layout #main .page-heading h1 {font-size:1.5rem; line-height:1.2}
+.platform-workspace-layout #main .panel h2 {font-size: 1.125rem}
+.platform-workspace-layout #main .company-review-header {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  gap:clamp(16px,3vw,40px); padding:clamp(20px,3vw,42px); margin-bottom:16px;
+  background:var(--dashboard-ink); color:var(--dashboard-paper); border-radius:22px;
+}
+.company-review-header > div:first-child {flex:1 1 22rem; min-width:0}
+.platform-workspace-main .company-review-header h1 {
+  margin:0; color:inherit; font:600 1.5rem/1.2 var(--dashboard-font); letter-spacing:-.045em;
+}
+.platform-workspace-main .company-review-header p {max-width:55ch; margin:12px 0 0; color:#e6e3de}
+.company-review-total {display:grid; gap:4px; padding:16px 20px; background:var(--dashboard-accent); color:var(--dashboard-ink); border-radius:16px}
+.company-review-total strong {font-size:1.5rem; line-height:1.05; font-variant-numeric:tabular-nums}
+.company-review-total span {font-size:1rem; font-weight:550}
+@media(max-width:600px) {
+  .company-review-total {display:flex; align-items:center; gap:10px; padding:10px 14px}
+  .company-review-total strong {font-size:1.5rem}
+}
+
+.platform-workspace-layout #main td .platform-company-name {
+  display: block;
+  min-inline-size: 12ch;
+  color: var(--dashboard-ink);
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.platform-workspace-main .admin-directory .admin-search {margin:0; padding:0}
+.company-review-grid {min-width:0; margin-block-start:clamp(24px,2.5vw,40px)}
+.company-review-grid .company-review-column:first-child {width:30%}
+.company-review-grid thead::after {content:none}
+.platform-workspace-layout #main .company-review-grid :is(thead,.company-review-column) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.company-review-grid .company-review-column {
+  padding: .5rem .75rem .875rem;
+  color: var(--dashboard-muted);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+}
+.company-review-grid .company-review-cell {border:0; padding:.875rem .75rem; vertical-align:middle}
+.company-review-grid .company-review-avatar,.company-review-grid .company-review-status {background:var(--dashboard-tile); color:var(--dashboard-ink)}
+.company-review-grid .company-review-avatar {flex-shrink:0}
+.company-review-grid .company-review-status {border:0; max-width:100%; height:auto; min-height:1.5rem; white-space:normal}
+.company-review-grid .company-review-status [data-slot=content] {min-width:0; white-space:normal; overflow-wrap:anywhere}
+.company-review-grid .company-review-city {color:var(--dashboard-muted)}
+.company-review-grid .company-review-action,.company-review-pages .company-review-current {background:var(--dashboard-ink); color:white}
+.company-review-pages {align-self:flex-start; max-width:100%; margin:0; padding:.75rem 0}
+.company-review-mobile-pages {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; padding-block:.75rem; font-variant-numeric:tabular-nums}
+.company-review-mobile-pages button {background:var(--dashboard-tile); color:var(--dashboard-ink)}
+.company-review-grid .company-review-name {color:var(--dashboard-ink); font-size:1rem; font-weight:600; line-height:1.4; white-space:normal}
+.company-review-grid .company-review-name:hover {text-decoration:underline}
+.company-review-grid .company-review-identity {max-width:100%; justify-content:flex-start; text-align:start}
+.company-review-grid .company-review-identity [data-slot=wrapper] {min-width:0; overflow-wrap:anywhere}
+.company-review-grid .company-review-dot {background:var(--dashboard-ink)}
+.company-review-grid tr:nth-child(odd) .company-review-cell {background:color-mix(in srgb,var(--dashboard-tile) 34%,var(--dashboard-paper))}
+.company-review-grid tbody tr:is(:hover,:focus-within) .company-review-cell {background:var(--dashboard-tile)}
+.company-review-grid :is(:focus-visible,[data-focus-visible=true]) {outline:2px solid var(--dashboard-ink); outline-offset:-2px}
+.company-review-grid .company-review-action:is(:focus-visible,[data-focus-visible=true]) {outline-color:var(--dashboard-paper); outline-offset:-4px}
+@media(max-width:650px) {
+  .company-review-grid .company-review-column:first-child {width:46%}
+  .company-review-grid .company-review-column {padding-inline:.4rem}
+  .company-review-grid .company-review-cell {padding:.8rem .4rem}
+  .company-review-grid .company-review-avatar {display:none}
+  .company-review-grid .company-review-status {display:flex; width:fit-content; max-width:100%; height:auto; margin-block:.2rem; white-space:normal}
+}
+
+.company-review-detail {display:grid; gap:16px; min-width:0}
+.company-review-detail :is(.panel,.account-space) {margin:0}
+.company-review-detail .review-back {display:inline-flex; gap:5px; align-items:center; align-self:flex-start; min-height:40px; color:var(--dashboard-muted)}
+.review-back .icon {width:16px; transform:rotate(180deg)}
+.company-review-detail h1 {font-size:clamp(1.4rem,2vw,1.85rem); line-height:1.2; margin:.35rem 0}
+.company-review-detail .review-identity > p {margin:0; color:var(--dashboard-muted)}
+.company-review-detail :is(.review-states,.review-facts) {display:grid; gap:16px; margin:16px 0 0}
+.company-review-detail .review-states {grid-template-columns:repeat(3,minmax(0,1fr))}
+.review-states > div {padding:14px 16px; background:var(--dashboard-tile); border-radius:12px}
+.company-review-detail dt {color:var(--dashboard-muted)}
+.company-review-detail dd {margin:.25rem 0 0; overflow-wrap:anywhere}
+.review-states dd .status {padding-inline:0; white-space:normal}
+.review-detail-columns {display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); align-items:start; gap:16px}
+.company-review-detail .review-facts {grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 24px}
+.company-review-detail h2 {margin:0 0 16px}
+.company-review-detail h3 {margin:20px 0 8px; font-size:1rem}
+.review-coverage {padding-inline-start:1.2rem}
+.review-decision .review-decision-form {display:flex; flex-direction:column; align-items:stretch; gap:18px}
+.review-decision .review-decision-input {background:var(--dashboard-tile); box-shadow:none; border:0}
+.review-decision-form .review-decision-input textarea {border:0; padding:0; background:transparent; box-shadow:none}
+.review-decision-form .review-decision-input:has(textarea:focus-visible) {outline:2px solid var(--dashboard-ink)}
+.review-decision-form .review-decision-input textarea:focus-visible {outline:none}
+.review-decision-form [data-slot=label] {font-size:.9375rem}
+.review-decision .review-save {align-self:flex-start; background:var(--dashboard-ink); color:white}
+.review-decision .org-feedback:empty {display:none}
+.review-decision-note {margin:0; padding:12px 14px; border-radius:12px; background:var(--dashboard-tile); color:var(--dashboard-muted)}
+.company-review-detail .review-list {margin-bottom:0}
+@media(max-width:1050px) {
+  .review-detail-columns {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px) {
+  .company-review-detail .review-states,.company-review-detail .review-facts {grid-template-columns:minmax(0,1fr)}
+  .review-states > div {display:flex; align-items:baseline; justify-content:space-between; gap:12px}
+  .review-states dd {text-align:end}
+}
+
+.admin-definitions {display:grid; gap:16px; min-width:0}
+.admin-definitions .definition-heading {display:flex; flex-flow:row wrap; align-items:center; justify-content:space-between; gap:16px 24px}
+.definition-heading h1 {font-size:clamp(1.4rem,2.2vw,2rem); line-height:1.2; letter-spacing:-.035em; margin:0}
+.definition-heading p {margin:.5rem 0 0; color:var(--dashboard-muted); max-width:58ch}
+.admin-definitions .definition-primary {background:var(--dashboard-action); color:white; flex-shrink:0}
+.definition-search {display:grid; grid-template-columns:minmax(0,34rem) auto; justify-content:start; align-items:end; gap:10px}
+.definition-search .definition-field {background:var(--dashboard-tile); border:0; box-shadow:none}
+.definition-field input[type=search] {background:transparent; border:0; padding:0; box-shadow:none; min-height:0}
+.definition-field:has(input:focus-visible) {outline:2px solid var(--dashboard-action)}
+.definition-field input:focus-visible {outline:none}
+.definition-list-heading {display:flex; align-items:center; gap:10px; margin:24px 0 12px}
+.definition-list-heading h2 {margin:0}
+.definition-count {background:var(--dashboard-accent); color:var(--dashboard-ink)}
+.platform-workspace-main .definition-grid table {table-layout:fixed; min-width:0}
+.platform-workspace-layout #main .definition-grid :is(thead,th,td) {border:0; background:transparent; white-space:normal; overflow-wrap:anywhere}
+.definition-grid thead::after {content:none}
+.definition-grid th:first-child {width:45%}
+.definition-grid tbody tr:nth-child(odd) {background:var(--dashboard-tile)}
+.definition-grid small {display:block; margin-top:.25rem; color:var(--dashboard-muted)}
+.definition-grid .definition-name {color:var(--dashboard-action); font-weight:600; display:inline; white-space:normal}
+.definition-name:hover {text-decoration:underline}
+.definition-grid .definition-status {text-transform:capitalize; color:var(--dashboard-ink); background:var(--dashboard-paper)}
+.definition-grid .definition-status[data-state=published] {background:var(--dashboard-accent)}
+.definition-pages {display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px}
+.definition-pages span {margin-inline-end:auto; color:var(--dashboard-muted)}
+@media(max-width:650px) {
+  .definition-search {grid-template-columns:minmax(0,1fr) auto}
+  .definition-grid th:first-child {width:60%}
+  .platform-workspace-main .definition-grid :is(td,th) {padding:12px 8px}
+}
+
+
+/* The header and tab navigation stay in the shell. Tall forms remain reachable
+   in the content pane, independently of each table. */
+#app:has(> .platform-workspace-layout) {
+  display:flex;
+  flex-direction:column;
+  height:100vh;
+  height:100dvh;
+  box-sizing:border-box;
+  overflow:hidden;
+}
+#app > .platform-header {flex:none}
+#app > .platform-workspace-layout {
+  flex:1 1 0;
+  min-height:0;
+  grid-template-rows:minmax(0,1fr);
+}
+#app .platform-workspace-layout > .platform-workspace-navigation {
+  position:static;
+  max-height:100%;
+  min-height:0;
+  box-sizing:border-box;
+}
+.platform-content-pane {
+  min-width:0;
+  height:100%;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.platform-workspace-main :is(.platform-table-viewport,.table-scroll,.table-wrap) {
+  max-block-size:clamp(10rem,43dvh,36rem);
+  min-width:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scroll-padding-block-start:3.25rem;
+}
+.platform-workspace-main :is(.platform-table-viewport,.table-scroll,.table-wrap):focus-visible {
+  outline:2px solid var(--dashboard-action);
+  outline-offset:-2px;
+}
+.platform-workspace-layout #main table thead {
+  position:sticky;
+  inset-block-start:0;
+  z-index:2;
+}
+.platform-workspace-layout #main :is(.platform-table-viewport,.table-scroll,.table-wrap) table thead th {
+  background:var(--dashboard-paper);
+}
+@media(max-width:900px) {
+  #app > .platform-workspace-layout {grid-template-rows:auto minmax(0,1fr)}
+}

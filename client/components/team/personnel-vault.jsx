@@ -149,7 +149,7 @@ function Vault({ employeeId, company, user }) {
               onChange={choose}
               classNames={{ base: 'tm-field', inputWrapper: 'tm-input-shell' }}
             />
-            <Checkbox isSelected={shared} isDisabled={busy} onValueChange={setShared}>
+            <Checkbox className="relative" isSelected={shared} isDisabled={busy} onValueChange={setShared}>
               Share with employee
             </Checkbox>
             <div>

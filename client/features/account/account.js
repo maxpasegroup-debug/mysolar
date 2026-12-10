@@ -51,7 +51,7 @@ window.Account = (() => {
   let lastSessionAt=0;
   async function refresh(options={}) {
     if(pending)return pending;
-    const preserve=options.preserveForm&&Boolean(document.querySelector('main form,[data-onboarding-form]')),previous=state;
+    const preserve=options.preserveForm&&Boolean(document.querySelector('main form,[data-onboarding-form],[data-admin-page-view]')),previous=state;
     const epoch=preserve?generation:++generation;let retained=false;
     if(!preserve){resources.clear();state.loading=true;}
     pending=(async()=>{
@@ -65,7 +65,10 @@ window.Account = (() => {
     let record=resources.get(key);if(record&&record.endpoint!==endpoint){resources.delete(key);record=null;}
     if(record?.data&&Date.now()-record.loadedAt>20000){resources.delete(key);record=null;}
     if(record?.error)return options.error?options.error(record.error):problem(record.error);
-    if(record?.data)return draw(record.data);
+    if(record?.data){
+      if(key.startsWith('/platform'))record.draw=draw;
+      return draw(record.data);
+    }
     if(!record) {
       const request={loading:true,endpoint};resources.set(key,request);const epoch=generation;
       void api(endpoint).then(data=>{if(epoch!==generation||resources.get(key)!==request)return;resources.set(key,{data,endpoint,loadedAt:Date.now()});if(options.mountId&&options.viewHash===routeLocation.hash){const host=document.getElementById(options.mountId);if(host)host.innerHTML=draw(data);}else if(path()===key)render();}).catch(error=>{if(epoch!==generation||resources.get(key)!==request)return;resources.set(key,{error:error.message,endpoint});if(options.mountId&&options.viewHash===routeLocation.hash){const host=document.getElementById(options.mountId);if(host)host.innerHTML=options.error?options.error(error.message):problem(error.message);}else if(path()===key)render();});
@@ -73,6 +76,21 @@ window.Account = (() => {
     const placeholder=(key==='/customer/home'||key==='/distributor/dashboard')?loading('dashboard',3):
       key==='/customer/enquiries'?loading('enquiries',4):key==='/customer/quotations'?loading('quotation-results',4):key==='/search'?loading('product',4):loading(options.loadingKind,options.loadingCount);
     return options.mountId?`<div id="${e(options.mountId)}">${placeholder}</div>`:placeholder;
+  }
+  function pagedRegion(data,content){
+    return `<div data-admin-paged data-page="${e(data.page)}" data-page-size="${e(data.pageSize)}" data-total="${e(data.total)}">${content}</div>`;
+  }
+  async function loadResourcePage(key,page,signal){
+    const record=resources.get(key);
+    if(!record?.draw || path()!==key)throw new Error('This directory is no longer open.');
+    const url=new URL(record.endpoint,location.origin);
+    url.searchParams.set('page',String(page));
+    const endpoint=url.pathname+url.search;
+    const data=await api(endpoint,'GET',undefined,{signal});
+    if(signal.aborted || resources.get(key)!==record || path()!==key)throw new DOMException('Page changed','AbortError');
+    const html=record.draw(data);
+    resources.set(key,{...record,data,endpoint,loadedAt:Date.now()});
+    return html;
   }
   const stateCopy=key=>['/customer/home','/vendors'].includes(path())&&window.CustomerLocale?CustomerLocale.text(key):key;
   function loading(kind='panel',count=1,label=window.CustomerLocale?.text('Loading this view. Please wait…') || 'Loading this view. Please wait…') {
@@ -231,6 +249,7 @@ window.Account = (() => {
     if(p==='/distributor/onboarding')return state.error?problem(state.error):onboarding();if(p==='/companies')return state.error?problem(state.error):state.user?SiaWelcome.business():loginPage(true);
     if(state.error)return problem(state.error);if(!state.user)return p.startsWith('/platform')?adminLoginPage():loginPage(!p.startsWith('/customer/'));
     if(['/platform/locations','/platform/mail','/platform/operations','/platform/white-label-requests','/platform/costs'].includes(p))return ReleaseTools.page(p);
+    if(p==='/platform/referrals')return (state.platformPermissions||[]).includes('platform.referrals.read')?Experience.page(p):problem('Platform referral access required.');
     if(p==='/platform/razorpay')return (state.platformPermissions||[]).includes('platform.commercial.read')?BusinessAccess.page(p):problem('Platform commercial access required.');
     if(p.startsWith('/platform')){const commercialPage=Commercial.page(p);if(commercialPage!==null)return commercialPage;const marketplacePage=Marketplace.page(p);return marketplacePage===null?Organization.page(p):marketplacePage;}
     if(businessAccount()&&!isDemo()&&p.startsWith('/distributor/')){
@@ -347,9 +366,9 @@ window.Account = (() => {
       case 'select-company':await selectCompany(target.dataset.company);break;
     }});
   });
-  window.addEventListener('hashchange',()=>{captureReset();if(path()!=='/recover')passwordChallenge=null;if(window.Marketplace&&Marketplace.isPublic(path())||window.Experience&&Experience.isStorefront(path()))resources.clear();if(!isDemo()&&(authPaths.includes(path())||isPrivate(path()))&&Date.now()-lastSessionAt>30000)void refresh();});
+  window.addEventListener('hashchange',()=>{captureReset();if(path()!=='/recover')passwordChallenge=null;if(window.Marketplace&&Marketplace.isPublic(path())||window.Experience&&Experience.isStorefront(path()))resources.clear();if(!isDemo()&&(authPaths.includes(path())||isPrivate(path()))&&Date.now()-lastSessionAt>30000)void refresh({preserveForm:document.querySelector('[data-admin-page-view]')?.dataset.adminPageView===path()});});
   window.addEventListener('focus',()=>{if(!isDemo()&&(isPrivate(path())||authPaths.includes(path()))&&Date.now()-lastSessionAt>15000)void refresh({preserveForm:true});});
-  return {init:refresh,page,channel,homeRedirect,selectCompany,isDemo,navAllowed,navPreviewAllowed,person,api,refresh,resource,loading,run,navigate,feedback,form,field,roleLabel,invalidate(){resources.clear();},
+  return {init:refresh,page,channel,homeRedirect,selectCompany,isDemo,navAllowed,navPreviewAllowed,person,api,refresh,resource,pagedRegion,loadResourcePage,loading,run,navigate,feedback,form,field,roleLabel,invalidate(){resources.clear();},
     finishLogin,
     get home(){return home();},get businessAccount(){return businessAccount();},registerCustomer:data=>registerFromModal(data,'customer'),registerDistributor:data=>registerFromModal(data,'distributor'),
     setMessage(message){flash=message;},get session(){return state;},get user(){return state.user;},get activeCompany(){return state.activeCompany;}};

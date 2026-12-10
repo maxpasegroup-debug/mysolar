@@ -15,7 +15,7 @@ body.solar-dashboard-screen :is(.customer-desktop-shell .cd-sidebar, .sidebar, .
   padding: 11px;
   gap: 8px;
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--dashboard-panel-radius);
   background: var(--dashboard-paper);
   color: var(--dashboard-ink);
   box-shadow: none;
@@ -108,7 +108,7 @@ body.solar-dashboard-screen .sidebar :is(.nav-caption,.dashboard-rail-context) {
   margin: 3px 0 2px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--dashboard-tile-radius);
   background: var(--dashboard-tile);
   color: var(--dashboard-ink);
   font-size: 12px;

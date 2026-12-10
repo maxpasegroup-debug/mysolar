@@ -50,6 +50,10 @@ function wheel(event) {
         scrollWorkspaceTo(node,position+delta*unit);
         return;
       }
+      if (remaining*delta>0) {
+        event.preventDefault();
+        return;
+      }
       if (style.overscrollBehaviorY==='contain' || style.overscrollBehaviorY==='none') return;
     }
     if (node===dialog) return;
@@ -60,12 +64,16 @@ export function enableWorkspaceScroll() {
   document.addEventListener('wheel',wheel,{passive:false});
   document.addEventListener('pointerdown',stop,true);
   document.addEventListener('keydown',stop,true);
+  window.addEventListener('pagehide',stop);
+  window.addEventListener('hashchange',stop);
   preference?.addEventListener('change',stop);
   return ()=>{
     stop();
     document.removeEventListener('wheel',wheel);
     document.removeEventListener('pointerdown',stop,true);
     document.removeEventListener('keydown',stop,true);
+    window.removeEventListener('pagehide',stop);
+    window.removeEventListener('hashchange',stop);
     preference?.removeEventListener('change',stop);
   };
 }

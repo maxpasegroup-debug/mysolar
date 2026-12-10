@@ -1,0 +1,17 @@
+.solar-model-viewer {position:relative;width:100%;min-width:0}
+.solar-model-stage {position:relative;width:100%;height:clamp(210px,22vw,340px)}
+.solar-model-stage canvas,.solar-model-stage img {display:block;width:100%;height:100%;object-fit:contain}
+.solar-model-stage img {position:absolute;inset:0;pointer-events:none}
+.solar-model-stage canvas:not([aria-hidden=true]) {cursor:grab;touch-action:none}
+.solar-model-stage canvas:active {cursor:grabbing}
+.solar-model-stage canvas:focus-visible,.solar-model-actions button:is(:focus-visible,[data-focus-visible=true]) {
+  outline:2px solid var(--lp-blue,var(--cd-frame,#17568e));outline-offset:2px
+}
+.solar-model-actions {
+  position:absolute;inset-inline-end:0;inset-block-end:0;display:flex;align-items:center
+}
+.solar-model-actions button {
+  display:inline-grid;place-items:center;width:44px;min-width:44px;height:44px;padding:0;
+  color:var(--lp-ink,var(--cd-text,#242823));background:transparent;border:0;border-radius:50%
+}
+.solar-model-actions button:hover {background:#ffffffb3}

@@ -1,0 +1,63 @@
+/* Apply surfaces on the dashboard shell so public routes keep their own palette. */
+body.solar-dashboard-screen:has(.customer-desktop-shell,.workspace-header,.platform-workspace-main) {
+  background-color: var(--dashboard-canvas);
+  background-image:
+    radial-gradient(ellipse at 100% 0%, rgb(179 237 112 / .22), transparent 42%),
+    linear-gradient(125deg, #d9dedb 0%, #eef0ef 54%, #e2e7e2 100%);
+  background-attachment: fixed;
+
+  #app :is(.customer-desktop-shell,.cd-main,.workspace,.workspace-main,.platform-workspace-main,.boss-dashboard) {
+    background-color: transparent;
+  }
+
+  #app :is(.sidebar,.platform-workspace-navigation,.platform-header,.cd-header,.workspace-header,
+    .mobile-work-nav,.business-bottom-nav,.cd-footer,.workspace-footer),
+  :is(.solar-profile-menu,.cd-vendor-popover,.platform-nav-options,[data-slot=popover-content],[role=dialog]:not([aria-modal=false])) {
+    background-color: var(--dashboard-floating-glass);
+    -webkit-backdrop-filter: var(--dashboard-blur);
+    backdrop-filter: var(--dashboard-blur);
+    box-shadow: var(--dashboard-glass-shadow);
+  }
+
+  #app :is(.panel,.boss-panel,.boss-kpi,.stat-card,.boss-tool,.cd-metric,.cd-home-heading,
+    .cd-next-step,.cd-home-group,.cd-active-records,.cd-catalogue-v2,.cd-catalogue-list,
+    .cd-company-card,.cd-company-filter-card,.enquiry-inbox-heading,.customer-enquiry-results,
+    .customer-record-card,.customer-profile-hero,.profile-editor,.received-quote-results,
+    [data-customer-quotation-filters],.commercial-panel,.tm-panel,.tm-navigation,.tm-metric,.company-review-header) {
+    background-color: var(--dashboard-glass);
+    -webkit-backdrop-filter: var(--dashboard-blur);
+    backdrop-filter: var(--dashboard-blur);
+    box-shadow: var(--dashboard-glass-shadow);
+  }
+
+  #app :is(.cd-metric-accent,.boss-kpis .boss-kpi:last-child,.tm-metric:first-child,.company-review-total) {
+    background: linear-gradient(120deg, #c8f497, var(--dashboard-accent) 70%);
+    color: var(--dashboard-ink);
+  }
+
+  #app :is(.company-review-header,.company-review-header h1) {color:var(--dashboard-ink)}
+  #app .company-review-header p {color:var(--dashboard-muted)}
+
+  #app :is(.solar-button.primary,.btn.primary,.cd-next-action,.cd-all-products,.boss-banner-link,
+    .company-review-action,.review-save,.tm-primary,.received-quote-open,.company-review-current) {
+    background:var(--dashboard-action);
+    color:white;
+  }
+
+  #app :is(.sidebar .nav-item.active,.sidebar .dashboard-profile-link.active,.sidebar [aria-current=page],.platform-nav-link[aria-current=page],
+    .mobile-work-nav .active,.business-bottom-nav .active,.tm-navigation [aria-current=page]) {
+    background: var(--dashboard-accent);
+    color: var(--dashboard-action);
+  }
+  #app :is(.sidebar,.platform-workspace-navigation) [aria-current=page] :is(.icon,small) {color:inherit}
+  #app .sidebar .dashboard-profile-link.active small {color:inherit}
+  #app .sidebar .active:focus-visible {outline-color:var(--dashboard-action)}
+
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    --dashboard-glass: var(--dashboard-paper);
+    --dashboard-floating-glass: var(--dashboard-paper);
+    --dashboard-blur: none;
+    --dashboard-glass-shadow: none;
+    background-image: none;
+  }
+}

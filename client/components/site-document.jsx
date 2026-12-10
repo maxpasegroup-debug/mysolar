@@ -1,3 +1,5 @@
+import {SiteScroll} from './ui/site-scroll.jsx';
+
 export const metadata = {
   metadataBase: new URL(process.env.APP_ORIGIN || 'http://localhost:3000'),
   applicationName: 'MY SOLAR',
@@ -12,8 +14,8 @@ export const metadata = {
 };
 
 export function SiteDocument({ children, stylesheets = [], className }) {
-  return <html lang="en">
+  return <html lang="en" data-scroll-behavior="smooth">
     <head>{stylesheets.map(href => <link key={href} rel="stylesheet" href={href}/>)}</head>
-    <body className={className}>{children}</body>
+    <body className={className}><SiteScroll/>{children}</body>
   </html>;
 }

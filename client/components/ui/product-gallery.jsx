@@ -3,6 +3,7 @@
 import {useEffect, useId, useState} from 'react';
 import Image from 'next/image';
 import {Button, Skeleton} from '@heroui/react';
+import {SolarModelViewer} from './solar-model-viewer.jsx';
 import {productFamilyArt} from '../../../shared/product-family-art.js';
 
 const illustrations = {
@@ -76,9 +77,17 @@ export function ProductPicture({product,category,showIllustrationLabel=false}) {
   </>;
 }
 
+const galleryModels={
+  panels:['panels','monocrystalline solar panel'], inverters:['inverters','hybrid solar inverter'],
+  storage:['batteries','12 v deep-cycle agm battery'], mounting:['mounting','aluminium module mounting rail'],
+  electrical:['equipment','black solar dc cable']
+};
+
 export function ProductGallery({product,category,language}) {
   const {urls,fail} = usePhotos(product);
   const [selected,setSelected] = useState('');
+  const [showModel,setShowModel] = useState(false);
+  const example=galleryModels[category?.discovery_key || product.category_discovery_key];
   const active = urls.includes(selected)?selected:urls[0];
   const t = globalThis.CustomerLocale?.text || (value=>value);
   const lang = language || globalThis.document?.documentElement.lang || 'en';
@@ -86,13 +95,16 @@ export function ProductGallery({product,category,language}) {
   const categoryName = category?.localized_names?.[lang] || t(product.category_name || product.name);
   return <figure className="cd-product-gallery" aria-label={label}>
     <div className="cd-gallery-stage">
-      <Picture url={active} product={product} category={category} alt={active?product.name:categoryName} onError={fail}/>
+      {example && showModel ? <SolarModelViewer key={example[0]} model={example[0]} poster={'/'+productFamilyArt.get(example[1])}/> :
+        <Picture url={active} product={product} category={category} alt={active?product.name:categoryName} onError={fail}/>}
     </div>
-    {!active && <figcaption>{t('Category illustration')}</figcaption>}
+    {example && <Button type="button" className="cd-model-toggle" variant="flat" aria-pressed={showModel}
+      onPress={()=>setShowModel(value=>!value)}>{t('3D category illustration')}</Button>}
+    {!active && !showModel && <figcaption>{t('Category illustration')}</figcaption>}
     {urls.length>1 && <div role="group" aria-label={label} className="cd-gallery-thumbnails">
       {urls.map((url,index)=><Button key={url} type="button" isIconOnly variant="flat" radius="md"
-        aria-label={`${label} · ${product.name} (${index+1}/${urls.length})`} aria-pressed={url===active}
-        onPress={()=>setSelected(url)}>
+        aria-label={`${label} · ${product.name} (${index+1}/${urls.length})`} aria-pressed={!showModel && url===active}
+        onPress={()=>{setSelected(url);setShowModel(false);}}>
         <Image src={url} width={52} height={48} alt="" referrerPolicy="no-referrer" onError={()=>fail(url)}/>
       </Button>)}
     </div>}

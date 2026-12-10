@@ -77,7 +77,23 @@ function avatar(size='') { return SIA.avatar(size); }
 function status(label, tone='neutral') { return `<span class="status ${tone}">${label}</span>`; }
 function heading(eyebrow,title,description,action='') { return `<div class="page-heading"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="muted">${description}</p></div>${action}</div>`; }
 function demoNotice() { return `<div class="demo-notice">${icon('leaf')}<span><strong>A little look at what’s ahead.</strong> Phase 1 preview · All names and records are fictional. Business actions are inactive.</span>${link('/states','View UI states')}</div>`; }
-function publicHeader() { return PublicHeader.markup(); }
+function publicHeader() {
+  if (!currentPath.startsWith('/platform') || !Account.session.platformPermissions?.length) return PublicHeader.markup();
+  const name = Account.person().name;
+  const initials = name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
+  return `<header class="platform-header">
+    <div class="platform-header-brand">
+      <a class="platform-home" href="#/" aria-label="MY SOLAR home">${icon('sun')}<span>MY SOLAR</span></a>
+      <span class="platform-header-title">${escapeHTML(t('Platform administration'))}</span>
+    </div>
+    <div class="platform-header-tools">
+      <div class="platform-language">${languageSelect()}</div>
+      <a class="btn platform-account" href="#/account-security" aria-label="${escapeHTML(t('Account security')+' · '+name)}">
+        <span class="platform-avatar" aria-hidden="true">${escapeHTML(initials)}</span><span class="platform-account-name">${escapeHTML(name)}</span>
+      </a>
+    </div>
+  </header>`;
+}
 function languageSelect() { const choices=window.CustomerLocale?CustomerLocale.languages:[['en','English','English'],['ml','മലയാളം','Malayalam'],['ta','தமிழ்','Tamil']];return `<label class="language"><span class="sr-only">${t('Interface language')}</span><select id="language" aria-label="${escapeHTML(t('Interface language'))}">${choices.map(([code,native,name])=>`<option value="${code}" ${locale===code?'selected':''}>${escapeHTML(native)}${native===name?'':' · '+escapeHTML(name)}</option>`).join('')}</select></label>`; }
 function sidebarBrand(distributor=false) {
   if(distributor)return brand(true);
@@ -102,7 +118,10 @@ function sidebar(channel) {
   return `<aside class="sidebar ${mobileOpen?'open':''}"><div class="sidebar-brand">${link('/',sidebarBrand(channel==='distributor'),'brand')}${button(icon('close'),'menu','icon-button sidebar-close')}</div><p class="nav-caption">${channel==='customer'?'YOUR SOLAR JOURNEY':'MY SOLAR OS'}</p><nav aria-label="Workspace navigation">${channel==='distributor'?Workspace.navigationMarkup(currentPath):nav.map(([path,i,label])=>link(path,icon(i)+`<span>${t(label)}</span>`+(currentPath===path?'<span class="nav-dot"></span>':''),`nav-item ${currentPath===path?'active':''}`)).join('')}</nav>${sia?`<p class="nav-caption">YOUR GROWTH PARTNER</p>${link('/sia',icon('spark')+`<span>${t('Virtual CEO')}</span><span class="new-tag">SIA</span>`,`nav-item ${currentPath==='/sia'?'active':''}`)}<div class="sidebar-sia">${avatar()}<strong>A clearer day starts here.</strong><p>Your business, with a little more perspective.</p>${link('/sia','Meet SIA '+icon('arrow'))}</div>`:''}<div class="sidebar-bottom">${!demo?'<button class="nav-item account-logout" data-account-action="logout">'+icon('logout')+'<span>Sign out</span></button>':link('/distributor/login',icon('logout')+'<span>Exit demo · Sign in</span>','nav-item')}<div class="workspace-person"><span class="person">${escapeHTML(person.name.slice(0,2).toUpperCase())}</span><span><strong>${escapeHTML(person.name)}</strong><small>${escapeHTML(person.role)}</small></span></div><div class="provider">Powered by <strong>AIRA Labs</strong></div></div></aside>`;
 }
 function workspaceHeader(channel) {if(channel==='distributor'&&!Account.isDemo()&&!Account.activeCompany&&Account.businessAccount)return `<header class="workspace-header precompany-header"><div class="breadcrumbs">${button(icon('menu'),'menu','icon-button mobile-toggle')}<span>Business workspace</span>${icon('chevron')}<strong>${t(routes[currentPath]?.[1]||'Home')}</strong></div><div class="header-actions"><span class="person small">${escapeHTML(Account.person().name.slice(0,2).toUpperCase())}</span><strong>${escapeHTML(Account.person().name)}</strong></div></header>`;if(window.BossDashboard?.enabled()&&currentPath==='/distributor/dashboard')return BossDashboard.header();return `<header class="workspace-header"><div class="breadcrumbs">${button(icon('menu'),'menu','icon-button mobile-toggle')}${channel==='distributor'&&currentPath==='/distributor/dashboard'&&Account.activeCompany?homeCompanyMenu():'<span>'+(channel==='customer'?'Customer workspace':'MY Solar OS')+'</span>'}${icon('chevron')}<strong>${t(routes[currentPath]?.[1] || 'Overview')}</strong></div><div class="header-actions">${status(Account.isDemo()?'FICTIONAL DEMO':'SIGNED IN','gold')}${languageSelect()}${Account.isDemo()?button(icon('bell'),'notifications','icon-button'):Account.navAllowed('/'+channel+'/notifications')?link('/'+channel+'/notifications',icon('bell')+'<span class="sr-only">Notifications</span>','icon-button'):''}<span class="person small">${escapeHTML(Account.person().name.slice(0,2).toUpperCase())}</span></div></header>`;}
-function footer() { if(currentPath==='/')return Landing.footer(); return `<footer class="footer"><div>${link('/',brand(),'brand')}<p>Good energy. Better possibilities.</p></div><div>${link('/customer','For customers')}${link('/distributor','For distributors')}<a href="/support">Support</a><a href="/legal">Legal & privacy</a><a href="/privacy">Privacy notice</a><a href="/terms">Terms</a>${link('/app-info','Mobile access')}${link('/admin/login','Admin Login')}<small>Technology by AIRA Labs · Your energy journey, connected</small></div></footer>`; }
+function footer() {
+  if (currentPath === '/') return Landing.footer();
+  if (currentPath.startsWith('/platform') && Account.session.platformPermissions?.length) return '';
+  return `<footer class="footer"><div>${link('/',brand(),'brand')}<p>Good energy. Better possibilities.</p></div><div>${link('/customer','For customers')}${link('/distributor','For distributors')}<a href="/support">Support</a><a href="/legal">Legal & privacy</a><a href="/privacy">Privacy notice</a><a href="/terms">Terms</a>${link('/app-info','Mobile access')}${link('/admin/login','Admin Login')}<small>Technology by AIRA Labs · Your energy journey, connected</small></div></footer>`; }
 function solarArtwork() { return `<svg class="solar-art" viewBox="0 0 640 480" role="img" aria-label="Illustration of a home powered by rooftop solar"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#e8ebd9"/><stop offset="1" stop-color="#f4ecda"/></linearGradient><linearGradient id="panel" x2="0" y2="1"><stop stop-color="#283d45"/><stop offset="1" stop-color="#142d36"/></linearGradient><pattern id="cells" width="29" height="24" patternUnits="userSpaceOnUse"><rect width="29" height="24" fill="url(#panel)"/><path d="M0 0h29v24H0Z" fill="none" stroke="#86a7aa" stroke-width=".7"/></pattern></defs><rect width="640" height="480" rx="24" fill="url(#sky)"/><circle cx="486" cy="94" r="45" fill="#e7ba65"/><path d="M0 330Q120 250 280 330T640 300V480H0Z" fill="#bac3a6"/><path d="M0 385Q140 305 370 378T640 345V480H0Z" fill="#9dab88"/><path d="M144 266h344v140H144Z" fill="#f4f0e5"/><path d="m108 276 118-146h199l100 146Z" fill="#7a5945"/><path d="m151 257 85-106h178l73 106Z" fill="url(#cells)" stroke="#c6d3cd" stroke-width="4"/><path d="M341 284h94v122h-94Z" fill="#d0c1a4"/><path d="M354 302h67v104h-67Z" fill="#655645"/><rect x="184" y="297" width="105" height="65" rx="2" fill="#6f9293"/><path d="M236 298v64m-50-32h101" stroke="#f3eee1" stroke-width="5"/><path d="M124 406h386v12H124Z" fill="#ded6c6"/><path d="M327 419h126l40 61H287Z" fill="#d2c5a8"/><path d="M75 415v-93m492 100v-122" stroke="#677158" stroke-width="8"/><ellipse cx="75" cy="310" rx="30" ry="53" fill="#778869"/><ellipse cx="565" cy="283" rx="33" ry="63" fill="#647c5d"/><path d="M0 445q100-25 171 0m335-5q80-22 134 0" fill="none" stroke="#869873" stroke-width="25"/></svg>`; }
 function home() { return Landing.page(); }
 const categories = [['sun','Rooftop solar','A brighter roof. A smarter home.','Explore solutions','/products/rooftop-solar','solar'],['box','Battery storage','Keep good energy for later.','View category','/search?category=battery','battery'],['wallet','Inverters','The connection that powers it all.','View category','/search?category=inverter','inverter']];
@@ -152,23 +171,10 @@ function applyTheme() {
   document.documentElement.style.setProperty('--gold',preview?theme.accent:safe(live?.accent_color,themeDefaults.accent));
   document.documentElement.style.setProperty('--ink',safe(live?.secondary_color,'#292b29'));
 }
-const heroRoutes = new Set(['/customer/home','/product','/customer/login','/distributor/login','/admin/login','/distributor/dashboard','/platform']);
+const heroRoutes = new Set(['/customer/home','/product','/customer/login','/distributor/login','/admin/login','/distributor/dashboard','/platform','/platform/company','/platform/catalogue','/platform/offers','/platform/subscriptions','/platform/plans','/platform/commercial-history']);
 let heroScreens, heroStyles, heroLoad, heroFailed = false;
-let scrollModule, scrollLoad, stopWorkspaceScroll, workspaceScrollEnabled = false;
 function loadWorkspaceScreens() {
   return window.loadSolarScreens ? window.loadSolarScreens() : import(/* turbopackIgnore: true */ /* webpackIgnore: true */ '/dist/ui/screens.js');
-}
-function configureWorkspaceScroll(enabled) {
-  workspaceScrollEnabled=enabled;
-  if (!enabled) {stopWorkspaceScroll?.();stopWorkspaceScroll=undefined;return;}
-  function start(module) {
-    scrollModule=module;
-    if (workspaceScrollEnabled && !stopWorkspaceScroll) stopWorkspaceScroll=module.enableWorkspaceScroll();
-  }
-  if (heroScreens || scrollModule) start(heroScreens || scrollModule);
-  else if (location.protocol!=='file:' && !scrollLoad) {
-    scrollLoad=loadWorkspaceScreens().then(start).catch(()=>{scrollLoad=undefined;});
-  }
 }
 function prepareHeroScreen(required) {
   if (location.protocol === 'file:' || !required || heroFailed) {
@@ -210,12 +216,10 @@ function arrangePlatformNavigation() {
   const main = document.querySelector('main.public-main');
   if (!main) return;
   main.classList.add('platform-workspace-main');
-  const sections = ':scope > .org-subnav, :scope > .commercial-nav';
-  if (!main.querySelector(sections) && Account.session.platformPermissions?.length) {
-    main.insertAdjacentHTML('afterbegin', Organization.platformNav());
-  }
-  const nav = main.querySelector(sections);
-  if (!nav) return;
+  if (!Account.session.platformPermissions?.length) return;
+  main.querySelectorAll(':scope > .org-subnav, :scope > .commercial-nav, :scope > .platform-subnav').forEach(nav=>nav.remove());
+  main.insertAdjacentHTML('afterbegin', Organization.platformNav());
+  const nav = main.firstElementChild;
   const layout = document.createElement('div');
   layout.className = 'platform-workspace-layout';
   main.before(layout);
@@ -223,11 +227,21 @@ function arrangePlatformNavigation() {
   const current = new URL(workspaceRoute.hash.slice(1), location.origin);
   for (const item of nav.querySelectorAll('a[href^="#/"]')) {
     const target = new URL(item.hash.slice(1), location.origin);
-    if (target.pathname === current.pathname && target.searchParams.get('queue') === current.searchParams.get('queue')) {
+    const parent = {'/platform/company':'/platform','/platform/product':'/platform/catalogue','/platform/offer':'/platform/offers',
+      '/platform/plan':'/platform/plans','/platform/subscription':'/platform/subscriptions'}[current.pathname];
+    if (target.pathname === (parent || current.pathname) && target.searchParams.get('queue') === current.searchParams.get('queue')) {
       item.setAttribute('aria-current', 'page');
     }
   }
-  layout.append(nav, main);
+  const pane = document.createElement('div');
+  pane.className = 'platform-content-pane';
+  pane.append(main);
+  layout.append(nav, pane);
+  for (const viewport of main.querySelectorAll('.table-scroll,.table-wrap')) {
+    viewport.tabIndex = 0;
+    viewport.setAttribute('role','region');
+    viewport.setAttribute('aria-label',viewport.querySelector('caption')?.textContent || 'Table records');
+  }
 }
 function render(focus=false) {
   const mainHadFocus = document.activeElement?.matches('#main.workspace-main, #main.platform-workspace-main');
@@ -256,7 +270,8 @@ function render(focus=false) {
   );
   const channel=Account.channel(currentPath,customerMarketplace?'customer':routes[currentPath]?.[0]||'public');
   applyTheme();document.documentElement.lang=locale;document.documentElement.dir=locale==='ur'?'rtl':'ltr';document.title=currentPath==='/admin/login'?'MY SOLAR \u2014 Administrator Login':currentPath==='/'?'MY SOLAR · Powering every possibility, together':`${routes[currentPath]?.[1]||'Page not found'} · MY SOLAR`;
-  const chromeColor = currentPath === '/' ? '#26c3f0' : channel === 'public' ? '#232729' : '#e6e3de';
+  const dashboardChrome = channel !== 'public' || (currentPath.startsWith('/platform') && Account.user);
+  const chromeColor = currentPath === '/' ? '#26c3f0' : dashboardChrome ? '#edf0ed' : '#232729';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', chromeColor);
   const skipLink=document.querySelector('.skip-link');
   if(skipLink)skipLink.textContent=channel==='customer'?t('Skip to content'):'Skip to content';
@@ -268,7 +283,6 @@ function render(focus=false) {
   if(currentPath==='/customer/home')document.title=t('Home')+' · MY SOLAR';
   const fullHeroScreen=heroRoutes.has(currentPath)||directory||pinRecovery;
   const enhanced=fullHeroScreen||customerWorkspace||channel!=='public'||currentPath.startsWith('/platform/')||(currentPath==='/search'&&!Account.isDemo());
-  configureWorkspaceScroll(enhanced);
   // Legacy pages only need the component bundle while displaying a pending resource.
   const legacyContent=enhanced?null:pageContent(currentPath);
   const hasLoaders=currentPath!=='/'&&legacyContent?.includes('data-solar-loading=');
@@ -333,6 +347,10 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&mobileOpen)
 window.addEventListener('hashchange',event=>{
   if(workspaceRoute.hash==='#main'){document.getElementById('main').focus();return;}
   const nextPath=workspaceRoute.hash.slice(1).split('?')[0];
+  if(nextPath===currentPath && heroScreens?.updateAdminPage(renderedHash,workspaceRoute.hash)){
+    renderedHash=workspaceRoute.hash;
+    return;
+  }
   if(nextPath==='/search'&&currentPath===nextPath&&window.SolarMarketplace?.updateComparison(renderedHash,event)){
     renderedHash=workspaceRoute.hash;
     return;
@@ -351,8 +369,7 @@ window.addEventListener('hashchange',event=>{
     const keepTabInPlace=document.activeElement?.closest('[data-purchase-route-tabs="operations"]');
     render(true);
     if (keepTabInPlace && document.activeElement?.closest('[data-purchase-route-tabs="operations"]')) return;
-    if(workspaceScrollEnabled && scrollModule)scrollModule.scrollWorkspaceTo(document.scrollingElement,0);
-    else window.scrollTo(0,0);
+    window.scrollTo({top:0, left:0});
   };
   if(!heroScreens?.leaveCustomerPage?.(currentPath,nextPath,showPage))showPage();
 });

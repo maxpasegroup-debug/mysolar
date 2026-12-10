@@ -1,6 +1,10 @@
 'use client';
 
 import Image from 'next/image';
+import {CompanyDecisionForm} from './company-decision-form.jsx';
+import {AdminDefinitions} from './admin-definitions.jsx';
+import {CompanyReviewTable} from './company-review-table.jsx';
+import {PlatformNavigation} from './platform-navigation.jsx';
 import {HomeCompanyMenu} from './home-company-menu.jsx';
 import {SvgGraphic} from './svg-graphic.jsx';
 
@@ -15,7 +19,6 @@ import {
 } from '@heroui/react';
 import {button, card, select} from '@heroui/theme';
 import {Notification} from '@heroui/shared-icons';
-export {enableWorkspaceScroll, scrollWorkspaceTo} from './workspace-scroll.js';
 export {mountLandingSearch, mountLandingFeatures} from './landing-search.jsx';
 export {mountPublicMobileMenu} from './public-mobile-menu.jsx';
 import {SiaMotionButton} from './sia-motion-button.jsx';
@@ -196,7 +199,7 @@ function ProfileMenu({node}) {
 }
 
 function CustomerLanguageSelect({node}) {
-  const select = node.querySelector('#customer-language');
+  const select = node.querySelector('select');
   const label = select.getAttribute('aria-label');
   const [language,setLanguage] = useState(select.value);
   const languages = Array.from(select.options, option => ({
@@ -214,7 +217,7 @@ function CustomerLanguageSelect({node}) {
   }
   return <Select aria-label={label} selectionMode="single" disallowEmptySelection
     selectedKeys={[language]} onSelectionChange={changeLanguage} items={languages}
-    radius="full" variant="bordered" startContent={component(node.querySelector('svg'))}
+    radius="full" variant="bordered" startContent={node.querySelector('svg') ? component(node.querySelector('svg')) : undefined}
     maxListboxHeight={296} classNames={{
       base:'cd-language-select',trigger:'cd-language-trigger',innerWrapper:'cd-language-inner',
       value:'cd-language-value',selectorIcon:'cd-language-chevron'
@@ -277,6 +280,9 @@ function employeeDirectory(node) {
 }
 
 function component(node) {
+  if (node.hasAttribute('data-company-decision')) return <CompanyDecisionForm {...JSON.parse(node.dataset.companyDecision)}/>;
+  if (node.hasAttribute('data-admin-definitions')) return <AdminDefinitions {...JSON.parse(node.dataset.adminDefinitions)}/>;
+  if (node.hasAttribute('data-company-review-table')) return <CompanyReviewTable {...JSON.parse(node.dataset.companyReviewTable)}/>;
   if (node.matches('[data-home-company-menu]')) return <HomeCompanyMenu showCompanies={node.hasAttribute('data-show-companies')}/>;
   const tag = node.localName;
   const props = attributes(node);
@@ -334,7 +340,7 @@ function component(node) {
     return <CataloguePages initialData={window.CustomerDashboard.catalogueData()} onPageLoaded={window.CustomerDashboard.rememberPage}/>;
   }
   if (node.matches('a.cd-all-products')) return <CatalogueModal/>;
-  if (node.matches('.cd-language')) return <CustomerLanguageSelect node={node}/>;
+  if (node.matches('.cd-language,.platform-language')) return <CustomerLanguageSelect node={node}/>;
   if (node.matches('button[data-sia-motion]')) return <SiaMotionButton/>;
   if (node.matches('a.cd-bell')) return <NotificationsButton node={node}/>;
   if (node.matches('.sidebar-brand,.cd-drawer-heading') && node.closest('.sidebar')) {
@@ -382,6 +388,13 @@ function component(node) {
   }
   if (tag === 'textarea') {
     return <textarea {...props} defaultValue={node.value}/>;
+  }
+  if (node.matches('#org-directory select, .platform-workspace-main .release-form select, .platform-workspace-main #market-filter select')) {
+    const options=Array.from(node.options);
+    return <Select aria-label={labelFor(node)} name={node.name} defaultSelectedKeys={[node.value || 'all']}
+      disallowEmptySelection classNames={{trigger:'platform-filter-trigger'}}>
+      {options.map(option=><SelectItem key={option.value || 'all'}>{option.textContent}</SelectItem>)}
+    </Select>;
   }
   if (tag === 'select') {
     // Keep native form values, change events and mobile pickers for the router.
@@ -633,9 +646,11 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
     regions.push([main,children(main)]);
   } else {
     document.body.classList.add('solar-dashboard-screen');
-    for (const host of document.querySelectorAll('#main,.sidebar,.workspace-header,.cd-header,.business-bottom-nav,.mobile-work-nav,.platform-workspace-navigation')) {
+    for (const host of document.querySelectorAll('#main,.sidebar,.workspace-header,.cd-header,.business-bottom-nav,.mobile-work-nav,.platform-workspace-navigation,.platform-header')) {
       if (host.id !== 'main') {
-        if (host.matches('.sidebar')) {
+        if (host.matches('.platform-workspace-navigation')) {
+          chrome.push([host,<PlatformNavigation nav={host.cloneNode(true)} pressEvents={pressEvents}>{children(host)}</PlatformNavigation>]);
+        } else if (host.matches('.sidebar')) {
           host.id ||= 'dashboard-navigation';
           host.toggleAttribute('data-compact',compactNavigation);
           chrome.push([host,<DashboardRail side={host}>{children(host)}</DashboardRail>]);
@@ -645,6 +660,17 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
       } else if (!navigationOnly) {
         if (preserveContent) {
           liveControls = styleLiveControls(host);
+          if (host.matches('.platform-workspace-main')) {
+            for (const form of host.querySelectorAll('form.release-form,form#market-filter,.market-pagination')) {
+              regions.push([form,children(form)]);
+            }
+            for (const wrap of host.querySelectorAll('.table-scroll,.table-wrap')) {
+              const table = wrap.firstElementChild;
+              if (wrap.childElementCount===1 && table?.matches('table') && simpleTable(table) && !table.querySelector('form,input,select,textarea,details')) {
+                regions.push([wrap,<ScreenTable node={table}/>]);
+              }
+            }
+          }
           regions.push(...loadingRegions());
           const motionControl = host.querySelector('.sia-motion-controls');
           if (motionControl) regions.push([motionControl, <SiaMotionButton/>]);

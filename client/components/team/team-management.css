@@ -5,16 +5,16 @@
 .tm-header h1 {font-size:clamp(1.85rem,3.8vw,3rem);letter-spacing:-.048em;line-height:1.07;margin:0}
 .tm-header p,.tm-person small,.tm-row small,.tm-details dt,.tm-hint {color:var(--dashboard-muted);font-size:.84rem}
 .tm-header p {margin:.35rem 0 0}.tm-navigation,.tm-actions,.tm-quick {flex-wrap:wrap}
-.tm-navigation {gap:.25rem;border-radius:1.2rem;background:white;padding:.42rem}
+.tm-navigation {gap:.25rem;border-radius:var(--dashboard-panel-radius);background:white;padding:.42rem}
 .team-management .tm-action,.tm-dialog .tm-action {color:var(--dashboard-ink);background:var(--dashboard-tile);border:0;box-shadow:none;font-weight:600;cursor:pointer}
 .team-management .tm-navigation .tm-action {background:transparent;height:2rem;min-width:0;font-size:.8rem}
 .team-management .tm-primary,.tm-dialog .tm-primary,.team-management .tm-navigation [aria-current=page] {background:var(--dashboard-ink);color:white}
 .team-management :focus-visible,.tm-dialog :focus-visible {outline:2px solid var(--dashboard-ink);outline-offset:3px}
-.tm-panel {background:white;color:var(--dashboard-ink);border:0;border-radius:1.4rem;min-width:0;overflow:visible;box-shadow:none}
+.tm-panel {background:white;color:var(--dashboard-ink);border:0;border-radius:var(--dashboard-panel-radius);min-width:0;overflow:visible;box-shadow:none}
 .tm-body {padding:clamp(1rem,2vw,1.6rem);gap:1.05rem;overflow:visible}
 .tm-panel-heading {flex-wrap:wrap}.tm-panel-heading h2,.tm-subtitle {font-size:1.06rem;line-height:1.3;font-weight:650;margin:0}
 .tm-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:.58rem}
-.tm-metric {background:white;border-radius:1.2rem;padding:1rem;display:grid;gap:1.1rem}
+.tm-metric {background:white;border-radius:var(--dashboard-panel-radius);padding:1rem;display:grid;gap:1.1rem}
 .tm-metric strong {font-size:clamp(1.45rem,3vw,2.35rem);font-weight:550;line-height:1;letter-spacing:-.05em}
 .tm-metric:first-child {background:var(--dashboard-accent)}
 .tm-metric span {font-size:.83rem}

@@ -1,3 +1,4 @@
+@import "../../public/solar-model-viewer.css";
 .cd-product-gallery {min-width:0;margin:0}
 .cd-gallery-stage {
   position:relative;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center;overflow:hidden;
@@ -34,3 +35,6 @@
 .cd-gallery-thumbnails button[aria-pressed=true] {background:var(--cd-accent)}
 .cd-gallery-thumbnails button[data-focus-visible=true] {outline:2px solid var(--cd-frame);outline-offset:1px}
 .cd-gallery-thumbnails img {height:100%;width:100%;object-fit:contain;border-radius:4px}
+
+.cd-gallery-stage:has(.solar-model-viewer) {height:auto}
+.cd-model-toggle {display:flex;justify-content:center;margin:8px auto;min-height:44px;padding:8px 16px;border:0;border-radius:6px;background:var(--cd-canvas);color:var(--cd-text);font-weight:600}

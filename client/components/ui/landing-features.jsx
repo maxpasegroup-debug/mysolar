@@ -2,21 +2,58 @@
 
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
-import {Button} from '@heroui/react';
+import {Button, Link} from '@heroui/react';
+import {FeatureWire} from './landing-feature-wire.jsx';
+import {JourneyRoad} from './landing-journey-road.jsx';
+import {LandingAudiences} from './landing-audiences.jsx';
 
-function Arrow({back = false}) {
+function Arrow() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6">
-    <path d={back ? 'M20 12H4m6-6-6 6 6 6' : 'M4 12h16m-6-6 6 6-6 6'}/>
+    <path d="M4 12h16m-6-6 6 6-6 6"/>
   </svg>;
 }
 
-export function mountLandingFeatures(page, step) {
-  const arrows = createRoot(page.querySelector('#lp-feature-controls'));
+function mountLandingActions(page,actions) {
+  const roots=[];
+  for (const host of page.querySelectorAll('[data-ds-pause-slot],[data-ds-retry-slot],[data-ds-link-slot],[data-lp-business-link],[data-lp-browse-link]')) {
+    const original=host.firstElementChild;
+    const root=createRoot(host);
+    const label=original.textContent.trim();
+    const focused=original===document.activeElement;
+    const key=original.hasAttribute('data-ds-pause') ? 'pause' : 'retry';
+    const control=original.tagName==='A'
+      ? <Link href={original.getAttribute('href')} className={original.className}>{label}<Arrow/></Link>
+      : <Button type="button" variant="light" disableRipple data-ds-enhanced="" onPress={actions[key]} hidden={original.hidden}
+          {...(key==='pause' ? {'data-ds-pause':'','aria-controls':'ds-brand-belt','aria-pressed':original.getAttribute('aria-pressed')}
+                            : {'data-ds-retry':'',className:'ds-retry'})}>{label}</Button>;
+    flushSync(()=>root.render(control));
+    if (focused) host.firstElementChild?.focus({preventScroll:true});
+    roots.push(root);
+  }
+  return ()=>roots.forEach(root=>root.unmount());
+}
+
+export function mountLandingFeatures(page, guideActions, audiences, journeySteps) {
+  const unmountActions=mountLandingActions(page,guideActions);
+  const roleHost=page.querySelector('[data-lp-role-host]');
+  const focusedRole=roleHost.contains(document.activeElement) ? document.activeElement.closest('[data-role]')?.dataset.role : null;
+  const grid = page.querySelector('.lp-value-grid');
+  const wire = createRoot(grid.querySelector('.lp-cable-layer'));
+  const road = createRoot(page.querySelector('[data-lp-road-host]'));
+  const roles=createRoot(roleHost);
+  const panelLink = createRoot(page.querySelector('.lp-panel-link-slot'));
   flushSync(() => {
-    arrows.render(<div className="lp-feature-arrows" role="group" aria-label="Explore platform features">
-      <Button isIconOnly aria-label="Previous feature" onPress={() => step(-1)}><Arrow back/></Button>
-      <Button isIconOnly aria-label="Next feature" onPress={() => step(1)}><Arrow/></Button>
-    </div>);
+    wire.render(<FeatureWire grid={grid}/>);
+    road.render(<JourneyRoad steps={journeySteps}/>);
+    roles.render(<LandingAudiences audiences={audiences} initialIndex={Math.max(0,audiences.findIndex(role=>role.key===focusedRole))}/>);
+    panelLink.render(<Link className="lp-panel-note" href="/catalogue?search=solar+panel">Solar panels <Arrow/></Link>);
   });
-  return () => arrows.unmount();
+  if (focusedRole) roleHost.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});
+  return () => {
+    wire.unmount();
+    road.unmount();
+    roles.unmount();
+    unmountActions();
+    panelLink.unmount();
+  };
 }

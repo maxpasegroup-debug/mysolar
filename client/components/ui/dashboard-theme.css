@@ -1,5 +1,4 @@
-/* Colors sampled from the approved dashboard reference. The shared tokens also
-   reach HeroUI popovers and dialogs that render outside the workspace shell. */
+/* Default values also serve shared components outside signed-in workspaces. */
 :root {
   --dashboard-canvas: #e6e3de;
   --dashboard-paper: #fff;
@@ -8,10 +7,26 @@
   --dashboard-accent: #f4f45e;
   --dashboard-muted: #625f59;
   --dashboard-line: #dedbd4;
+  --dashboard-panel-radius: 12px;
+  --dashboard-tile-radius: 8px;
   --dashboard-font: "DM Sans", "Noto Sans Telugu", system-ui, sans-serif;
 }
 /* Scrollbar pseudos on the document element inherit from html. */
 html:has(> body.solar-dashboard-screen :is(.customer-desktop-shell, .workspace-header, .platform-workspace-main)) {
+  --dashboard-canvas: #edf0ed;
+  --dashboard-paper: #fff;
+  --dashboard-tile: #f0f3ef;
+  --dashboard-ink: #141b16;
+  --dashboard-accent: #b3ed70;
+  --dashboard-action: #123d1c;
+  --dashboard-muted: #535f55;
+  --dashboard-line: #d6ded6;
+  --dashboard-panel-radius: 20px;
+  --dashboard-tile-radius: 12px;
+  --dashboard-glass: rgb(255 255 255 / .78);
+  --dashboard-floating-glass: rgb(255 255 255 / .88);
+  --dashboard-blur: blur(16px) saturate(115%);
+  --dashboard-glass-shadow: inset 0 1px 0 rgb(255 255 255 / .8), 0 5px 22px rgb(30 55 37 / .055);
   --cd-accent: var(--dashboard-accent);
   --cd-frame-line: var(--dashboard-tile);
 }
@@ -35,8 +50,8 @@ body.solar-dashboard-screen:has(.customer-desktop-shell, .workspace-header, .pla
   --focus: var(--dashboard-ink);
   --sidebar-bg: var(--dashboard-paper);
   --sidebar-active: var(--dashboard-ink);
-  --heroui-primary: 0 0% 7%;
-  --heroui-focus: 0 0% 7%;
+  --heroui-primary: 134 54% 15%;
+  --heroui-focus: 134 54% 15%;
   background: var(--dashboard-canvas);
   color: var(--dashboard-ink);
   font-family: var(--dashboard-font);
@@ -71,7 +86,7 @@ body.solar-dashboard-screen .customer-desktop-shell .cd-main .panel:not(.quote-m
 .customer-desktop-shell .cd-vendor-directory :is(.cd-company-filter-card, .cd-company-card, .cd-company-state) {
   background: var(--dashboard-paper);
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--dashboard-panel-radius);
   box-shadow: none;
 }
 .customer-desktop-shell .cd-main :is(.experience-count, .experience-notice, .experience-update, .experience-filter,
@@ -109,7 +124,7 @@ body.solar-dashboard-screen .customer-desktop-shell .page-heading .btn {backgrou
 .customer-desktop-shell .quote-header .quote-intro {color:var(--dashboard-muted)}
 .customer-desktop-shell .quote-header .quote-header-links .quote-history-link {background:var(--dashboard-ink);color:white}
 .customer-desktop-shell .quote-header .quote-quotes-link {background:var(--dashboard-tile);color:var(--dashboard-ink)}
-.customer-desktop-shell .quote-marketplace .quote-step {border:0;box-shadow:none;border-radius:20px}
+.customer-desktop-shell .quote-marketplace .quote-step {border:0;box-shadow:none;border-radius:var(--dashboard-panel-radius)}
 .customer-desktop-shell .quote-marketplace .quote-product-card:is(:hover,[data-hover=true]) {background:var(--dashboard-line)}
 .customer-desktop-shell .quote-marketplace .quote-product-card.is-selected,
 .customer-desktop-shell .quote-marketplace .quote-company-card:has(input:checked) {

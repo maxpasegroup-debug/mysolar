@@ -25,7 +25,6 @@ export default function MarketplaceLayout({ children }) {
           <nav aria-label="Main navigation">
             <ListingLink href="/catalogue">Products</ListingLink>
             <ListingLink href="/companies">Solar businesses</ListingLink>
-            <ListingLink href="/solar-basics">Learn solar</ListingLink>
             <ActionLink className="mp-login" href="/distributor/login">
               Business login
             </ActionLink>
@@ -36,6 +35,7 @@ export default function MarketplaceLayout({ children }) {
         </main>
         <footer className="mp-footer">
           <nav aria-label="Help and legal">
+            <ListingLink href="/solar-basics">Learn solar</ListingLink>
             <ListingLink href="/support">Support</ListingLink>
             <ListingLink href="/privacy">Privacy</ListingLink>
             <ListingLink href="/terms">Terms</ListingLink>

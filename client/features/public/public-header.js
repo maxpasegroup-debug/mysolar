@@ -11,22 +11,9 @@ const PublicHeader = (() => {
   let scrollFrame = 0;
   const restoredInert = new Map();
   const compact = () => matchMedia('(max-width: 999px)').matches;
-  const focusable = root => [...root.querySelectorAll('a[href],button,select,summary,[data-ds-belt]')].filter(node => !node.disabled && node.getClientRects().length && !node.closest('[hidden]'));
-  const definitions = [
-    { id: 'explore', title: 'Explore Solar', symbol: 'sun' },
-    { id: 'business', title: 'For Businesses', symbol: 'box', caption: 'BUSINESS OPPORTUNITIES', items: [
-      ['/?section=platform', 'Business Platform', 'Explore the shared tools for running a solar business.', 'grid'],
-      ['/distributor', 'Distributors', 'Discover the distributor workspace and opportunities.', 'box'],
-      ['/distributor/login', 'Business Log In', 'Sign in and choose an authorized company workspace.', 'users'],
-      ['/distributor/onboarding', 'Become a Partner', 'Start distributor company onboarding.', 'arrow', 'emphasis']
-    ] },
-    { id: 'learn', title: 'Learn', symbol: 'file', caption: 'A CLEARER NEXT STEP', items: [
-      ['/?section=journey', 'How MY SOLAR Works', 'Follow the discovery, enquiry and installation journey.', 'sun'],
-      ['/app-info', 'App & Offline Guide', 'Learn about web-app installation and offline limits.', 'help']
-    ] }
-  ];
+  const focusable = root => [...root.querySelectorAll('a[href],button,select,summary,[data-ds-belt]')].filter(node => node.tabIndex >= 0 && !node.disabled && node.getClientRects().length && !node.closest('[hidden]'));
   const isLanding = () => (routeLocation.hash.slice(1).split('?')[0] || '/') === '/';
-  // The header defines the mark once. The landing preview, footer and discovery menu reuse it.
+  // The header defines the mark once. The footer and discovery guide reuse it.
   const landingWordmark = `<defs><linearGradient id="lp-brand-gold" x2=".8" y2="1">
     <stop stop-color="#f7e5a5"/><stop offset=".65" stop-color="#ddba67"/><stop offset="1" stop-color="#b78544"/>
   </linearGradient><symbol id="lp-brand-mark" viewBox="0 0 2091 752">
@@ -95,22 +82,30 @@ const PublicHeader = (() => {
   function desktopLogin() {
     const trigger = drawerControl(`<button type="button" class="ph-login" id="ph-trigger-login" data-ph-group="login" aria-controls="ph-panel-login" aria-expanded="false">Log In
       <svg class="ph-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>`);
-    return `<div class="ph-group ph-login-group">${trigger}
-      <nav class="ph-panel" id="ph-panel-login" aria-labelledby="ph-trigger-login" hidden>${roleLoginLinks()}</nav>
+    return `<div class="ph-group ph-login-group"><div data-ph-login-slot><div>${trigger}
+      <nav class="ph-panel" id="ph-panel-login" aria-labelledby="ph-trigger-login" hidden>${roleLoginLinks()}</nav></div></div>
     </div>`;
-  }
-  function group({id, title, symbol, caption, items}) {
-    const trigger = drawerControl(`<button type="button" class="ph-trigger" id="ph-trigger-${id}" aria-expanded="false" aria-controls="ph-panel-${id}" data-ph-group="${id}">
-      <span class="ph-group-icon" aria-hidden="true">${icon(symbol)}</span><span class="ph-group-label">${title}</span>
-      <svg class="ph-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
-    </button>`);
-    if (id === 'explore') return `<div class="ph-group ph-discovery-group">${trigger}${SolarDiscovery.markup(isLanding())}</div>`;
-    return `<div class="ph-group">${trigger}<div class="ph-panel" id="ph-panel-${id}" aria-labelledby="ph-trigger-${id}" hidden><p class="ph-caption">${caption}</p>${items.map(([path, label, description, symbol, emphasis]) => link(path, `<span class="ph-item-icon">${icon(symbol)}</span><span><strong>${label}</strong><small>${description}</small></span>`, `ph-item ${emphasis ? 'ph-item-emphasis' : ''}`)).join('')}${id === 'business' ? operatorLinks() : ''}${id === 'learn' ? `<div class="ph-language"><span>Interface language</span>${languageSelect()}<small>Some content remains in English.</small></div>` : ''}</div></div>`;
   }
   function journey() {
     const customer = Account.user ? '/customer/home' : Journey.authPath('/register?journey=customer');
     const distributor = Account.user ? '/distributor/onboarding' : '/register?journey=distributor';
-    return `<dialog class="ph-journey" id="ph-journey" aria-labelledby="ph-journey-title" aria-describedby="ph-journey-intro"><div class="ph-journey-top"><p class="ph-caption">YOUR NEXT CHAPTER</p><button type="button" class="ph-close" data-ph-dismiss aria-label="Close journey selector">${icon('close')}</button></div><h2 id="ph-journey-title">Where would you<br>like to begin?</h2><p id="ph-journey-intro">Choose your next step. You can explore the marketplace before creating an account.</p><div class="ph-choices">${link(customer, `<span class="ph-choice-icon">${icon('sun')}</span><span><strong>I want solar for my home or business</strong><small>${Account.user ? 'Open your customer workspace.' : 'Create a personal customer account.'}</small></span>${icon('arrow')}`, 'ph-choice').replace('<a ', '<a data-onboarding="customer" ')}${link(distributor, `<span class="ph-choice-icon">${icon('box')}</span><span><strong>I’m a solar distributor</strong><small>${Account.user ? 'Set up your distributor company.' : 'Create an account, then set up your company.'}</small><b>Distributor onboarding</b></span>${icon('arrow')}`, 'ph-choice ph-choice-business').replace('<a ', '<a data-onboarding="distributor" ')}</div><div class="ph-journey-bottom">${link('/search', 'Explore solar first', 'ph-secondary-link')}<button type="button" data-ph-dismiss class="ph-cancel">Cancel</button></div><p class="ph-journey-note">Installer or dealer? ${link('/distributor', 'Explore the shared business overview.')} Separate onboarding journeys are not yet available.</p></dialog>`;
+    const choice = (path, role, glyph, title, description) => drawerControl(
+      link(path, `<span class="ph-choice-icon">${icon(glyph)}</span><span><strong>${title}</strong><small>${description}</small></span>${icon('arrow')}`, 'ph-choice')
+        .replace('<a ', `<a data-onboarding="${role}" `)
+    );
+    return `<dialog class="ph-journey" id="ph-journey" aria-labelledby="ph-journey-title" aria-describedby="ph-journey-intro">
+      <div class="ph-journey-top"><p class="ph-caption">MY SOLAR</p>
+        ${drawerControl(`<button type="button" class="ph-close" data-ph-dismiss aria-label="Close drawer">${icon('close')}</button>`)}</div>
+      <h2 id="ph-journey-title">Where would you like to begin?</h2>
+      <p id="ph-journey-intro">Choose how you’ll use MY SOLAR.</p>
+      <div class="ph-choices">
+        ${choice(customer, 'customer', 'sun', 'Find solar for my property', Account.user ? 'Open your customer workspace.' : 'Create a customer account for your home or business.')}
+        ${choice(distributor, 'distributor', 'box', 'Set up my solar business', Account.user ? 'Open distributor onboarding.' : 'Register your company as a solar distributor.')}
+      </div>
+      <div class="ph-journey-bottom">${drawerControl(link('/search', 'Explore solar first', 'ph-secondary-link'))}
+        ${drawerControl('<button type="button" data-ph-dismiss class="ph-cancel">Cancel</button>')}</div>
+      <p class="ph-journey-note">Installer or dealer? ${link('/distributor', 'Explore the shared business overview.')} Separate onboarding journeys are not yet available.</p>
+    </dialog>`;
   }
   function markup() {
     if((routeLocation.hash.slice(1)||'/').split('?')[0].startsWith('/admin/'))return `<header class="public-header ph-header"><div class="ph-inner">${link('/',logo(),'brand ph-brand')}${link('/','Back to website','ph-login')}</div></header>`;
@@ -118,13 +113,16 @@ const PublicHeader = (() => {
       ${link('/', logo(true), 'brand ph-brand')}
       <div id="ph-navigation" class="ph-navigation">
         <div class="ph-mobile-top">
-          <span id="ph-mobile-title"><span class="ph-title-prefix">Explore</span> MY Solar Solutions</span>
+          <span id="ph-mobile-title">MY Solar Solutions</span>
           <span data-ph-close-slot><button type="button" class="ph-close" data-ph-mobile-close aria-label="Close navigation">${icon('close')}</button></span>
         </div>
         ${Account.user ? '' : loginOptions()}
-        <nav class="ph-nav" aria-label="Public navigation">${definitions.map(group).join('')}</nav>
+        <div class="ph-utilities">
+          ${operatorLinks()}
+          ${isLanding() ? '' : `<div class="ph-language" data-ph-language-slot title="Some content remains in English.">${languageSelect()}</div>`}
+        </div>
         <div class="ph-actions">
-          ${Account.user ? drawerControl(workspaceLink()) : desktopLogin()}${drawerControl(link('/admin/login', 'Admin Login', 'ph-login ph-admin-login'))}${drawerControl(startButton())}
+          ${Account.user ? drawerControl(workspaceLink()) : desktopLogin()}${drawerControl(startButton())}
         </div>
       </div>
       <span data-ph-access-slot>${Account.user ? workspaceLink('ph-compact-login') :
@@ -143,7 +141,6 @@ const PublicHeader = (() => {
     closeGroups();
     button.setAttribute('aria-expanded', String(expanded));
     document.getElementById(button.getAttribute('aria-controls')).hidden = !expanded;
-    if(expanded&&button.dataset.phGroup==='explore')SolarDiscovery.open();
   }
   function restoreBackground() {
     restoredInert.forEach((value, element) => { element.inert = value; });
@@ -227,30 +224,22 @@ const PublicHeader = (() => {
     return {
       route: drawerRoute,
       openerSelector: drawerOpenerSelector,
-      group: panel.querySelector('[data-ph-group][aria-expanded="true"]')?.id,
       focusKey: panel.contains(active) ? controlKey(active) : undefined,
-      supportExpanded: panel.querySelector('.ds-support').open,
-      scrollTop: panel.scrollTop,
-      navScrollTop: panel.querySelector('.ph-nav').scrollTop
+      scrollTop: panel.scrollTop
     };
   }
   function restoreDrawer(header, state) {
     const panel = header.querySelector('#ph-navigation');
     if (!state || !panel || !compact() || state.route !== routeLocation.hash) return;
     setMobile(true, false, true, header.querySelector(state.openerSelector));
-    const group = state.group && document.getElementById(state.group);
-    if (group) toggleGroup(group, true);
-    panel.querySelector('.ds-support').open = state.supportExpanded;
     const target = focusable(panel).find(control => controlKey(control) === state.focusKey);
     (target || panel.querySelector('[data-ph-mobile-close]')).focus({preventScroll:true});
     panel.scrollTop = state.scrollTop;
-    panel.querySelector('.ph-nav').scrollTop = state.navScrollTop;
   }
   function cleanup() {
     // A session or data refresh can rebuild this page while the user is navigating.
     if (mobile) savedDrawer = rememberDrawer();
     if (savedDrawer?.route !== routeLocation.hash) savedDrawer = undefined;
-    SolarDiscovery.cleanup();
     Onboarding.cleanup();
     controller?.abort();
     controller = null;
@@ -277,12 +266,12 @@ const PublicHeader = (() => {
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let pendingView;
     function prepareHeaderControls() {
-      if (mobileView || pendingView || (!smallScreen.matches && !header.querySelector('.ph-login-group'))) return;
+      if (mobileView || pendingView || !header.querySelector('#ph-navigation')) return;
       if (window.mountSolarPublicMobileMenu) {
-        mobileView = window.mountSolarPublicMobileMenu(header, setMobile, {toggleGroup, startJourney, openLogins});
+        mobileView = window.mountSolarPublicMobileMenu(header, setMobile, {toggleGroup, startJourney, openLogins, closeJourney});
       } else if (location.protocol !== 'file:') {
         pendingView = loadWorkspaceScreens().then(({mountPublicMobileMenu}) => {
-          if (!signal.aborted) mobileView = mountPublicMobileMenu(header, setMobile, {toggleGroup, startJourney, openLogins});
+          if (!signal.aborted) mobileView = mountPublicMobileMenu(header, setMobile, {toggleGroup, startJourney, openLogins, closeJourney});
         }).catch(() => {}).finally(() => { pendingView = undefined; });
       }
     }
@@ -305,7 +294,6 @@ const PublicHeader = (() => {
       }
     }, {signal});
     Onboarding.mount({chooseAudience:()=>{document.body.classList.add('ph-journey-lock');dialog.showModal();}});
-    SolarDiscovery.mount();
     restoreDrawer(header, drawer);
     document.addEventListener('click', event => {
       const choice=event.target.closest('[data-onboarding]');

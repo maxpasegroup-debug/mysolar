@@ -21,7 +21,7 @@
   min-height: 96px;
   padding: clamp(12px, 1.1vw, 19px);
   border: 0;
-  border-radius: 19px;
+  border-radius: var(--dashboard-panel-radius);
   background: var(--dashboard-paper);
   color: var(--dashboard-ink);
   box-shadow: none;
@@ -40,7 +40,7 @@
   margin: 0;
   padding: var(--overview-pad);
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--dashboard-panel-radius);
   background: var(--dashboard-paper);
   color: var(--dashboard-ink);
   box-shadow: none;
@@ -95,7 +95,7 @@
   min-width: 0;
   min-height: 135px;
   border: 0;
-  border-radius: 15px;
+  border-radius: var(--dashboard-tile-radius);
   background: var(--dashboard-tile);
   color: var(--dashboard-ink);
   box-shadow: none;
@@ -153,7 +153,7 @@
   margin: 0;
   padding: 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--dashboard-tile-radius);
   background: var(--dashboard-tile);
   box-shadow: none;
 }
@@ -197,6 +197,6 @@
   .customer-desktop-shell .cd-product .cd-product-picture {height: 42px}
   .customer-desktop-shell .cd-product > strong {font-size: .77rem}
   .customer-desktop-shell .cd-metrics {grid-template-columns: repeat(2,minmax(0,1fr))}
-  .customer-desktop-shell .cd-metrics a.cd-metric {min-height: 74px; gap: 7px; border-radius: 15px}
-  .customer-desktop-shell .cd-dashboard-v2 :is(.cd-next-step,.cd-active-records,.cd-catalogue-v2,.cd-catalogue-list) {border-radius: 18px}
+  .customer-desktop-shell .cd-metrics a.cd-metric {min-height: 74px; gap: 7px; border-radius: var(--dashboard-panel-radius)}
+  .customer-desktop-shell .cd-dashboard-v2 :is(.cd-next-step,.cd-active-records,.cd-catalogue-v2,.cd-catalogue-list) {border-radius: var(--dashboard-panel-radius)}
 }

@@ -2,6 +2,8 @@
 
 import Image from 'next/image';
 import {CompanyDecisionForm} from './company-decision-form.jsx';
+import {AdminPageResults, AdminPageCards, useAdminPageLoading, pageSkeletonRows} from './admin-page-results.jsx';
+export {updateAdminPage} from './admin-page-results.jsx';
 import {AdminDefinitions} from './admin-definitions.jsx';
 import {CompanyReviewTable} from './company-review-table.jsx';
 import {PlatformNavigation} from './platform-navigation.jsx';
@@ -99,11 +101,12 @@ function simpleTable(node) {
     && !node.querySelector('tbody[id],thead[id],td[id],th[id],[data-action]');
 }
 function ScreenTable({node}) {
+  const pending = useAdminPageLoading();
   const columns = Array.from(node.tHead.rows[0].cells);
   const rows = Array.from(node.tBodies[0].rows);
   return <Table {...attributes(node)} aria-label={node.caption?.textContent || 'Records'} removeWrapper>
     <TableHeader>{columns.map((col,i)=><TableColumn key={i}>{children(col)}</TableColumn>)}</TableHeader>
-    <TableBody>{rows.map((row,i)=><TableRow key={i}>{Array.from(row.cells,(cell,j)=>
+    <TableBody>{pending ? pageSkeletonRows(pending.count, columns.length) : rows.map((row,i)=><TableRow key={i}>{Array.from(row.cells,(cell,j)=>
       <TableCell key={j}>{children(cell)}</TableCell>)}</TableRow>)}</TableBody>
   </Table>;
 }
@@ -279,7 +282,24 @@ function employeeDirectory(node) {
   </Suspense>;
 }
 
+function CompanyDirectoryFilters({form}) {
+  const [expanded, setExpanded] = useState(false);
+  return <>
+    <Button size="sm" variant="flat" radius="full" className="company-filter-toggle"
+      aria-expanded={expanded} aria-controls={form.id} onPress={()=>setExpanded(!expanded)}>
+      {expanded ? 'Hide filters' : 'Search and filter'}
+    </Button>
+    <Form {...attributes(form)} data-expanded={expanded} validationBehavior="native">{children(form)}</Form>
+  </>;
+}
+
 function component(node) {
+  if (node.matches('form#org-directory')) return <CompanyDirectoryFilters form={node}/>;
+  if (node.hasAttribute('data-admin-paged')) return <AdminPageResults source={node} renderChildren={children}/>;
+  if (node.hasAttribute('data-admin-page-cards')) return <AdminPageCards {...attributes(node)}>{children(node)}</AdminPageCards>;
+  if (node.matches('.table-scroll,.table-wrap') && node.closest('[data-admin-paged]')) {
+    return <div {...attributes(node)} tabIndex={0} role="region" aria-label={node.querySelector('caption')?.textContent || 'Table records'}>{children(node)}</div>;
+  }
   if (node.hasAttribute('data-company-decision')) return <CompanyDecisionForm {...JSON.parse(node.dataset.companyDecision)}/>;
   if (node.hasAttribute('data-admin-definitions')) return <AdminDefinitions {...JSON.parse(node.dataset.adminDefinitions)}/>;
   if (node.hasAttribute('data-company-review-table')) return <CompanyReviewTable {...JSON.parse(node.dataset.companyReviewTable)}/>;

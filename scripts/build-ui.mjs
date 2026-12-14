@@ -14,7 +14,7 @@ const stylesheet = resolve(root, 'client/components/ui/screens.css');
 const css = await postcss([tailwind({ base: root, optimize: true })])
   .process(await readFile(stylesheet, 'utf8'), { from: stylesheet });
 await build({
-  entryPoints: [resolve(root, 'client/components/ui/screens.jsx')],
+  entryPoints: {screens:resolve(root, 'client/components/ui/screens.jsx'), 'site-scroll':resolve(root, 'client/legacy/site-scroll.js')},
   outdir: output,
   splitting: true,
   chunkNames: 'chunks/[name]-[hash]',

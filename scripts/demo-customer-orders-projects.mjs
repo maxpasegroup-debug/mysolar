@@ -148,7 +148,8 @@ export async function seedOrdersAndProjects(db, ctx) {
   const { customer, companyId, contactId, city } = ctx;
   const { rows: [{ as_of: asOf }] } = await db.query('SELECT now() AS as_of');
   const chains = [];
-  for (const [index, site] of sites.entries()) {
+  for (let index = 0; index < (ctx.siteCount ?? sites.length); index++) {
+    const site = sites[index % sites.length];
     const number = index + 1;
     const key = 'customer-operations/' + customer.id + '/' + companyId + '/' + number;
     const orderId = definitionId(key + '/order'), projectId = definitionId(key + '/project');

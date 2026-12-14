@@ -284,7 +284,12 @@ window.Account = (() => {
   }
   function channel(p,original){if(p.startsWith('/platform'))return 'public';if(!isDemo()&&(p==='/distributor/dashboard'||p==='/companies'||businessAccount()&&(p.startsWith('/distributor/')||p==='/account-security'||p==='/account/reminders')))return 'distributor';return isPrivate(p)&&!isDemo()&&(state.loading||state.error||!state.user||(!p.startsWith('/customer/')&&!state.activeCompany))?'public':original;}
   function person(){return {name:isDemo()?'Demo workspace':state.user?.name||'Your account',role:isDemo()?'Fictional preview':state.activeCompany?.role_label||(businessAccount()?'Business account':'Customer')};}
-  function navigate(target){if(routeLocation.hash===`#${target}`)render();else routeLocation.hash=target;}
+  function navigate(target){
+    if(routeLocation.hash!==`#${target}`){routeLocation.hash=target;return;}
+    const region=document.querySelector('[data-admin-page-view]');
+    if(region?.dataset.adminPageView===path() && new URLSearchParams(target.split('?')[1]).has('page'))return;
+    render();
+  }
   async function createPersonalAccount(data,audience,options={}) {
     if(!['customer','distributor'].includes(audience))throw new Error('Choose a supported onboarding journey.');
     if(pending)await pending;

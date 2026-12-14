@@ -13,6 +13,20 @@ function containsSecret(target) {
     .some(key => /token|verification|challenge|password|secret|^(pin|code|otp)$/i.test(key));
 }
 
+// Paging a mounted directory is a local data update. Other query changes reopen the view.
+export function adminPaginationTarget(previous, next, mountedPath) {
+  const from = new URL(previous.slice(1), location.origin);
+  const to = new URL(next.slice(1), location.origin);
+  if (from.pathname !== mountedPath || to.pathname !== mountedPath) return null;
+  const page = Number(to.searchParams.get('page') ?? 1);
+  if (!Number.isSafeInteger(page) || page < 1 || from.searchParams.get('page') === to.searchParams.get('page')) return null;
+  for (const url of [from,to]) {
+    url.searchParams.delete('page');
+    url.searchParams.sort();
+  }
+  return from.search === to.search ? page : null;
+}
+
 export function createWorkspaceNavigation(router) {
   const historicalEntry = location.pathname === '/' && location.hash.startsWith('#/');
   function fragment() {
@@ -31,6 +45,12 @@ export function createWorkspaceNavigation(router) {
       return;
     }
     const url = isWorkspacePath(pathname) || pathname === '/' ? target : '/workspace' + target;
+    const directory = document.querySelector('[data-admin-page-view]');
+    if (directory && !location.hash && adminPaginationTarget(fragment(), '#' + target, directory.dataset.adminPageView) !== null) {
+      if (replace) history.replaceState(null, '', url);
+      else history.pushState(null, '', url);
+      return;
+    }
     if (replace) router.replace(url, { scroll: false });
     else router.push(url, { scroll: false });
   }

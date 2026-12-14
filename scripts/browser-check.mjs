@@ -554,12 +554,12 @@ try{
  check('Escape closes the reopened workspace drawer',await evaluate(`!document.querySelector('.sidebar.open') && !document.querySelector('#main').inert`));
  await send('Emulation.setTouchEmulationEnabled',{enabled:false});
  await navigate('/');
- await evaluate(`document.querySelector('[data-ph-mobile]').click(); document.getElementById('ph-trigger-learn').click(); document.querySelector('#ph-panel-learn a').focus(); render()`);
- check('mobile public drawer keeps its section and focus during a page refresh', await evaluate(`
+ await evaluate(`document.querySelector('[data-ph-mobile]').click(); document.querySelector('.ph-login-options a').focus(); render()`);
+ check('mobile public drawer keeps account actions and focus during a page refresh', await evaluate(`
    document.querySelector('#ph-navigation[aria-modal="true"]') &&
    document.querySelector('[data-ph-mobile]').getAttribute('aria-expanded') === 'true' &&
-   document.getElementById('main').inert && !document.getElementById('ph-panel-learn').hidden &&
-   document.activeElement === document.querySelector('#ph-panel-learn a')
+   document.getElementById('main').inert && !document.querySelector('.ph-header :is(#ph-trigger-explore,#ph-trigger-business,#ph-trigger-learn)') &&
+   document.activeElement === document.querySelector('.ph-login-options a')
  `));
  await evaluate(`document.querySelector('#ph-navigation [data-ph-mobile-close]').click(); render()`);
  check('a refresh after dismissal leaves the mobile public drawer closed', await evaluate(`
@@ -568,7 +568,7 @@ try{
  `));
  await navigate('/customer/login');await wait(`document.getElementById('account-login')!==null`);await evaluate(`document.querySelector('#account-login [name=mobile]').value='9876504321'`);
  await evaluate(`document.querySelector('[data-ph-mobile]').click()`);await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});check('public menu preserves typed mobile sign-in form',await evaluate(`document.querySelector('#account-login [name=mobile]').value==='9876504321'`));
- for(const language of ['ml','ta','en']){await evaluate(`document.getElementById('language').value='${language}';document.getElementById('language').dispatchEvent(new Event('change',{bubbles:true}))`);check('language '+language+' preserves customer mobile sign-in and sets document language',await evaluate(`document.documentElement.lang==='${language}' && document.querySelector('#account-login [name=mobile]').value==='9876504321'`));}
+ for(const language of ['ml','ta','en']){await evaluate(`{const languageSelect=document.querySelector('.ph-language select');languageSelect.value='${language}';languageSelect.dispatchEvent(new Event('change',{bubbles:true}))}`);check('language '+language+' preserves customer mobile sign-in and sets document language',await evaluate(`document.documentElement.lang==='${language}' && document.querySelector('#account-login [name=mobile]').value==='9876504321'`));}
  await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});await wait(`navigator.onLine===false && !document.querySelector('.offline-banner').hidden`);check('offline notification preserves typed customer mobile sign-in',await evaluate(`document.querySelector('#account-login [name=mobile]').value==='9876504321'`));await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:100000000,uploadThroughput:100000000});await wait('navigator.onLine');
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab'});check('keyboard Tab reaches an interactive element',await evaluate(`document.activeElement!==document.body`));
  await writeFile(resolve(output,'mobile.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
@@ -577,7 +577,26 @@ try{
  // Read-only fictional fixtures verify rendering/controls; real backend and
  // authorization behavior is covered by the isolated PostgreSQL integrations.
  await send('Fetch.enable',{patterns:[{urlPattern:'*/api/*',requestStage:'Request'}]});
- if(process.env.BROWSER_EXPORTS_ONLY){growthFixture='customer-journey';await evaluate('Account.refresh()');await runCustomerExportChecks();}
+ async function checkFooterParallax(){
+   await navigate('/');
+   const art='document.querySelector(".lp-footer-brand")';
+   await wait(art+'?.style.getPropertyValue("--footer-art-offset")');
+   const scrollToArt=async distance=>{
+     await evaluate(`window.scrollTo({top:scrollY+${art}.getBoundingClientRect().top-innerHeight+${distance},behavior:"instant"})`);
+   };
+   const offset=`new DOMMatrix(getComputedStyle(${art},"::before").transform).m42`;
+   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+   await scrollToArt(80);await delay(150);
+   const first=await evaluate(offset);
+   await scrollToArt(480);
+   await wait(`Math.abs(${offset}-(${first}))>12`);
+   check('footer illustration moves relative to its text during scrolling',true);
+   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+   check('footer illustration respects reduced motion',await evaluate(`getComputedStyle(${art},"::before").transform==="none"`));
+   await send('Emulation.setEmulatedMedia',{features:[]});
+ }
+ if(process.env.BROWSER_FOOTER_ONLY){await checkFooterParallax();}
+ else if(process.env.BROWSER_EXPORTS_ONLY){growthFixture='customer-journey';await evaluate('Account.refresh()');await runCustomerExportChecks();}
  else if(process.env.BROWSER_OWNER_SALES_TV_ONLY){
   growthFixture='owner-today';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
   await navigate('/distributor/dashboard');await wait('!!document.querySelector(".boss-sales-plot")');
@@ -762,7 +781,7 @@ try{
  }
 
 
- check('landing page shows the SIA orb without a playback control',await evaluate('!!document.querySelector("#lp-sia [data-sia-orb]") && !document.querySelector("button[data-sia-motion]")'));
+ check('landing page omits the Meet SIA promotion and renders its closing section',await evaluate('!document.querySelector("#lp-sia") && !!document.querySelector(".lp-finale")'));
  await evaluate('Onboarding.open("customer");document.querySelector("[data-ob-switch=distributor]").click()');
  check('switching audience keeps one shared SIA popup',await evaluate('document.querySelectorAll("dialog[open]").length===1 && document.querySelector("[data-onboarding-form]").dataset.onboardingForm==="distributor" && !!document.querySelector("[data-sia-orb]")'));
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await wait('!Onboarding.isOpen()');check('shared signup Escape clears the modal backdrop',await evaluate('!document.body.classList.contains("ob-modal-open")'));

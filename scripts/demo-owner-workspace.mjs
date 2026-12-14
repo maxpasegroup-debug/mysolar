@@ -22,7 +22,7 @@ async function createPerson(db, id, name, email, accountType) {
   await db.query(`INSERT INTO customer_profiles(user_id,city) VALUES ($1,'Kochi')`, [id]);
 }
 
-async function enableLocalPlan(db, {companyId, ids}, actor) {
+export async function enableLocalPlan(db, {companyId, ids}, actor) {
   // Keep existing plan definitions intact. A new local definition stays out of the purchasable catalogue.
   let plan = (await db.query(`SELECT p.id,v.id AS version_id,v.terms FROM commercial_plans p
     LEFT JOIN commercial_plan_versions v ON v.id=p.current_version_id WHERE p.code='pro' FOR UPDATE OF p`)).rows[0];

@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { audit, pool, transaction } from '../server/db/pool.js';
 import { normalize } from '../server/marketplace/validation.js';
 import { insertItems } from '../server/models/purchase/company.js';
@@ -27,8 +28,7 @@ function line(description, unit, quantity, price) {
     quantity: String(quantity), unit, unitPrice: String(price), discount: '0', taxRate: '5' };
 }
 
-async function seedRequest(db, customer, owner, vendor, place, siteIndex, number, asOf) {
-  const site = sites[siteIndex];
+export async function seedRequest(db, customer, owner, vendor, place, siteIndex, number, asOf, site = sites[siteIndex]) {
   const key = 'customer-quotation/' + customer.id + '/' + place.city + '/' + site;
   const enquiryId = definitionId(key);
   const threadId = definitionId(key + '/thread');
@@ -123,34 +123,36 @@ async function seedRequest(db, customer, owner, vendor, place, siteIndex, number
   return versionCount;
 }
 
-try {
-  requireLocalDatabase();
-  const count = await transaction(async db => {
-    // Scope and serialize this fixture by the reserved local account, even when another user shares its name.
-    const { rows: [customer] } = await db.query(`SELECT u.id,u.display_name,now() AS as_of FROM users u
-      JOIN mobile_credentials m ON m.user_id=u.id WHERE m.mobile='+12025550164' AND u.display_name='Solar Test Customer'
-      AND u.email LIKE '%@example.invalid' AND u.account_type='customer' AND u.status='active' FOR UPDATE OF u`);
-    if (!customer) throw new Error('The local Solar Test Customer with the demo number ending in 0164 is required.');
-    const owner = definitionId('directory/owner');
-    let added = 0;
-    for (const [index, city] of cities.entries()) {
-      const place = demoCompanyLocations.find(location => location.city === city);
-      const company = definitionId(`directory/company/${place.state}/${place.district}/${city}`);
-      const { rows: [vendor] } = await db.query(`SELECT v.id,v.name,v.public_email,v.public_phone,v.services
-        FROM marketplace_vendors v JOIN companies c ON c.id=v.id JOIN company_memberships m ON m.company_id=c.id
-        JOIN users u ON u.id=m.user_id JOIN company_sales_controls p ON p.company_id=c.id
-        WHERE c.id=$1 AND c.created_by=$2 AND u.id=$2 AND u.email='directory-owner@seed.invalid'
-          AND u.status='disabled' AND m.role_id='owner' AND m.status='active'
-          AND NOT p.qualification_required AND NOT p.require_review`, [company, owner]);
-      if (!vendor) throw new Error('The local directory demo seller for ' + city + ' is required. Run npm run db:seed:companies first.');
-      for (const siteIndex of sites.keys()) {
-        added += await seedRequest(db, customer, owner, vendor, place, siteIndex,
-          index * sites.length + siteIndex + 1, customer.as_of.getTime());
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    requireLocalDatabase();
+    const count = await transaction(async db => {
+      // Scope and serialize this fixture by the reserved local account, even when another user shares its name.
+      const { rows: [customer] } = await db.query(`SELECT u.id,u.display_name,now() AS as_of FROM users u
+        JOIN mobile_credentials m ON m.user_id=u.id WHERE m.mobile='+12025550164' AND u.display_name='Solar Test Customer'
+        AND u.email LIKE '%@example.invalid' AND u.account_type='customer' AND u.status='active' FOR UPDATE OF u`);
+      if (!customer) throw new Error('The local Solar Test Customer with the demo number ending in 0164 is required.');
+      const owner = definitionId('directory/owner');
+      let added = 0;
+      for (const [index, city] of cities.entries()) {
+        const place = demoCompanyLocations.find(location => location.city === city);
+        const company = definitionId(`directory/company/${place.state}/${place.district}/${city}`);
+        const { rows: [vendor] } = await db.query(`SELECT v.id,v.name,v.public_email,v.public_phone,v.services
+          FROM marketplace_vendors v JOIN companies c ON c.id=v.id JOIN company_memberships m ON m.company_id=c.id
+          JOIN users u ON u.id=m.user_id JOIN company_sales_controls p ON p.company_id=c.id
+          WHERE c.id=$1 AND c.created_by=$2 AND u.id=$2 AND u.email='directory-owner@seed.invalid'
+            AND u.status='disabled' AND m.role_id='owner' AND m.status='active'
+            AND NOT p.qualification_required AND NOT p.require_review`, [company, owner]);
+        if (!vendor) throw new Error('The local directory demo seller for ' + city + ' is required. Run npm run db:seed:companies first.');
+        for (const siteIndex of sites.keys()) {
+          added += await seedRequest(db, customer, owner, vendor, place, siteIndex,
+            index * sites.length + siteIndex + 1, customer.as_of.getTime());
+        }
       }
-    }
-    return added;
-  });
-  console.log(`Added ${count} sample quotation versions to Solar Test Customer.`);
-} finally {
-  await pool.end();
+      return added;
+    });
+    console.log(`Added ${count} sample quotation versions to Solar Test Customer.`);
+  } finally {
+    await pool.end();
+  }
 }

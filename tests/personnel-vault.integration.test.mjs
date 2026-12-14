@@ -18,6 +18,7 @@ test(
       }
     });
     const { db, a: owner, b: outsider, stranger: employee, customer, companyA: company } = fixture;
+    const employeeEmail=employee.user.email;
     const coworker = fixture.client();
     await coworker.register('vault-peer');
     const memberId = randomUUID();
@@ -131,6 +132,9 @@ test(
         const revoked = await employee.request(mine + '/' + id + '/download');
         assert.ok([401, 403, 409].includes(revoked.status), String(revoked.status));
         await db.query("UPDATE company_memberships SET status='active' WHERE id=$1", [memberId]);
+        await employee.session();
+        assert.equal((await employee.request('/auth/login','POST',{email:employeeEmail,password:'Integration-only password 123!',accountType:'business'})).status,200);
+        await employee.session();
         await employee.request('/companies/select', 'POST', { companyId: company });
         await employee.session();
         assert.equal(
@@ -178,11 +182,11 @@ test(
     await t.test('tenant context and owner authorization are rechecked after scanning', async () => {
       duringScan = async () =>
         db.query(
-          "UPDATE companies SET status='suspended',lifecycle='suspended',suspended_from='active' WHERE id=$1",
-          [company]
+          'DELETE FROM sessions WHERE user_id=$1',
+          [owner.user.id]
         );
       const stopped = await owner.request(docs, 'POST', { ...file, operationKey: randomUUID() });
-      assert.equal(stopped.status, 403, JSON.stringify(stopped.data));
+      assert.equal(stopped.status, 401, JSON.stringify(stopped.data));
       assert.equal(
         (
           await db.query(

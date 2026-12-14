@@ -1,3 +1,4 @@
+import {useAdminPageLoading, pageSkeletonRows} from './admin-page-results.jsx';
 import {useCompactTable} from './use-compact-table.js';
 import {Button, Chip, Link, Pagination, Table, TableBody, TableCell, TableColumn, TableHeader, TableRow, User} from '@heroui/react';
 
@@ -26,11 +27,14 @@ function Status({field, company, compact}) {
 
 export function CompanyReviewTable({companies, page, pageSize, total, query}) {
   const compact = useCompactTable();
+  const pending = useAdminPageLoading();
+  const selectedPage = pending?.page ?? Number(page);
   const queue = new URLSearchParams(query).get('queue');
   const fields = statusColumns[queue] || ['activation','listing','storefront'];
   const columns = compact ? ['company','statuses'] : ['company', ...fields,'action'];
   const pages = Math.max(1, Math.ceil(total / pageSize));
   function changePage(next) {
+    if (next === selectedPage) return;
     const filters = new URLSearchParams(query);
     filters.set('page', next);
     window.Account.navigate('/platform?' + filters);
@@ -51,12 +55,12 @@ export function CompanyReviewTable({companies, page, pageSize, total, query}) {
 
   const pagination = pages > 1 && (compact
       ? <nav className="company-review-mobile-pages" aria-label="Company directory pages">
-          <Button size="sm" variant="flat" isDisabled={Number(page) <= 1} onPress={()=>changePage(Number(page)-1)}>Previous</Button>
-          <span aria-label={`Page ${page} of ${pages}`}>{page} / {pages}</span>
-          <Button size="sm" variant="flat" isDisabled={Number(page) >= pages} onPress={()=>changePage(Number(page)+1)}>Next</Button>
+          <Button size="sm" variant="flat" isDisabled={selectedPage <= 1} onPress={()=>changePage(selectedPage-1)}>Previous</Button>
+          <span aria-label={`Page ${selectedPage} of ${pages}`}>{selectedPage} / {pages}</span>
+          <Button size="sm" variant="flat" isDisabled={selectedPage >= pages} onPress={()=>changePage(selectedPage+1)}>Next</Button>
         </nav>
       : <Pagination aria-label="Company directory pages" showControls
-          page={Number(page)} total={pages} siblings={0} onChange={changePage} color="default"
+          page={selectedPage} total={pages} siblings={0} onChange={changePage} color="default"
           classNames={{base:'company-review-pages', cursor:'company-review-current'}}/>);
 
   return <div className="company-review-grid">
@@ -66,7 +70,7 @@ export function CompanyReviewTable({companies, page, pageSize, total, query}) {
         classNames={{th:'company-review-column', td:'company-review-cell'}}>
         <TableHeader>{columns.map(key=><TableColumn key={key} isRowHeader={key==='company'}>{columnNames[key]}</TableColumn>)}</TableHeader>
         <TableBody emptyContent="No companies match these filters.">
-          {companies.map(company => <TableRow key={company.id}>{columns.map(key=><TableCell key={key}>{cell(company,key)}</TableCell>)}</TableRow>)}
+          {pending ? pageSkeletonRows(pending.count, columns.length) : companies.map(company => <TableRow key={company.id}>{columns.map(key=><TableCell key={key}>{cell(company,key)}</TableCell>)}</TableRow>)}
         </TableBody>
       </Table>
     </div>

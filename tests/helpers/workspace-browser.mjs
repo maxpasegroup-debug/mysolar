@@ -47,10 +47,12 @@ export async function workspaceBrowser(t,{api,webPort,artifactDirectory}){
   const type=async(selector,text)=>wd('POST','/element/'+await find(selector)+'/value',{text});
   async function press(label,scope=''){
     const el=await waitFor(()=>js('return [...document.querySelectorAll(arguments[0]+"button")].find(b=>b.textContent.trim().toLowerCase()===arguments[1].toLowerCase() && b.getClientRects().length)',scope,label),label);
+    await js('arguments[0].scrollIntoView({block:"center",behavior:"instant"})',el);
     await wd('POST','/element/'+el[elemKey]+'/click',{});
   }
   async function option(label){
     const el=await waitFor(()=>js('return [...document.querySelectorAll(\'[role="option"]\')].find(b=>b.textContent.trim()===arguments[0])',label),label);
+    await js('arguments[0].scrollIntoView({block:"center",behavior:"instant"})',el);
     await wd('POST','/element/'+el[elemKey]+'/click',{});
   }
   async function shot(name){

@@ -3,16 +3,17 @@ import {Button, Card, Checkbox, Form, Link} from '@heroui/react';
 import {ArrowLeftRight, ArrowRight, LogIn} from 'lucide-react';
 import {SignupBanner, signupLabel} from './signup-shell.jsx';
 import {CompanyRegistration,RegistrationProgress} from './company-registration.jsx';
+import {EmailCodeInput} from './email-code-input.jsx';
 import {AuthInput} from './auth-input.jsx';
 import {GoogleButton} from './google-access.jsx';
 
-function Policies({role}){
-  const policies=window.LegalConsent.documents(role);
-  if(!policies.length||policies.some(item=>item.status!=='reviewed')){
+function Policies({policies,agreed,onAgree,pending}){
+  if(!policies){
     return <p className="signup-note">Our policies are under review. <Link href="/legal" target="_blank" rel="noopener">Read the draft policies</Link></p>;
   }
   return <div className="signup-policies">
-    <Checkbox name="legalAgree" isRequired size="sm">I agree to the following policies</Checkbox>
+    <Checkbox name="legalAgree" isRequired size="sm" isSelected={agreed} onValueChange={onAgree}
+      isReadOnly={pending}>I agree to the following policies</Checkbox>
     <div>{policies.map((doc,index)=><span key={doc.key}>{index>0?' · ':''}
       <Link href={doc.path+'?digest='+encodeURIComponent(doc.digest)} target="_blank" rel="noopener">{doc.title}</Link>
     </span>)}</div>
@@ -25,6 +26,9 @@ export function Signup({role,invited,register,referral,close,back,signIn,navigat
   const [company,setCompany]=useState(Boolean(saved));
   const [identity,setIdentity]=useState(null);
   const [verification,setVerification]=useState(null);
+  const [agreed,setAgreed]=useState(false);
+  const documents=verification?window.LegalConsent.documents(role):[];
+  const policies=documents.length && documents.every(item=>item.status==='reviewed')?documents:null;
   const [values,setValues]=useState({name:'',email:'',companyName:'',referralCode:referral});
   const [error,setError]=useState('');
   const [pending,setPending]=useState(false);
@@ -37,7 +41,7 @@ export function Signup({role,invited,register,referral,close,back,signIn,navigat
     locked.current=value;setBusy(value);setPending(value);
   }
   function reset(){
-    setError('');setIdentity(null);setVerification(null);focusTitle();
+    setError('');setIdentity(null);setVerification(null);setAgreed(false);focusTitle();
   }
   async function submit(event){
     event.preventDefault();
@@ -48,7 +52,6 @@ export function Signup({role,invited,register,referral,close,back,signIn,navigat
       const result=await register({...data,challenge:verification?.challenge,ticket:identity?.ticket});
       if(result.pending){
         setVerification(result);
-        focusTitle();
       }else if(owner&&result.created&&result.signedIn&&!window.Account.session.privateDemo){
         setVerification(null);setIdentity(null);setCompany(true);
       }else navigate(result.next);
@@ -63,7 +66,7 @@ export function Signup({role,invited,register,referral,close,back,signIn,navigat
       <div className="signup-heading">
         <span>{signupLabel(role,invited)}</span>
         <h1 id="ob-title" ref={heading} tabIndex={-1}>{verification?'Check your email':identity?'Finish your profile':'Create your account'}</h1>
-        {verification&&<p>Enter the code sent to <strong>{verification.email}</strong>. It expires in 15 minutes. Check your spam folder too.</p>}
+        {verification&&<p>Type or paste the six digits sent to <strong>{verification.email}</strong>. Your code expires in 15 minutes and verifies automatically.</p>}
         {invited&&!verification&&<p>Use the email address on your invitation.</p>}
       </div>
       {!verification&&!identity&&<GoogleButton role={role} action="register" disabled={pending} onBusy={busy}
@@ -75,8 +78,8 @@ export function Signup({role,invited,register,referral,close,back,signIn,navigat
       <Form key={verification?'verify':identity?'google':'email'} data-onboarding-form="" className="business-signin-form signup-fields"
         validationBehavior="native" onSubmit={submit}>
         {verification?
-          <AuthInput label="Email verification code" name="otp" isRequired autoComplete="one-time-code" inputMode="numeric"
-            minLength={6} maxLength={6} pattern="[0-9]{6}" placeholder="6 digits" errorMessage="Enter the six digits from your email."/>:
+          <EmailCodeInput name="otp" pending={pending} onEdit={()=>setError('')}
+            ready={!policies||agreed} onComplete={(_,field)=>field.form.requestSubmit()}/>:
           <>
             <AuthInput label="Full name" name="name" {...bind('name')} isRequired autoComplete="name" maxLength={100}
               placeholder="Your full name" validate={text=>text.trim()?true:'Enter your name.'}/>
@@ -89,12 +92,12 @@ export function Signup({role,invited,register,referral,close,back,signIn,navigat
             {!business&&!invited&&<AuthInput label="Referral code (optional)" name="referralCode" {...bind('referralCode')}
               maxLength={20} autoComplete="off" placeholder="Enter a code if you have one"/>}
           </>}
-        {verification&&<Policies role={role}/>}
+        {verification&&<Policies policies={policies} agreed={agreed} onAgree={setAgreed} pending={pending}/>}
         {error&&<p role="alert" className="signup-error">{error}</p>}
-        <Button type="submit" radius="md" fullWidth className="business-signin-submit" isLoading={pending}
+        {(!verification||error)&&<Button type="submit" radius="md" fullWidth className="business-signin-submit" isLoading={pending}
           endContent={!pending&&<ArrowRight size={18} aria-hidden="true"/>}>
-          {verification?(owner?'Verify and continue':'Verify and create account'):identity?'Send email code':'Continue with email'}
-        </Button>
+          {verification?'Retry verification':identity?'Send email code':'Continue with email'}
+        </Button>}
       </Form>
       <div className="signup-actions">
         {(verification||identity)?<Button variant="light" size="sm" isDisabled={pending} onPress={reset}>

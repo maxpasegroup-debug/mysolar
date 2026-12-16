@@ -75,3 +75,85 @@
   .auth-signin-dialog [data-business-email-signin] .solar-login-photo {min-height: 80px; padding: 16px 22px}
   .auth-signin-dialog [data-business-email-signin] .solar-login-fields {padding: 22px}
 }
+
+/* One autofill target, with the six visual slots rendered by HeroUI. */
+.business-signin-form .email-code {width:100%;min-width:0;container-type:inline-size}
+.email-code-top {display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:34px;margin-bottom:6px}
+.email-code-top .business-signin-label {display:inline-flex;align-items:center;gap:7px;cursor:text}
+.email-code-top .business-signin-label svg {color:var(--cd-muted)}
+.business-signin-form .email-code .email-code-clear {
+  display:inline-flex;align-items:center;gap:5px;min-width:0;min-height:32px;padding:0 8px;
+  border:0;background:transparent;color:var(--cd-muted);font:600 13px/1 var(--cd-font);cursor:pointer;
+}
+.email-code .email-code-clear[data-hover=true] {background:var(--cd-canvas);color:var(--cd-frame)}
+.email-code .email-code-clear:focus-visible {outline:2px solid var(--cd-frame);outline-offset:2px}
+.email-code :is(.email-code-base,.email-code-wrapper,.email-code-digits) {
+  width:100%;min-width:0;padding:0;box-sizing:border-box;
+}
+.email-code .email-code-digits {
+  --slot-gap:clamp(6px,2.5cqi,12px);
+  --slot-radius:clamp(9px,3cqi,14px);
+  --ring-color:var(--cd-frame);
+  display:grid;position:relative;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--slot-gap);direction:ltr;
+}
+.email-code .email-code-digit {
+  display:grid;place-items:center;box-sizing:border-box;width:100%;min-width:0;height:clamp(46px,15cqi,62px);
+  font:650 clamp(21px,6.5cqi,27px)/1 var(--cd-font);font-variant-numeric:tabular-nums;
+  background:var(--cd-canvas);color:var(--cd-frame);border:0;border-radius:var(--slot-radius);
+  box-shadow:none;outline:none;transform:none;
+}
+.email-code-digit::before {
+  content:"";width:10px;height:2px;border-radius:2px;background:#b5bdb5;grid-area:1/1;
+}
+.email-code-digit:is([data-active],[data-has-value])::before {opacity:0;transform:scaleX(.35)}
+.email-code .email-code-digit > div {grid-area:1/1}
+.email-code .email-code-digit[data-has-value] {background:color-mix(in srgb,var(--cd-accent) 34%,white)}
+.email-code .email-code-digit[data-active] {scale:var(--email-code-scale,1);box-shadow:0 0 0 2px var(--ring-color);background:white;outline:none}
+.email-code .email-code-caret {width:2px;height:22px;border-radius:2px;background:var(--cd-frame)}
+.email-code .email-code-helper:has(> :empty) {display:none}
+.email-code [data-invalid] .email-code-digit {background:#fff1f2}
+.email-code [data-invalid] .email-code-digits {--ring-color:#972736}
+.email-code .email-code-helper {margin-top:8px}
+.email-code-status:not(:empty) {
+  display:flex;align-items:center;gap:7px;margin-top:9px;color:var(--cd-muted);font:550 13px/1.45 var(--cd-font);
+}
+.email-code-status svg {color:#24652c}
+.business-signin-form .email-code input[data-input-otp] {
+  padding:0;border:0;outline:none;box-shadow:none;min-width:0;min-height:0;margin:0;cursor:text;
+}
+@media(prefers-reduced-motion:no-preference){
+  .email-code {--code-ease:cubic-bezier(.22,.8,.22,1)}
+  .email-code .email-code-digit {transition:background-color .24s var(--code-ease)}
+  .email-code-digit::before {transition:transform .18s var(--code-ease),opacity .13s ease}
+  .email-code-digit[data-has-value] > div {animation:email-digit-in .23s var(--code-ease)}
+  .email-code .email-code-caret {animation:email-caret 1.25s ease-in-out infinite}
+  .email-code-clear {animation:email-clear-in .2s var(--code-ease)}
+
+  /* Track HeroUI's actual selection so typing, arrows and backspace share one moving ring. */
+  @supports selector(:has(*)) {
+    .email-code-digits:has(> :nth-child(2)[data-active]) {--slot:1}
+    .email-code-digits:has(> :nth-child(3)[data-active]) {--slot:2}
+    .email-code-digits:has(> :nth-child(4)[data-active]) {--slot:3}
+    .email-code-digits:has(> :nth-child(5)[data-active]) {--slot:4}
+    .email-code-digits:has(> :nth-child(6)[data-active]) {--slot:5}
+    .email-code-digits::after {
+      content:"";position:absolute;grid-area:1/1/2/2;inset:0;pointer-events:none;
+      border-radius:var(--slot-radius);box-shadow:0 0 0 2px var(--ring-color);opacity:0;
+      transform:translateX(calc(var(--slot,0) * (100% + var(--slot-gap))));
+    }
+    .email-code-digits:has(> [data-active]):not(:has([data-active] ~ [data-active]))::after {
+      opacity:1;transition:transform .19s var(--code-ease),box-shadow .18s ease;
+    }
+    .email-code-digits:not(:has([data-active] ~ [data-active])) .email-code-digit[data-active] {box-shadow:none}
+  }
+}
+@keyframes email-digit-in {from {opacity:.35;transform:translateY(4px) scale(.93)}}
+@keyframes email-clear-in {from {opacity:0;transform:translateX(4px)}}
+@keyframes email-caret {50% {opacity:.22}}
+@media(prefers-reduced-motion:reduce){
+  .email-code .email-code-caret,.email-code .email-code-digit {animation:none;transition:none}
+}
+@media(forced-colors:active){
+  .email-code .email-code-digit {border:1px solid ButtonText}
+  .email-code .email-code-digit[data-active] {outline:2px solid Highlight}
+}

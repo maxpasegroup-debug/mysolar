@@ -37,9 +37,8 @@ test('Business signup submits exactly one company per owner, in place or from a 
     await find('#onboarding-dialog [name=otp]');
     await mailTick();
     const code=mail.at(-1).text.match(/\b\d{6}\b/)[0];
-    await fill('otp',code);
     if(await js('return !!document.querySelector(".signup-policies input")'))await click('.signup-policies label');
-    await click('#onboarding-dialog button[type=submit]');
+    await fill('otp',code);
     await step(0);
     await find('[name=emergencyContact]');
     assert.equal(await js('return location.pathname'),'/distributor/login');

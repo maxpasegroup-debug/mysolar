@@ -1,6 +1,7 @@
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {Button, Form, Select, SelectItem} from '@heroui/react';
 import {ArrowRight} from 'lucide-react';
+import {EmailCodeInput} from './email-code-input.jsx';
 import {AuthInput, AccountField} from './auth-input.jsx';
 
 import {GoogleLogin} from './google-access.jsx';
@@ -72,12 +73,32 @@ export function BusinessEmailSignIn({source, pressEvents}) {
 }
 
 export function PasswordResetForm({source,pressEvents}){
-  const {accountType}=source.elements;
+  const {accountType,otp}=source.elements;
   const [host,setHost]=useState(null);
+  const [checking,setChecking]=useState(false);
+  const [verified,setVerified]=useState(false);
+  const [error,setError]=useState('');
+  async function verify(code,field){
+    setChecking(true);
+    setError('');
+    try{
+      const result=await window.Account.verifyPasswordCode(code);
+      if(!field.isConnected || field.value!==code)return;
+      setVerified(result.verified===true);
+      if(result.verified && document.activeElement===field)field.form.elements.password.focus();
+    }catch(err){
+      setError(err.message);
+    }finally{
+      setChecking(false);
+    }
+  }
   return <Form id={source.id} className="account-form business-signin-form" validationBehavior="native">
     <div ref={setHost} className="business-signin-credentials">
+      {otp&&<EmailCodeInput name={otp.name} pending={checking} verified={verified}
+        onEdit={()=>{setVerified(false);setError('');}} onComplete={verify}/>}
+      {error&&<p role="alert" className="business-signin-error">{error}</p>}
       {Array.from(source.querySelectorAll('label input'),input=>
-        <AccountField key={input.name} source={input}/>)}
+        input.name!=='otp'&&<AccountField key={input.name} source={input}/>)}
       {accountType?.type==='hidden'?<input type="hidden" name="accountType" value={accountType.value}/>:
         accountType&&<Select {...fieldProps} label="Account type" name="accountType" disallowEmptySelection
           defaultSelectedKeys={[accountType.value]} classNames={{label:'business-signin-label',trigger:'business-signin-control',value:'business-signin-value'}}
@@ -86,7 +107,7 @@ export function PasswordResetForm({source,pressEvents}){
         </Select>}
     </div>
     <p id="account-feedback" className="account-feedback" role="status">{source.querySelector('#account-feedback').textContent}</p>
-    <Button type="submit" className="business-signin-submit" {...pressEvents}>
+    <Button type="submit" isDisabled={Boolean(otp)&&!verified} className="business-signin-submit" {...pressEvents}>
       {source.querySelector('[type=submit]').textContent.trim()}
     </Button>
   </Form>;

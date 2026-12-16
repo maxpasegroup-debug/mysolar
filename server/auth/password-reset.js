@@ -35,16 +35,39 @@ passwordReset.post('/request',async(req,res)=>{
   await audit(db,{actor:user.id,action:'auth.password_code_queued'});return id;
  });res.status(202).json({challenge,message});
 });
-passwordReset.post('/confirm',async(req,res)=>{
- ready();const input=v.body(req.body,['challenge','otp','password']),id=v.uuid(input.challenge);if(typeof input.otp!=='string'||!/^\d{6}$/.test(input.otp))throw invalid();const password=v.password(input.password);
- await limit(req,'password-code-confirm-ip',req.ip,20,900);await limit(req,'password-code-confirm-challenge',id,10,900);
- const hash=await hashPassword(password);
- const changed=await transaction(async db=>{
-  const owner=(await db.query('SELECT user_id FROM password_reset_challenges WHERE id=$1',[id])).rows[0];if(!owner)return false;
+async function checkResetCode(db,req,id,otp){
+  const owner=(await db.query('SELECT user_id FROM password_reset_challenges WHERE id=$1',[id])).rows[0];if(!owner)return null;
   const user=(await db.query(`SELECT id,password_hash FROM users u WHERE id=$1 AND status='active' AND ${recoveryEmailEligibleSQL('u')} FOR UPDATE`,[owner.user_id])).rows[0];
   const row=(await db.query('SELECT * FROM password_reset_challenges WHERE id=$1 FOR UPDATE',[id])).rows[0];
-  if(!user||!row||row.used_at||row.attempts>=5||Date.parse(row.expires_at)<=Date.now()||row.session_hash!==req.session.token_hash||row.credential_hash!==digest(user.password_hash))return false;
-  if(!safeEqual(row.code_hash,privateDigest('password-reset:'+id+':'+input.otp))){await db.query('UPDATE password_reset_challenges SET attempts=attempts+1 WHERE id=$1',[id]);await audit(db,{actor:user.id,action:'auth.password_code_rejected'});return false;}
+  if(!user||!row||row.used_at||row.attempts>=5||Date.parse(row.expires_at)<=Date.now()||row.session_hash!==req.session.token_hash||row.credential_hash!==digest(user.password_hash))return null;
+  if(!safeEqual(row.code_hash,privateDigest('password-reset:'+id+':'+otp))){await db.query('UPDATE password_reset_challenges SET attempts=attempts+1 WHERE id=$1',[id]);await audit(db,{actor:user.id,action:'auth.password_code_rejected'});return null;}
+  return user;
+}
+
+async function resetInput(req,fields){
+ ready();
+ const input=v.body(req.body,fields),id=v.uuid(input.challenge);
+ if(typeof input.otp!=='string'||!/^\d{6}$/.test(input.otp))throw invalid();
+ await limit(req,'password-code-confirm-ip',req.ip,20,900);
+ await limit(req,'password-code-confirm-challenge',id,10,900);
+ return {...input,challenge:id};
+}
+
+// A preview never authorizes a password change. Confirmation repeats the same
+// checks under lock and consumes the challenge in the password update transaction.
+passwordReset.post('/verify',async(req,res)=>{
+ const {challenge,otp}=await resetInput(req,['challenge','otp']);
+ const valid=await transaction(async db=>Boolean(await checkResetCode(db,req,challenge,otp)));
+ if(!valid)throw invalid();
+ res.json({verified:true});
+});
+
+passwordReset.post('/confirm',async(req,res)=>{
+ const {challenge,otp,password}=await resetInput(req,['challenge','otp','password']);
+ const hash=await hashPassword(v.password(password));
+ const changed=await transaction(async db=>{
+  const user=await checkResetCode(db,req,challenge,otp);
+  if(!user)return false;
   await db.query('UPDATE users SET password_hash=$1,updated_at=now() WHERE id=$2',[hash,user.id]);
   await db.query('UPDATE password_reset_challenges SET used_at=now() WHERE user_id=$1 AND used_at IS NULL',[user.id]);
   await db.query('DELETE FROM password_reset_tokens WHERE user_id=$1',[user.id]);

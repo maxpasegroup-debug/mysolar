@@ -8,7 +8,7 @@ The owner separately authorized this production authentication release, configur
 
 The existing mysolar-mail service is deployed with npm run worker:mail, no HTTP health check or pre-deploy migrations, restart ALWAYS and sleep disabled. Its eight application settings reference production/mysolar; equality was verified without printing secrets. A database mail heartbeat and idle runtime logs were observed. DATA_ENCRYPTION_KEY and AUTH_PIN_PEPPER are configured on the web service; do not replace them to troubleshoot. The PIN secret is not needed by the mail-only worker. Preserve the local protected key backup and arrange an operator-controlled secure recovery copy; the Windows-profile-bound local backup is not an off-site recovery plan.
 
-Existing password accounts remain usable. Their owners must verify their email and enroll a sign-in mobile/PIN in Account security. Do not infer sign-in identity from business/profile contact phones or create duplicate accounts. Real email receipt, SMTP acceptance, local tests and successful PIN reset are separate acceptance results. Record each honestly; never reset a real person's PIN to produce a passing check.
+Before retiring mobile login, confirm that existing PIN users have a reachable, verified email. Direct them to email password recovery. Route accounts without a verified address to support for identity verification. Preserve existing accounts and history.
 
 ## Before an approved live release
 
@@ -72,6 +72,6 @@ Legal policy pages remain explicitly marked draft/noindex until the operator app
 
 The authorized service is mysolar-mail in the existing production project, using the same repository and database. Use start command npm run worker:mail, no public domain, no HTTP health check, no pre-deploy migration command, ALWAYS restart and sleep disabled. Store settings through supported Railway service configuration; do not add a new railwayConfigFile path rejected by the provider. Source should be connected only after its variables are verified.
 
-Reference the web service's NODE_ENV, APP_ORIGIN, DATABASE_URL, DATABASE_SSL, SESSION_SECRET, DATA_ENCRYPTION_KEY, RESEND_API_KEY, MAIL_FROM and the existing SMTP overrides. Keep secret values out of files and reports. The mail worker does not need AUTH_PIN_PEPPER merely to send mail. Verify the mail heartbeat plus a real queued message and approved recipient receipt before enabling PIN. A received direct SMTP check proves that message only.
+Reference the web service's NODE_ENV, APP_ORIGIN, DATABASE_URL, DATABASE_SSL, SESSION_SECRET, DATA_ENCRYPTION_KEY, RESEND_API_KEY, MAIL_FROM and the existing SMTP overrides. Keep secret values out of files and reports. The mail worker does not need AUTH_PIN_PEPPER merely to send mail. Verify the mail heartbeat plus a real queued message and approved recipient receipt before switching to email recovery. A received direct SMTP check proves that message only.
 
 The generated key backup in the ignored .verification directory uses Windows CurrentUser DPAPI. Preserve this Windows profile and add a separate operator-controlled secure backup. Do not regenerate or overwrite an existing active key to resolve login/configuration problems.

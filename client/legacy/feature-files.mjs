@@ -1,6 +1,6 @@
 // Source files for the classic entry points used by the existing workspace.
 const groups = {
-  account: 'account account-security mobile-auth'.split(' '),
+  account: 'account account-security login-dialog'.split(' '),
   workspace: 'app workspace automation operations private-download release-tools organization'.split(' '),
   business: 'boss-dashboard business-access business-onboarding commercial company-location growth onboarding'.split(' '),
   customer: 'customer-dashboard customer-dashboard-chrome customer-locale experience journey purchase'.split(' '),

@@ -1,3 +1,4 @@
+import { restrictPrivateDemo } from '../auth/private-demo.js';
 import { teamDirectory } from '../team/routes.js';
 import { Router } from 'express';
 import { legal, legalAdmin } from '../legal/routes.js';
@@ -51,6 +52,7 @@ import { customerReferrals, platformReferrals } from '../referrals.js';
 
 // Both JSON queries and REST commands pass through these domain permission checks.
 export const domainRoutes = Router();
+domainRoutes.use(restrictPrivateDemo);
 domainRoutes.use('/auth', auth);
 domainRoutes.use('/legal', legal);
 domainRoutes.use('/platform/legal', legalAdmin);

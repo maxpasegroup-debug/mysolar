@@ -96,7 +96,7 @@ test('employee directory and authentication lifecycle in two isolated companies'
     assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);
     assert.equal((await db.query('SELECT count(*)::int AS n FROM company_invitations WHERE email=$1',[input.email])).rows[0].n,1);
   });
-  const password=randomBytes(24).toString('hex');
+  const password=randomBytes(24).toString('hex')+'A1!';
   await t.test('only the invited and verified business identity can activate; consumed links cannot be replayed',async()=>{
     const token=tokenFrom(link);
     await outsider.register('employee-uninvited');

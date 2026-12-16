@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { createWorkspaceNavigation } from '../../lib/workspace-navigation';
 import { Button } from '@heroui/react';
+import { mountSignupLoading } from '../ui/signup-shell.jsx';
 import { mountPublicMobileMenu } from '../ui/public-mobile-menu.jsx';
 
 let boot;
 function bootWorkspace() {
+  window.mountSolarSignupLoading = mountSignupLoading;
   window.mountSolarPublicMobileMenu = mountPublicMobileMenu;
   window.loadSolarScreens = () => import('../ui/screens.jsx');
   window.loadSolarLandingSearch = () => import('../ui/landing-search.jsx');

@@ -7,3 +7,60 @@
 @media(prefers-reduced-motion:reduce){.ob-dialog,.ob-dialog *,.ob-dialog::backdrop{animation:none!important;transition:none!important}}
 .ob-dialog .ob-shell{padding:16px 28px 20px}.ob-dialog .ob-top{margin-bottom:12px}.ob-dialog .ob-sia-guide{margin-bottom:8px}.ob-dialog .ob-heading h2{font-size:34px;margin-bottom:8px}.ob-dialog .ob-heading>p{font-size:12px;line-height:1.55;margin-bottom:14px}.ob-dialog form{gap:11px}.ob-dialog .ob-links{margin-top:8px}.ob-step-count{margin:0 0 4px!important;color:#876d59!important;font-size:10px!important;letter-spacing:.08em;text-transform:uppercase}.ob-code-copy{margin:0 0 8px!important;line-height:1.6!important}.ob-dialog .ob-hint{display:block;margin-top:5px;font-size:10px;line-height:1.5;color:#776d5c}.ob-dialog .ob-links>button{border:0;background:none;color:#681c2c;text-decoration:underline;text-underline-offset:4px;font-size:11px;min-height:44px;cursor:pointer}.ob-dialog .ob-phone-control{display:flex;align-items:center;gap:9px;margin-top:0}.ob-dialog .ob-phone-control input{min-height:48px;font-size:15px!important;letter-spacing:normal}.ob-dialog .ob-phone-control input:first-child{flex:0 0 76px;width:76px}.ob-dialog .ob-phone-control input:last-child{flex:1;width:100%;min-width:0}
 @media(max-width:600px){.ob-dialog .ob-shell{padding:13px 18px 16px}.ob-dialog .ob-top{margin-bottom:9px}.ob-dialog .ob-heading h2{font-size:29px;margin-bottom:6px}.ob-dialog .ob-heading>p{margin-bottom:10px}.ob-dialog form{gap:9px}}
+
+/* Shared by the first paint of registration and the interactive form. */
+dialog.solar-signup {
+  outline:none;
+  width:min(484px,calc(100% - 24px));margin:auto;padding:0;border:0;
+  max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain;
+  color:var(--cd-text,#202624);background:white;font:500 15px/1.45 var(--cd-font,"DM Sans",system-ui,sans-serif);
+  border-radius:26px;box-shadow:0 20px 80px #13271e40;scrollbar-width:thin;
+}
+.solar-signup::backdrop {background:#101d1d77;backdrop-filter:blur(10px)}
+.solar-signup .signup-banner {
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 22px 18px 30px;min-height:84px;
+  background:linear-gradient(90deg,#14221df0,transparent 85%),url(/assets/solar-energy-landscape.svg#still) center 62%/cover;
+  color:#fff;font-size:14px;letter-spacing:.12em;font-weight:750;
+}
+.solar-signup .signup-banner button {display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;border:0;border-radius:50%;width:36px;min-width:36px;height:36px;min-height:36px;background:#ffffffe8;font:500 23px/1 var(--cd-font,"DM Sans",system-ui,sans-serif);color:var(--cd-frame,#232729)}
+.signup-body {padding:22px 30px 18px}
+.signup-heading {margin-bottom:18px}
+.signup-heading>span {color:var(--cd-muted,#56605b);font-size:13px;font-weight:600}
+.solar-signup h1 {margin:3px 0 0;font:700 clamp(23px,5vw,29px)/1.17 var(--cd-font,"DM Sans",system-ui,sans-serif);letter-spacing:-.045em;color:var(--cd-text,#202624)}
+@media (max-width:540px){
+  .signup-body {padding:18px 20px 14px}
+  .solar-signup .signup-banner {min-height:64px;padding:14px 18px 14px 22px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .solar-signup[open] {animation:signup-show .24s ease-out}
+  @keyframes signup-show {from {opacity:0;transform:translateY(12px) scale(.985)}}
+}
+
+dialog.solar-signup:has([data-business-registration],.cr-card) {width:min(700px,calc(100% - 24px))}
+.solar-signup:has([data-business-registration],.cr-card) .signup-banner {min-height:60px;padding-block:12px}
+.signup-loading .signup-banner button:focus-visible {outline:2px solid white;outline-offset:3px}
+.signup-loading :is(.signup-heading,.signup-preview-fields) {max-width:490px;margin-inline:auto}
+.signup-preview-fields {display:grid;gap:15px}
+.signup-preview-actions {display:flex;gap:10px}
+.signup-preview-actions>* {flex:1}
+.signup-preview-actions>:first-child {flex:1.85}
+.signup-loading .signup-preview {
+  display:block;position:relative;overflow:hidden;height:48px;
+  background:#f0f2ed;border-radius:12px;box-shadow:none;
+}
+.signup-loading .signup-preview::before,.signup-loading .signup-preview::after {content:none}
+.signup-loading .label-preview {width:24%;height:12px;margin:4px 0 10px;background:#e4e8e1}
+.signup-preview-fields>div:nth-child(even) .label-preview {width:34%}
+.signup-loading .hint-preview {width:92%;height:10px;margin:9px 0 24px}
+.signup-loading .submit-preview {background:#dfe7d6}
+.signup-loading .progress-preview {height:85px;margin-bottom:22px}
+@media(max-width:600px){.signup-loading .progress-preview {height:32px}}
+@media(max-width:540px){.signup-preview-fields {gap:13px}}
+@media(prefers-reduced-motion:no-preference){
+  .signup-loading .signup-preview::before {
+    content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,#ffffffb3,transparent 80%);
+    animation:signup-shimmer 1.65s ease-in-out infinite;
+  }
+  @keyframes signup-shimmer {from {transform:translateX(-100%)} to {transform:translateX(100%)}}
+}

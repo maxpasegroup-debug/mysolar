@@ -10,7 +10,7 @@ test('complete company onboarding and independent login for every supported staf
  const env=await isolatedApp(t),{db}=env;await env.applyMigrations(db);const messages=mockSignupMail(t,nodemailer);await env.start();
  // Keep the real registration-quota check in one window even across a wall-clock rollover.
  const quotaClock=Date.now();t.mock.method(Date,'now',()=>quotaClock);
- const password=randomBytes(30).toString('base64url'); // Ephemeral test secret, never printed or saved.
+ const password=randomBytes(30).toString('base64url')+'A1!'; // Ephemeral test secret, never printed or saved.
  const owner=env.client(),operator=env.client(),actors=[];
  async function register(client,role){await client.session();const r=await verifiedRegister(client,{name:'[LOCAL TEST] '+role,email:role+'@example.invalid',password,accountType:role==='customer'?'customer':'business'},db,messages);assert.equal(r.status,201,JSON.stringify(r.data));await client.session();}
  await register(owner,'acceptance-owner');await register(operator,'acceptance-operator');

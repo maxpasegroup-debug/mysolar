@@ -18,7 +18,7 @@ test('display fields accept ordinary text and website copy stores only visible t
  assert.equal(websiteText('Power < 5 kW'), 'Power < 5 kW');
  assert.equal(escapeHtml('R&D'), 'R&amp;D');
  assert.throws(()=>v.text('<strong>Solar</strong>','name'),{code:'VALIDATION_ERROR'});
- assert.equal(v.password('a <strong>literal password'), 'a <strong>literal password');
+ assert.equal(v.password('A1 <strong>literal password'), 'A1 <strong>literal password');
 });
 test('auth: Argon2id hashes round trip and reject a different password',async()=>{const hash=await security.hashPassword('Test-only password 123!');assert.match(hash,/^\$argon2id\$/);assert.equal(await security.verifyPassword(hash,'Test-only password 123!'),true);assert.equal(await security.verifyPassword(hash,'Different password 123!'),false);});
 test('auth: random session tokens are unique and digest is not plaintext',()=>{const a=security.randomToken(),b=security.randomToken();assert.match(a,/^[A-Za-z0-9_-]{43}$/);assert.notEqual(a,b);assert.notEqual(security.digest(a),a);assert.equal(security.safeEqual(a,b),false);assert.equal(security.safeEqual(a,a),true);assert.equal(security.safeEqual(null,a),false);});
@@ -29,7 +29,14 @@ test('validation: weak passwords and malformed record identifiers are rejected',
 test('validation: existing login credentials retain bounds without changing new-password policy',()=>{
  const existing=randomBytes(5).toString('hex');assert.equal(existing.length,10);
  assert.equal(v.loginPassword(existing),existing);assert.throws(()=>v.password(existing),{code:'VALIDATION_ERROR'});
- assert.equal(v.password(randomBytes(6).toString('hex')).length,12);
+ assert.equal(v.password('A1!abc').length,6);
  for(const value of ['',null,undefined,[],{},123,'x'.repeat(129)])assert.throws(()=>v.loginPassword(value),{code:'VALIDATION_ERROR'});
  assert.equal(v.loginPassword('x'.repeat(128)).length,128);assert.equal(v.loginPassword('  existing  '),'  existing  ');
+});
+
+test('new passwords require 6–100 characters, uppercase, a number and a symbol',()=>{
+ for(const valid of ['Abcd1!', 'A1!'+'b'.repeat(97), 'Äbc01#'])assert.equal(v.password(valid),valid);
+ for(const invalid of ['Abc1!', 'A1!'+'b'.repeat(98), 'abcd1!', 'Abcde!', 'Abcde1', 'Abcd1 ',null]){
+  assert.throws(()=>v.password(invalid),{code:'VALIDATION_ERROR'});
+ }
 });

@@ -23,7 +23,7 @@ test('private one-time provisioning reuses signup, operator grant and recovery',
  await env.start();
  const {unseal}=await import('../server/auth/sealed.js'),{verifyPassword,hashPassword}=await import('../server/auth/security.js');
  const client=env.client(),guest=env.client(),email='provision-operator@example.invalid',reason='[TEST] Named local operator authorised fictional one-time provisioning';
- let password=randomBytes(24).toString('base64url'),userId,stored;
+ let password=randomBytes(24).toString('base64url')+'A1!',userId,stored;
  const ok=async(p,status)=>{const r=await p;assert.equal(r.status,status,'Unexpected status in fictional provisioning operation');return r.data;};
  // Actual existing CLI, same isolated test database/schema. No .env file load,
  // shell interpolation, password input, migration or production connection.
@@ -64,7 +64,7 @@ test('private one-time provisioning reuses signup, operator grant and recovery',
   await guest.session();await ok(guest.request('/auth/recover','POST',{email}),202);
   const job=(await db.query("SELECT payload FROM mail_jobs WHERE kind='recovery' AND user_id=$1 ORDER BY created_at DESC LIMIT 1",[userId])).rows[0];
   const token=unseal(job.payload).text.match(/\?token=([A-Za-z0-9_-]{43})/)?.[1];assert.ok(token);
-  password=randomBytes(24).toString('base64url');await ok(guest.request('/auth/reset-password','POST',{token,password}),200);await guest.session();
+  password=randomBytes(24).toString('base64url')+'A1!';await ok(guest.request('/auth/reset-password','POST',{token,password}),200);await guest.session();
   await ok(guest.request('/auth/reset-password','POST',{token,password}),400);
   assert.equal((await db.query('SELECT id FROM users WHERE email=$1',[email])).rows[0].id,userId);
   assert.equal((await db.query('SELECT role_id FROM platform_admin_grants WHERE user_id=$1',[userId])).rows[0].role_id,'platform_admin');
@@ -75,7 +75,7 @@ test('private one-time provisioning reuses signup, operator grant and recovery',
   await ok(client.request('/auth/login','POST',{email,password,purpose:'platform'}),200);const session=await client.session();
   for(const permission of ['platform.companies.read','platform.onboarding.review','platform.marketplace.review','platform.lifecycle.manage','platform.audit.read'])assert.ok(session.data.platformPermissions.includes(permission),permission);
   for(const queue of ['onboarding','approved','returned','marketplace','published'])await ok(client.request('/platform/companies?queue='+queue),200);
-  const owner=env.client(),ownerPassword=randomBytes(24).toString('base64url'),ownerEmail='provision-business@example.invalid';
+  const owner=env.client(),ownerPassword=randomBytes(24).toString('base64url')+'A1!',ownerEmail='provision-business@example.invalid';
   await seedIdentity(db,{name:'[TEST] Independent business owner',email:ownerEmail,password:ownerPassword,accountType:'business'});await owner.session();
   await ok(owner.request('/auth/login','POST',{email:ownerEmail,password:ownerPassword,accountType:'business'}),200);await owner.session();
   const company=await ok(owner.request('/companies','POST',{operationKey:randomUUID(),name:'[TEST] Provisioning review detail',city:'Kochi',email:ownerEmail,phone:''}),201);
@@ -96,7 +96,7 @@ test('private one-time provisioning reuses signup, operator grant and recovery',
  });
  await t.test('existing login rate limiter rejects repeated invalid administrator credentials',async()=>{
   const limited=env.client();await limited.session();let blocked=false;
-  const invalidPassword=randomBytes(24).toString('base64url');
+  const invalidPassword=randomBytes(24).toString('base64url')+'A1!';
   for(let attempt=0;attempt<21;attempt++){
    const response=await limited.request('/auth/login','POST',{email:'provision-rate@example.invalid',password:invalidPassword,purpose:'platform'});
    if(response.status===429){assert.equal(response.data.error.code,'RATE_LIMITED');blocked=true;break;}

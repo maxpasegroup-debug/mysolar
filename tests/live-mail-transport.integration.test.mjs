@@ -24,7 +24,11 @@ test('employee invitation, email signup and recovery through the real mail worke
     assert.deepEqual(job,{status:'accepted',last_code:'SMTP_ACCEPTED',cleared:true});
     assert.match(stdout,/"state":"accepted"/);
     assert.equal(box.messages.length,count+1);
-    return box.messages.at(-1).replace(/=\n/g,'').replace(/=3D/gi,'=');
+    const raw=box.messages.at(-1);
+    for(const header of ['Content-Type: text/plain','Content-Type: text/html','Content-ID: <solar-hills@mysolar.solutions>','Content-Disposition: inline']){
+      assert.ok(raw.includes(header),kind+' should include '+header);
+    }
+    return raw.replace(/=\n/g,'').replace(/=3D/gi,'=');
   }
   await owner.register('mail-transport-owner');
   const company = await owner.createCompany('mail-transport-company');
@@ -39,7 +43,7 @@ test('employee invitation, email signup and recovery through the real mail worke
   const invite = await deliver('employee');
   const token = invite.match(/token=([A-Za-z0-9_-]{43})/)?.[1];
   assert.ok(token,'Invitation contains an activation token');
-  const password = randomBytes(24).toString('hex'), next = randomBytes(24).toString('hex');
+  const password = randomBytes(24).toString('hex')+'A1!', next = randomBytes(24).toString('hex')+'A1!';
   const signup = ok(await employee.request('/auth/register','POST',{name:'Invited employee',email,password,accountType:'business',invitationToken:token}),202);
   const codeFrom = mail => { const match=mail.match(/six-digit code is (\d{6})/i); assert.ok(match,'Message contains the six-digit code'); return match[1]; };
   const signupCode = codeFrom(await deliver('registration_otp'));

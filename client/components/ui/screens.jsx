@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import {PrivateDemo} from './private-demo.jsx';
 import {CompanyDecisionForm} from './company-decision-form.jsx';
 import {AdminPageResults, AdminPageCards, useAdminPageLoading, pageSkeletonRows} from './admin-page-results.jsx';
 export {updateAdminPage} from './admin-page-results.jsx';
@@ -37,9 +38,10 @@ import {LoadingSkeleton} from './loading-skeleton.jsx';
 import {LikedItemsModal} from './liked-items.jsx';
 import {CataloguePages} from './catalogue-pages.jsx';
 import {CatalogueModal, resetCatalogueModal} from './catalogue-modal.jsx';
-import {CallingCodePicker} from './calling-code-picker.jsx';
-import {BusinessEmailSignIn} from './business-email-signin.jsx';
-import {PinRecovery} from './pin-recovery.jsx';
+import {Signup} from './signup.jsx';
+import {BusinessEmailSignIn, PasswordResetForm} from './business-email-signin.jsx';
+import {X} from 'lucide-react';
+import {AccountField} from './auth-input.jsx';
 import {QuoteSelectField, QuoteSendButton, QuoteTextField} from './quotation-controls.jsx';
 import {QuoteLocationFields} from './quote-location-fields.jsx';
 export {animateQuoteResultView} from './quotation-controls.jsx';
@@ -342,7 +344,6 @@ function component(node) {
       page={Number(node.dataset.page)} pageSize={Number(node.dataset.pageSize)} total={Number(node.dataset.total)}
       onChange={page=>window.Account.navigate(window.Purchase.customerInboxPage(page))}/></div>;
   }
-  if (node.hasAttribute('data-pin-recovery')) return <PinRecovery session={window.Account.session} signInPath={node.dataset.signinPath}/>;
   if (node.hasAttribute('data-vendor-directory')) return <VendorDirectory/>;
   if (node.hasAttribute('data-purchase-route-tabs')) {
     const links = Array.from(node.querySelectorAll(':scope > a'), link => ({
@@ -369,6 +370,9 @@ function component(node) {
   if (node.matches('details.workspace-nav-group')) return <NavigationGroup node={node}/>;
   if (node.matches('details.cd-profile,details.boss-profile')) return <ProfileMenu node={node}/>;
   if (tag === 'svg') return <SvgGraphic node={node}/>;
+  if (tag === 'label' && node.closest('form[data-security],#account-reset') && node.querySelector('input')) {
+    return <AccountField source={node.querySelector('input')}/>;
+  }
   if (tag === 'label' && node.parentElement?.hasAttribute('data-enquiry-filters')) {
     const field = node.control;
     return <EnquiryFilterField field={field} label={labelFor(field)}/>;
@@ -395,11 +399,6 @@ function component(node) {
   if (tag === 'input') {
     const {value,required,disabled,...inputProps} = props;
     if (node.id === 'sm-search-input') return <ProductSearchInput node={node}/>;
-    if (node.hasAttribute('data-customer-calling-code')) return <CallingCodePicker name={node.name} defaultValue={node.value}/>;
-    if (node.id === 'customer-login-pin') return <Input {...inputProps} defaultValue={value}
-      isRequired={required} isDisabled={disabled} classNames={{base:'customer-pin-input'}}/>;
-    // The masked PIN control paints six cells from the native input, including browser autofill.
-    if (node.closest('.auth-pin-control')) return <input {...inputProps} required={required} disabled={disabled} defaultValue={value}/>;
     if (node.type === 'hidden') return <input {...props} readOnly/>;
     if (['checkbox','radio'].includes(node.type)) return <input {...inputProps} value={value} required={required} disabled={disabled} defaultChecked={node.checked}/>;
     return <Input {...inputProps} className="solar-field" aria-label={labelFor(node)}
@@ -422,7 +421,8 @@ function component(node) {
     return <select {...props} className={slots.trigger({class:props.className})} defaultValue={node.multiple ? Array.from(node.selectedOptions, option=>option.value) : node.value}>{children(node)}</select>;
   }
   if (tag === 'table' && simpleTable(node)) return <ScreenTable node={node}/>;
-  if (node.matches('[data-business-email-signin] #account-login')) return <BusinessEmailSignIn source={node} pressEvents={pressEvents}/>;
+  if (node.matches('#account-password-code-request,#account-password-code-confirm')) return <PasswordResetForm source={node} pressEvents={pressEvents}/>;
+  if (node.id === 'account-login') return <BusinessEmailSignIn source={node} pressEvents={pressEvents}/>;
   if (tag === 'form') return <Form {...props} validationBehavior="native">{children(node)}</Form>;
   if (node.matches('.sm-discovery-hero')) return <Card {...props} shadow="none">{children(node)}</Card>;
   if (node.matches(headings)) return <Card {...props} as={tag} shadow="none" className={props.className+' solar-heading'}>{children(node)}</Card>;
@@ -451,10 +451,10 @@ function component(node) {
   return createElement(tag,props,children(node));
 }
 
-function LoginSurface({section,admin,business,customer}) {
+function LoginSurface({section,admin,business}) {
   return <Card as="section" aria-labelledby={admin?'admin-signin-title':'signin-title'}
     data-business-email-signin={section.hasAttribute('data-business-email-signin') ? '' : undefined}
-    shadow="none" className={customer ? 'solar-login-card customer-signin-card' : 'solar-login-card'}>
+    shadow="none" className="solar-login-card">
     <div className="solar-login-photo">
       <Image className="solar-signin-landscape" src="/assets/solar-energy-landscape.svg#still"
         width={1440} height={810} loading="eager" unoptimized alt=""/>
@@ -464,7 +464,7 @@ function LoginSurface({section,admin,business,customer}) {
     <div className="solar-login-fields">
       {!admin && <Button {...pressEvents} isIconOnly size="sm" radius="full" variant="flat"
         type="button" aria-label="Close" data-signin-close className="solar-close">
-        <span aria-hidden="true">×</span>
+        <X size={18} aria-hidden="true"/>
       </Button>}
       {children(section)}
     </div>
@@ -542,14 +542,14 @@ function transitionInto(path, login) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (login || !main) {
     const target = login?.querySelector('.solar-login-card') || document.querySelector('#main .solar-heading');
-    const surface = login ? (login.querySelector('[name=pin]') ? 'pin' : 'password') : 'public';
+    const surface = login ? 'password' : 'public';
     const view = path + '/' + surface;
     if (!target || view === lastView) return;
     lastView = view;
     awaitingPage = false;
     if (reduced) return;
     const elements = login ? [target] : [target, ...document.querySelectorAll('#main .solar-card')].slice(0,6);
-    const frames = login?.hasAttribute('data-customer-signin') ? {opacity:[0.45,1]} : {opacity:[0.45,1], y:[7,0]};
+    const frames = {opacity:[0.45,1], y:[7,0]};
     entrance = animate(elements, frames, {duration:0.24, delay:index => index * 0.02, ease:[0.2,0.75,0.3,1]});
     return;
   }
@@ -657,7 +657,7 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
   const regions = [], chrome = [];
   if (section) {
     document.body.classList.add('solar-login-screen');
-    regions.push([login,<LoginSurface section={section} customer={login.hasAttribute('data-customer-signin')}
+    regions.push([login,<LoginSurface section={section}
       admin={login.classList.contains('admin-login')} business={path.startsWith('/distributor') || login.dataset.audience==='business'}/>]);
   } else if (path === '/search' && document.querySelector('main.public-main')) {
     if (!navigationOnly) regions.push(...loadingRegions());
@@ -722,7 +722,7 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
               {children(quotationHeader)}
             </Card>]);
           }
-          for (const form of host.querySelectorAll('form[data-pin-settings], form:has([data-local-pin-credential]), form#purchase-enquiry[data-product-first], form[data-enquiry-filters]')) {
+          for (const form of host.querySelectorAll('form#purchase-enquiry[data-product-first], form[data-enquiry-filters]')) {
             regions.push([form,form.hasAttribute('data-customer-enquiry-filters')
               ? <CustomerEnquiryFilters source={form.cloneNode(true)}/> : children(form)]);
           }
@@ -782,6 +782,15 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
     setDrawerOpen(drawer.side.classList.contains('open'));
   }
   if (!navigationOnly) transitionInto(path,login);
+}
+export function mountPrivateDemo(host) {
+  document.body.classList.add('solar-dashboard-screen');
+  contentPath='/distributor/dashboard';
+  contentRoot=mountRegions([[host,<PrivateDemo/>]]);
+}
+export function mountSignup(host,props) {
+  const root=mountRegions([[host,<Signup {...props}/>]]);
+  return ()=>root.unmount();
 }
 function mountRegions(regions) {
   if(!regions.length)return;

@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 function setup({differentCompany=false}={}) {
   let sessions=0,renders=0;
   const form={};
-  const document={addEventListener(){},querySelector(selector){return ['#market-areas','main form,[data-onboarding-form]'].includes(selector)?form:null;}};
+  const document={addEventListener(){},querySelector(selector){return selector.split(',').some(part=>['#market-areas','main form'].includes(part))?form:null;}};
   const session=company=>({user:{id:'owner',accountType:'business'},activeCompany:{id:company,lifecycle:'active'},permissions:['service_areas.manage'],customerPermissions:[],platformPermissions:[],companies:[],csrfToken:'new-token'});
   const fetch=async(url,options)=>{
     if(url==='/api/auth/session'){sessions++;return {ok:true,json:async()=>session(differentCompany&&sessions>1?'other-company':'company')};}

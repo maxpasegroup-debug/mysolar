@@ -69,7 +69,7 @@ test('owner manages a real employee in the production Next client on desktop and
     const invite=await owner.request('/companies/current/team/employees/'+employee.id+'/invite','POST',{delivery:'share'});
     assert.equal(invite.status,200,invite.data.error?.message);
     const token=new URLSearchParams(new URL(invite.data.shareUrl).hash.split('?')[1]).get('token');
-    const staff=env.client(), password=randomBytes(24).toString('hex');
+    const staff=env.client(), password=randomBytes(24).toString('hex')+'A1!';
     await staff.session();
     const activation=await verifiedRegister(staff,{name:employee.name,email:employee.email,password,accountType:'business',invitationToken:token},env.db,mail);
     assert.equal(activation.status,201,activation.data.error?.message);

@@ -168,18 +168,6 @@ body.solar-dashboard-screen .customer-desktop-shell :is(.cd-header,.cd-sidebar) 
 .solar-dashboard-screen .cd-language-option[aria-selected=true] {background:var(--dashboard-ink);color:var(--dashboard-paper)}
 .solar-dashboard-screen .cd-language-option[data-focus-visible=true],
 .solar-dashboard-screen .cd-profile-menu .solar-button[data-focus-visible=true] {outline:2px solid var(--dashboard-ink);outline-offset:-2px}
-.customer-desktop-shell .cd-footer {
-  height:auto;
-  min-height:44px;
-  margin-inline-start:208px;
-  padding-inline:clamp(16px,2vw,32px);
-  border-block-start:1px solid var(--cd-line);
-  background:var(--cd-canvas);
-  color:var(--cd-muted);
-  font:500 11px/1.5 var(--cd-font);
-}
-.customer-desktop-shell .cd-footer nav > * + * {border-color:var(--cd-line)}
-.customer-desktop-shell .cd-footer a:hover {color:var(--cd-text);text-decoration:underline}
 @media (min-width:1100px) {
   .customer-desktop-shell .cd-header .cd-language-select {flex-shrink:0}
 }
@@ -206,7 +194,6 @@ body.solar-dashboard-screen .customer-desktop-shell :is(.cd-header,.cd-sidebar) 
     width:44px;height:44px;min-width:44px;
     border-radius:10px;border:0;background:#303637;color:#edf1ed;
   }
-  .customer-desktop-shell .cd-footer {margin-inline-start:0}
   body.solar-dashboard-screen .customer-desktop-shell .cd-header .solar-profile-trigger {padding:0;border:0;border-radius:999px}
 }
 @media(max-width:600px) {
@@ -216,7 +203,6 @@ body.solar-dashboard-screen .customer-desktop-shell :is(.cd-header,.cd-sidebar) 
   .cd-brand-link .cd-brand-mark {width:27px;height:27px;border-radius:7px}
   .customer-desktop-shell .cd-brand-mark img {width:40px;height:40px;min-width:40px}
   .customer-desktop-shell .cd-header .cd-language-select {width:98px}
-  .customer-desktop-shell .cd-footer {padding-block:14px}
 }
 @media(max-width:760px) {
   .customer-desktop-shell ~ .mobile-work-nav {
@@ -253,7 +239,7 @@ body.solar-dashboard-screen .customer-desktop-shell :is(.cd-header,.cd-sidebar) 
   .customer-desktop-shell ~ .mobile-work-nav .icon {width:18px;height:18px;flex:none}
   .customer-desktop-shell ~ .mobile-work-nav .solar-button[data-focus-visible=true] {outline:2px solid var(--cd-accent);outline-offset:1px}
 }
-@media(max-width:359px) {
+@media(max-width:385px) {
   .cd-header .cd-wordmark {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media(prefers-reduced-motion:reduce) {

@@ -26,16 +26,17 @@ test('existing ten-character admin credential authenticates without relaxing cre
   const bad=await client.request('/auth/login','POST',{email,password:randomBytes(5).toString('hex'),purpose:'platform'});
   assert.equal(bad.status,401);assert.equal(bad.data.error.code,'INVALID_CREDENTIALS');await client.session();assert.equal(client.user,null);
  });
- await t.test('ten-character credentials do not bypass grants or the separate Customer/Business policy',async()=>{
+ await t.test('existing credentials work only for their own role and cannot bypass platform grants',async()=>{
   for(const type of ['business','customer']){
    const address='ten-character-'+type+'@example.invalid';await seedIdentity(db,{name:'[TEST] Ordinary '+type,email:address,password,accountType:type});
    assert.equal((await client.request('/auth/login','POST',{email:address,password,purpose:'platform'})).status,401);
-   assert.equal((await client.request('/auth/login','POST',{email:address,password,accountType:type})).status,400);
+   assert.equal((await client.request('/auth/login','POST',{email:address,password,accountType:type})).status,200);
+   await client.session();await client.request('/auth/logout','POST',{});await client.session();
   }
  });
- await t.test('reset and change-password minimums remain twelve; login remains bounded',async()=>{
+ await t.test('reset enforces complexity while login remains bounded',async()=>{
   const reset=await client.request('/auth/reset-password','POST',{token:randomBytes(32).toString('base64url'),password});
-  assert.equal(reset.status,400);assert.equal(reset.data.error.code,'VALIDATION_ERROR');assert.match(reset.data.error.message,/12/);
+  assert.equal(reset.status,400);assert.equal(reset.data.error.code,'VALIDATION_ERROR');assert.match(reset.data.error.message,/uppercase/);
   const v=await import('../server/validation.js');assert.throws(()=>v.password(password),{code:'VALIDATION_ERROR'});
   for(const value of ['',null,'x'.repeat(129)])assert.equal((await client.request('/auth/login','POST',{email,password:value,purpose:'platform'})).status,400);
  });

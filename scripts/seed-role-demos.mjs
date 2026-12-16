@@ -1,9 +1,7 @@
-import { randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { audit, pool, transaction } from '../server/db/pool.js';
 import { createIdentity } from '../server/auth/registration.js';
 import { hashPassword } from '../server/auth/security.js';
-import { hashPin } from '../server/auth/pin-security.js';
-import { config } from '../server/config.js';
 import { definitionId, requireLocalDatabase, ensureSeedPublisher, insertDemoCompany } from './local-marketplace-seed.mjs';
 import { seedOrdersAndProjects } from './demo-customer-orders-projects.mjs';
 import { seedCustomerInvoicesAndService } from './demo-customer-invoices-service.mjs';
@@ -15,7 +13,6 @@ import { readFile } from 'node:fs/promises';
 const total = 108;
 const namespace = 'role-showcase-v1';
 const id = key => definitionId(namespace + '/' + key);
-const mobile = '+12025550186';
 const companyName = 'Harbour Solar Studio (Demo)';
 const location = {city:'Kochi', state:'Kerala', district:'Ernakulam'};
 const emails = Object.fromEntries(['customer','owner','admin'].map(role => [role, role + '@harbour-demo.example.invalid']));
@@ -25,7 +22,6 @@ async function seed(db) {
   if ((await db.query('SELECT 1 FROM audit_events WHERE action=$1 AND target_id=$2', ['demo.role_showcase_created',id('company')])).rowCount) {
     return {alreadySeeded:true};
   }
-  if (!config.localPinSignup) throw new Error('The existing local PIN flow must be enabled.');
   const actors = {}, credentials = {};
   for (const [role,email] of Object.entries(emails)) {
     const password = randomBytes(18).toString('base64url');
@@ -33,11 +29,6 @@ async function seed(db) {
       accountType:role === 'customer' ? 'customer' : 'business', passwordHash:await hashPassword(password)});
     credentials[role] = {email,password};
   }
-  let pin;
-  do { pin = String(randomInt(100000,1000000)); } while (/^(\d)\1{5}$/.test(pin) || '0123456789012345'.includes(pin) || '9876543210987654'.includes(pin));
-  await db.query('INSERT INTO mobile_credentials(user_id,mobile,pin_hash) VALUES ($1,$2,$3)',[actors.customer,mobile,await hashPin(pin)]);
-  await audit(db,{actor:actors.customer,target:actors.customer,action:'auth.local_pin_signup'});
-  credentials.customer = {mobile,pin};
   await db.query('INSERT INTO platform_admin_grants(user_id,reason) VALUES ($1,$2)',[actors.admin,'Requested local role showcase administrator']);
   await audit(db,{action:'platform.admin_grant',target:actors.admin,metadata:{reason:namespace,operatorEvent:randomUUID()}});
   const companyId=id('company'), contactId=id('contact');

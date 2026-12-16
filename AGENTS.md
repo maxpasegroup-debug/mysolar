@@ -1,6 +1,8 @@
 # UI components
 
-Use HeroUI v2 from `@heroui/react` for new or updated interface controls, including buttons, menus, and language selectors.
+Use only HeroUI v2 components from `@heroui/react` for new or updated interface controls across MY SOLAR, including forms, inputs, buttons, menus and selectors. Use Lucide icons from `lucide-react` for interface icons.
+
+Give inputs a single smooth focus ring with visible keyboard focus and respect reduced motion. Put password requirements in muted helper text below the input and show validation errors inline. Keep placeholders free of password rules.
 
 ## Dashboard color theme
 

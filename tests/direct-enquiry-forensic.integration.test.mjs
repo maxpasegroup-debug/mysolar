@@ -45,11 +45,9 @@ test('direct enquiries diagnose legacy coverage, preserve eligibility and comple
   assert.equal((await expect(matches({categoryId:'10000000-0000-4000-8000-000000000002'}),200)).mismatch.code,'OFFER_NOT_AVAILABLE');
   assert.equal((await expect(customer.request('/customer/enquiry-matches','POST',{enquiry:{...payload,mode:'matching'},page:1}),200)).items.some(v=>v.id===companyA),true);
  });
- // Enrol fictional existing identity, then exercise the real mobile/PIN login API.
- const mobile='9876301041',pin='483729';await db.query('UPDATE users SET email_verified_at=now() WHERE id=$1',[customer.user.id]);
- const request=await expect(customer.request('/auth/pin/enrol/request','POST',{mobile,countryCode:'+91',credential:'Integration-only password 123!'}),202);
- const {unseal}=await import('../server/auth/sealed.js');const job=(await db.query("SELECT payload FROM mail_jobs WHERE kind='pin_otp' AND reference_hash=$1",[request.challenge])).rows[0];const token=unseal(job.payload).text.match(/pinToken=([\w-]{43})/)[1];
- await expect(customer.request('/auth/pin/enrol/confirm','POST',{challenge:request.challenge,token,pin}),200);await customer.session();await expect(customer.request('/auth/pin/login','POST',{mobile,countryCode:'+91',pin}),200);await customer.session();
+ const email=customer.user.email,password='Integration-only password 123!';
+ await expect(customer.request('/auth/logout','POST',{}),200);await customer.session();
+ await expect(customer.request('/auth/login','POST',{email,password,accountType:'customer'}),200);await customer.session();
  const complete=async enquiryId=>{
   assert.ok((await expect(a.request('/companies/current/enquiries'),200)).items.some(e=>e.id===enquiryId));
   await expect(b.request('/companies/current/enquiries/'+enquiryId),404);await expect(stranger.request('/customer/enquiries/'+enquiryId),404);
@@ -64,7 +62,7 @@ test('direct enquiries diagnose legacy coverage, preserve eligibility and comple
   const body={...payload,companyIds:[companyA],submissionKey:randomUUID()},sent=await expect(customer.request('/customer/enquiries','POST',body),201);
   assert.equal((await expect(customer.request('/customer/enquiries','POST',body),201)).id,sent.id);assert.equal((await db.query('SELECT count(*)::int n FROM enquiry_recipients WHERE enquiry_id=$1',[sent.id])).rows[0].n,1);await complete(sent.id);
  });
- if(script)await (await import(script)).run({...fx,payload,mobile,pin,complete});
+ if(script)await (await import(script)).run({...fx,payload,email,password,complete});
  await t.test('publication, activation and approval losses fail closed without changing historical access',async()=>{
   for(const [column,value,restore] of [['storefront_published',false,true],['lifecycle','suspended','active'],['marketplace_status','pending','approved']]){
    await db.query('UPDATE companies SET storefront_published=false WHERE id=$1',[companyA]);

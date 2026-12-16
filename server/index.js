@@ -12,6 +12,7 @@ import {matchesMigrationManifest} from './db/readiness.js';
 import { config } from './config.js';
 import {hostnameBoundary} from './domains/resolution.js';
 import { pool } from './db/pool.js';
+import {runMailWorker} from './mail-worker.js';
 import { HttpError, errorHandler } from './errors.js';
 import { sameOrigin, limit } from './auth/security.js';
 import { sessionMiddleware, csrfForApi } from './auth/sessions.js';
@@ -35,11 +36,7 @@ app.use('/webhooks/razorpay',billingWebhook);
 app.use('/api',async(req,res,next)=>{
   res.set('Cache-Control','no-store');
   if(req.get('sec-fetch-site')==='cross-site')throw new HttpError(403,'ORIGIN_REJECTED','Use the application from its configured address.');
-  const localDashboardRequest = config.localPinSignup && (
-    req.method === 'GET' || req.method === 'HEAD' ||
-    (req.method === 'POST' && ['/auth/pin/login', '/auth/logout', '/graphql'].includes(req.path))
-  );
-  if (!localDashboardRequest) await limit(req,'api-ip',req.ip,240);
+  await limit(req,'api-ip',req.ip,240);
   next();
 });
 app.use(['/api/companies/current/files','/api/companies/current/team/personnel/:employeeId/documents'],sameOrigin,express.json({limit:'3mb',strict:true}));
@@ -57,15 +54,26 @@ app.use(publicPages);
 app.use(publishedWebsites);
 app.use((req,res)=>res.status(404).type('text').send('Page not found.'));
 app.use(errorHandler);
-export function startServer(){
-const server=app.listen(config.port,config.localPinSignup?'127.0.0.1':(process.env.API_HOST || '0.0.0.0'),()=>{
+export function startServer({withMail=false}={}){
+const controller=new AbortController();
+let mailWorker;
+const server=app.listen(config.port,process.env.API_HOST || (config.production?'0.0.0.0':'127.0.0.1'),()=>{
   console.log(config.production
     ? `MY SOLAR listening on port ${config.port}`
     : `MY SOLAR (Express) ready at http://localhost:${config.port}`);
+  if(withMail&&config.mailEnabled&&config.dataEncryptionKey){
+    console.log('MY SOLAR mail worker started');
+    mailWorker=runMailWorker({signal:controller.signal,quiet:true});
+  }
 });
 server.requestTimeout=30000;
 server.headersTimeout=15000;
-async function shutdown() {server.close(async()=>{await pool.end();process.exit(0);});setTimeout(()=>process.exit(1),10000).unref();}
+function shutdown() {
+  if(controller.signal.aborted)return;
+  controller.abort();
+  server.close(async()=>{await mailWorker;await pool.end();process.exit(0);});
+  setTimeout(()=>process.exit(1),10000).unref();
+}
 process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);
 return server;
 }

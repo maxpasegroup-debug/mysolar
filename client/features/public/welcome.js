@@ -15,6 +15,7 @@ window.SiaWelcome=(()=>{
   const showDashboard=routeLocation.hash.split('?')[0]==='#/distributor/setup'||new URLSearchParams(routeLocation.hash.split('?')[1]||'').get('setup')==='1',resourceKey=routeLocation.hash.split('?')[0].slice(1)||'/distributor/onboarding';
   return Account.resource(resourceKey,'/auth/setup-draft',data=>{
    pending={...data,owner:Account.user.id};
+   if(data.draft?.flowVersion===3)return business()+'<div data-resume-registration>'+Onboarding.markup()+'</div>';
    const modal='<dialog class="scs-dialog" aria-labelledby="scs-dialog-title"><header><div><strong id="scs-dialog-title">Company setup</strong><small>Save your progress and come back later.</small></div><button type="button" class="btn secondary" data-save-setup-draft data-finish-later>Save and finish later</button></header><div class="scs-dialog-content">'+SiaCompanySetup.page({catalogue:data.catalogue},Account.user)+'</div></dialog>';
    return showDashboard?business()+modal:modal;
   });
@@ -39,6 +40,9 @@ window.SiaWelcome=(()=>{
   SiaCompanySetup.resume(form,step);
  }
  function decorate(){
+  if(document.querySelector('[data-resume-registration]')&&pending?.owner===Account.user?.id){
+   Onboarding.mount();Onboarding.resume(pending);return;
+  }
   const modal=document.querySelector('.scs-dialog');
   if(modal&&!modal.open){try{modal.showModal();}catch{modal.setAttribute('open','');}modal.querySelector('#account-company-create [name=name]')?.focus({preventScroll:true});}
   const form=document.querySelector('#account-company-create');restore(form);

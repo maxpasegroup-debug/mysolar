@@ -125,17 +125,12 @@ body.solar-dashboard-screen .cd-header .cd-search:focus-within {border-color:var
 .solar-login-fields {padding:46px clamp(20px,3.4vw,42px) 32px;min-width:0}
 .solar-login-fields .solar-close {position:absolute;inset-block-start:10px;inset-inline-end:10px;background:#f4f4f5;color:#27272a;font:24px/1 system-ui;min-height:36px;height:36px;width:36px;min-width:36px;border:0;z-index:1}
 .solar-login-screen .solar-login-fields h1 {font:620 clamp(24px,3vw,36px)/1.1 Inter,system-ui,sans-serif;letter-spacing:-.045em;color:var(--ink);margin:0 0 10px}
-.solar-login-screen .solar-login-fields :is(.auth-signin-intro,.admin-login-intro,.auth-number-hint,.eyebrow,.auth-number-label) {color:var(--muted)}
+.solar-login-screen .solar-login-fields :is(.auth-signin-intro,.admin-login-intro,.eyebrow) {color:var(--muted)}
 .solar-login-screen .account-form {display:grid;gap:16px;width:100%}
 :is(.solar-login-screen,.solar-dashboard-screen) .solar-input-wrap {display:flex;background:var(--subtle);border:1px solid #a1a1aa;border-radius:9px;padding:0 12px;min-height:44px;width:100%;box-shadow:none}
 :is(.solar-login-screen,.solar-dashboard-screen) .solar-input-wrap:focus-within {border-color:var(--focus);outline:2px solid #52525b4d}
 :is(.solar-login-screen,.solar-dashboard-screen) input.solar-input {padding:0;border:0;outline:0;box-shadow:none;background:transparent;width:100%;color:var(--ink)}
-.solar-login-screen .account-form .auth-phone-control {display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;border:0;background:none;padding:0;min-height:46px;overflow:visible;box-shadow:none}
-.solar-login-screen .auth-phone-control .solar-input {min-height:0;height:40px;padding:0!important;font-size:16px!important;letter-spacing:normal;outline:0!important;border:0!important}
 .solar-login-screen .solar-field {min-width:0}
-.solar-login-screen .auth-pin-cells>span {border-color:#a1a1aa;background:var(--subtle)}
-.solar-login-screen .auth-pin-cells>.is-filled::after {background:var(--ink)}
-.solar-login-screen .auth-pin-control:focus-within .auth-pin-cells>.is-current {border-color:var(--focus);box-shadow:0 0 0 3px #52525b28}
 .solar-login-screen .account-form .solar-button.primary {width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:10px}
 .solar-login-screen .solar-login-fields .text-link.solar-button {border:0;background:transparent;padding:0;min-width:0}
 .solar-login-screen .account-links :is(a,button) {color:var(--brand)}

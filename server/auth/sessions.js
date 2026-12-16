@@ -19,7 +19,9 @@ export async function sessionMiddleware(req, res, next) {
       AND NOT EXISTS(SELECT 1 FROM company_memberships revoked WHERE revoked.user_id=s.user_id
         AND revoked.company_id=s.active_company_id AND revoked.employee_revoked_at>=s.created_at)
       AND (user_id IS NULL OR EXISTS(SELECT 1 FROM users u WHERE u.id=s.user_id AND u.status='active'))
-      RETURNING token_hash,user_id,active_company_id,expires_at`, [digest(req.sessionToken),config.idleHours]);
+      RETURNING token_hash,user_id,active_company_id,expires_at,
+      EXISTS(SELECT 1 FROM users u WHERE u.id=s.user_id AND u.account_type='business'
+        AND lower(u.email)=$3) AS private_demo`, [digest(req.sessionToken),config.idleHours,config.privateDemoEmail]);
     req.session = result.rows[0] || null;
   }
   next();

@@ -89,5 +89,5 @@ window.Workspace=(()=>{
   const done=steps.filter(([,key])=>Number(counts[key])>0).length;
   return `<details class="workspace-start panel" ${done<steps.length?'open':''}><summary>Getting started · ${done} of ${steps.length} complete</summary><ol>${steps.map(([,key,title,url,description])=>`<li><span class="workspace-step-state">${Number(counts[key])>0?icon('check'):icon('arrow')}</span><div><strong>${escapeHTML(title)}</strong><p>${escapeHTML(description)}</p>${Number(counts[key])>0?'<small>Saved in your authorised workspace.</small>':link(url,title+' '+icon('arrow'),'text-link')}</div></li>`).join('')}</ol></details>`;
  }
- return {currentPreset,selectedPreset,preferred,osOverview,osLaunchpad,presets,navigation,navigationMarkup,mobileNavigation,presetChoices,selectedBusinessType,journey,facilities,consultation,brandedOffer,businessDefaults,activation,firstSteps};
+ return {currentPreset,selectedPreset,preferred,osOverview,osLaunchpad,presets,presetTypes,navigation,navigationMarkup,mobileNavigation,presetChoices,selectedBusinessType,journey,facilities,consultation,brandedOffer,businessDefaults,activation,firstSteps};
 })();

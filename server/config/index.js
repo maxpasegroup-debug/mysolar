@@ -13,8 +13,6 @@ if (origin.username || origin.password || origin.pathname !== '/' || origin.sear
 if (production && origin.protocol !== 'https:') throw new Error('Production requires HTTPS APP_ORIGIN');
 const encryptionKey=process.env.DATA_ENCRYPTION_KEY||'';
 if(encryptionKey&&!/^[a-f0-9]{64}$/i.test(encryptionKey))throw new Error('DATA_ENCRYPTION_KEY must be a 32-byte hex key');
-const pinPepper=process.env.AUTH_PIN_PEPPER||'';
-if(pinPepper&&!/^[a-f0-9]{64}$/i.test(pinPepper))throw new Error('AUTH_PIN_PEPPER must be an independent 32-byte hex secret');
 const scanUrl=process.env.FILE_SCAN_URL||'';
 if(scanUrl){try{const u=new URL(scanUrl);if(u.protocol!=='https:'||u.username||u.password||u.hash||u.search)throw Error();}catch{throw new Error('FILE_SCAN_URL must be an operator-configured HTTPS endpoint without credentials or query parameters');}}
 const secret = process.env.SESSION_SECRET || '';
@@ -30,14 +28,12 @@ if(logoHosts.some(host=>! /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[
 if(productImageHosts.some(host=>! /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/.test(host)))throw new Error('PRODUCT_IMAGE_ALLOWED_HOSTS must contain exact DNS hostnames');
 const invitationDelivery=process.env.INVITATION_DELIVERY||'email';
 const mail=mailSettings();
+if(mail.invalidResendKey)console.warn('Email disabled. Set the full Resend sending key starting with re_ in the server environment. Key IDs and masked exports cannot send email.');
 if(!['email','manual'].includes(invitationDelivery)||(production&&invitationDelivery==='manual'))throw new Error('Manual invitations are restricted to development');
-const localPinSignup = process.env.LOCAL_PIN_SIGNUP === 'true';
-const loopback = host => ['localhost', '127.0.0.1', '[::1]'].includes(host);
-if (localPinSignup && (process.env.NODE_ENV !== 'development' || !loopback(origin.hostname) || !loopback(database.hostname) || !pinPepper || process.env.AUTH_REQUIRE_VERIFIED_EMAIL === 'true')) {
-  throw new Error('LOCAL_PIN_SIGNUP requires local development, a local database and AUTH_PIN_PEPPER.');
-}
 export const config = Object.freeze({
-  production, localPinSignup, origin: origin.origin, secret, dataEncryptionKey:encryptionKey, pinPepper,
+  privateDemoEmail: process.env.PRIVATE_DEMO_EMAIL?.trim().toLowerCase() || null,
+  googleClientId:process.env.GOOGLE_CLIENT_ID, googleClientSecret:process.env.GOOGLE_CLIENT_SECRET,
+  production, origin: origin.origin, secret, dataEncryptionKey:encryptionKey,
   fileScanUrl:scanUrl,fileScanKey:process.env.FILE_SCAN_KEY||'',fileQuotaBytes:integer('FILE_QUOTA_BYTES',104857600,2097152,1073741824),
   releaseId:(process.env.APP_RELEASE||'').slice(0,100)||(/^[a-f0-9]{40}$/i.test(process.env.RAILWAY_GIT_COMMIT_SHA||'')?process.env.RAILWAY_GIT_COMMIT_SHA:null),
   opsAlertsEnabled:process.env.OPS_ALERTS_ENABLED==='true',

@@ -1,0 +1,93 @@
+/* Keep the sign-in form and its focus target mounted behind the active dialog. */
+body:is(.ob-modal-open,.ph-journey-lock) .auth-signin-dialog[open] {opacity:0}
+body:is(.ob-modal-open,.ph-journey-lock) .auth-signin-dialog::backdrop {background:transparent;backdrop-filter:none}
+.solar-signup .signup-card {display:block;background:white;color:inherit;border-radius:inherit}
+.solar-signup h1:focus {outline:none}
+.signup-heading p,.signup-note,.signup-policies {font-size:14px;margin:10px 0 0;color:var(--cd-muted);overflow-wrap:anywhere}
+.signup-fields {display:flex;flex-direction:column;align-items:stretch;gap:15px;width:100%}
+.signup-fields [data-slot=base],.signup-fields [data-slot=main-wrapper] {min-width:0;width:100%}
+.signup-fields .business-signin-control {display:flex;align-items:center}
+.signup-fields [data-slot=inner-wrapper] {display:flex;align-items:center;min-width:0;width:100%}
+.signup-fields input.business-signin-input {min-width:0;height:auto}
+.signup-fields input::placeholder {color:#737d77}
+.signup-fields button,.signup-actions button,.solar-google button,.signup-banner button {cursor:pointer;border:0}
+.signup-fields button:not([type=submit]),.signup-actions button {color:var(--cd-frame);font:650 13px/1.3 var(--cd-font)}
+.signup-actions {display:flex;align-items:center;margin-top:12px;gap:10px;flex-wrap:wrap}
+.signup-actions :is(.signup-switch,.signup-signin) {
+  flex:1 0 auto;min-height:46px;padding:0 16px;gap:8px;overflow:hidden;
+  border-radius:12px;font-size:14px;font-weight:600;color:var(--cd-frame);
+  background:var(--cd-canvas);
+}
+.signup-actions .signup-signin {background:color-mix(in srgb,var(--cd-accent) 48%,white)}
+.signup-actions .signup-switch[data-hover=true] {background:var(--cd-line)}
+.signup-actions .signup-signin[data-hover=true] {background:var(--cd-accent)}
+.signup-actions button[data-disabled=true] {cursor:default}
+@media(max-width:410px){
+  .signup-actions :is(.signup-switch,.signup-signin) {padding-inline:10px;gap:6px;font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .signup-actions :is(.signup-switch,.signup-signin) {transition:background-color .2s ease,transform .16s ease,opacity .16s ease}
+  .signup-actions .signup-signin svg {transition:transform .2s ease}
+  .signup-actions .signup-signin[data-hover=true] svg {transform:translateX(2px)}
+}
+.solar-signup a {font-size:inherit;color:var(--cd-frame);text-decoration:underline;text-underline-offset:3px}
+.signup-error,.solar-google [role=alert],.google-verification [role=alert] {margin:0;font-size:14px;line-height:1.5;color:#962a3d}
+.solar-google {display:grid;gap:13px;margin:0 0 16px}
+.solar-google button {display:flex;justify-content:center;align-items:center;gap:10px;min-height:46px;background:#f5f6f2;color:#232729;font-size:15px;font-weight:600}
+.solar-google-mark {font-size:20px;font-weight:750}
+.solar-divider {display:flex;align-items:center;gap:14px;font-size:13px;color:#56605b}
+.solar-divider::before,.solar-divider::after {content:"";height:1px;background:#e5e8e3;flex:1}
+.solar-signup :is(button,a):focus-visible,.solar-google button:focus-visible {outline:2px solid #284c30;outline-offset:3px}
+.solar-login-fields:has(.google-verification) > :is(.account-form,.account-links) {display:none}
+@media (max-width:540px){
+  .signup-fields {gap:13px}
+}
+/* The two identity steps and the company application use the same dialog. */
+.solar-signup [data-business-registration] :is(.solar-google,.signup-fields,.signup-actions,.signup-heading) {max-width:490px;margin-inline:auto}
+.cr-progress {margin:0 0 22px}
+.cr-progress>div:first-child {display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px}
+.cr-progress span {color:var(--cd-muted)}
+.cr-progress .cr-track {background:var(--cd-canvas)}
+.cr-progress .cr-fill {background:var(--cd-frame)}
+.cr-progress ol {display:flex;justify-content:space-between;padding:0;margin:14px 0 0;gap:6px;list-style:none;font-size:12px}
+.cr-progress li {display:grid;justify-items:center;gap:4px;color:var(--cd-muted)}
+.cr-progress li span {display:grid;place-items:center;background:var(--cd-canvas);height:23px;width:23px;border-radius:50%}
+.cr-progress li[aria-current] {font-weight:700;color:var(--cd-frame)}
+.cr-progress li[aria-current] span {background:var(--cd-frame);color:white}
+.cr-progress li[data-complete=true] span {background:#ddf4ca;color:#1d5027}
+.solar-signup .cr-form,.solar-signup .cr-fields {width:100%;display:flex;flex-direction:column;align-items:stretch;gap:16px;min-width:0}
+.cr-pair,.cr-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cr-fields fieldset {min-width:0;margin:0;border:0;padding:0}
+.cr-fields legend {margin:0 0 10px;font-size:14px;font-weight:650}
+.cr-fields .cr-select {display:flex;gap:6px;min-width:0;padding:0;margin:0}
+.cr-fields .cr-select [data-slot=label] {position:static;transform:none}
+.cr-fields .cr-select [data-slot=trigger] {height:48px;width:100%}
+.cr-fields [data-slot=base],.cr-fields [data-slot=main-wrapper] {min-width:0}
+.cr-fields input.business-signin-input,.cr-fields textarea {min-width:0;line-height:1.4;border:0;background:transparent;padding:0;box-shadow:none}
+@layer theme {.cr-fields textarea,.cr-fields input.business-signin-input {outline:none!important;box-shadow:none!important}}
+.cr-fields textarea {padding-block:10px;font:inherit;font-size:15px}
+.cr-fields .cr-note {font-size:14px;line-height:1.5;color:var(--cd-muted);margin:0;overflow-wrap:anywhere}
+.cr-options label,.cr-team>div,.cr-review>div {padding:12px;background:var(--cd-canvas);border-radius:13px;margin:0;max-width:none}
+.cr-fields .cr-team {display:grid;gap:8px}
+.cr-team>div,.cr-review>div,.cr-actions {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cr-team>div .auth-field {max-width:86px}
+.cr-team .auth-field .business-signin-control {background:white}
+.cr-review {display:grid;gap:10px}
+.cr-review span {display:block;font-size:14px;color:var(--cd-muted);line-height:1.5;overflow-wrap:anywhere}
+.cr-review>div {align-items:flex-start}
+.cr-review>div>div {min-width:0}
+.cr-actions {flex-wrap:wrap;padding-bottom:2px}
+.cr-actions button,.cr-review button,.cr-card button {border:0;cursor:pointer;font-weight:600}
+.cr-actions button:last-child {margin-left:auto}
+.cr-card .cr-primary {background:var(--cd-frame);color:white;min-height:44px;padding-inline:20px}
+.cr-card button:focus-visible {outline:2px solid var(--cd-frame);outline-offset:2px}
+.cr-loading {height:230px;border-radius:15px}
+@media(max-width:600px){
+ .cr-progress ol {display:none}
+ .cr-pair,.cr-options {grid-template-columns:minmax(0,1fr);gap:12px}
+ .cr-actions {gap:6px}
+ .cr-actions button {min-width:0;padding-inline:10px;font-size:13px}
+ .cr-actions button[type=submit] {width:100%}
+ .cr-review>div {padding:10px}
+ .cr-review button {min-width:48px}
+}

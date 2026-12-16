@@ -34,7 +34,11 @@ businessSignup.post('/business-signup/request',csrf,async(req,res)=>{
   const id=randomUUID(),code=String(randomInt(0,1000000)).padStart(6,'0'),expires=new Date(Date.now()+900000);
   await db.query('INSERT INTO registration_challenges(id,email,session_hash,code_hash,context,expires_at) VALUES($1,$2,$3,$4,$5,$6)',[id,email,req.session.token_hash,privateDigest('signup:'+id+':'+code),seal({flow:'business_email_first',accountType:'business'}),expires]);
   const title='Verify your MY Solar business email',description='Use this code to verify your business account email.';
-  await enqueueMail(db,{kind:'registration_otp',email,referenceHash:id,subject:title,text:'MY SOLAR SOLUTIONS\n\n'+description+'\n\nYour six-digit code is '+code+'. It expires in 15 minutes and can be used once in this browser. Verification does not create a company or activate billing. Never share this code. If you did not request it, ignore this email.',html:otpEmail({title,code,description,expiry:'15 minutes',warning:'Never share this code. MY Solar support will never ask you for it.'}),expiresAt:expires});
+  await enqueueMail(db,{kind:'registration_otp',email,referenceHash:id,subject:title,text:'MY SOLAR SOLUTIONS\n\n'+description+'\n\nYour six-digit code is '+code+'. It expires in 15 minutes and can be used once in this browser. Verification does not create a company or activate billing. Never share this code. If you did not request it, ignore this email.',html:otpEmail({
+    title:'Verify your business email',code,expiry:'15 minutes',
+    description:'Enter this code in the browser where you started signing up. This step only confirms your email address.',
+    footer:'Verification won’t create a company or start billing. If you didn’t sign up, ignore this email.'
+  }),expiresAt:expires});
   await audit(db,{action:'auth.business_signup_code_queued'});return id;
  });res.status(202).json({challenge:id,message:'Verification email queued. Check your inbox and Spam. Delivery is not yet confirmed.'});
 });

@@ -31,7 +31,7 @@ test('registered owner can operate seeded records and rerun the local workspace 
   const [otp] = unseal(job.payload).text.match(/\b\d{6}\b/);
   await expect(owner.request('/auth/business-signup/verify', 'POST', { challenge, otp }));
   await expect(owner.request('/auth/business-signup/complete', 'POST', {
-    challenge, name: 'Demo Business Owner', password: randomBytes(30).toString('base64url')
+    challenge, name: 'Demo Business Owner', password: randomBytes(30).toString('base64url')+'A1!'
   }), 201);
   await owner.session();
   await expect(owner.request('/companies', 'POST', { name, city: 'Kochi', email, phone: '', businessType: 'both' }), 201);

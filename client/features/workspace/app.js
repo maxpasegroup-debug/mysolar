@@ -56,7 +56,7 @@ const routes = {
   '/distributor/public-profile':['distributor','My Public Profile'], '/distributor/white-label':['distributor','Own the Automation'], '/distributor/setup':['distributor','Company setup'], '/distributor/branding':['distributor','Brand identity'], '/distributor/audit':['distributor','Company audit trail'], '/distributor/team':['distributor','Team Management'], '/distributor/employment':['distributor','My employment'],
   '/platform':['public','Platform administration'], '/platform/company':['public','Company review'], '/platform/settings':['public','Proposed commercial settings'], '/platform/referrals':['public','Customer referral programme'], '/platform/audit':['public','Platform activity'],
   '/invitation':['public','Accept company invitation'], '/storefront':['public','Company storefront'],
-  '/customer/home':['customer','Home'], '/customer/login':['public','Customer sign in'], '/register':['public','Create account'], '/recover':['public','Password recovery'], '/reset-password':['public','Reset password'], '/companies':['public','Choose company'],
+  '/customer/home':['customer','Home'], '/customer/login':['public','Customer sign in'], '/recover':['public','Password recovery'], '/reset-password':['public','Reset password'], '/companies':['public','Choose company'],
   '/': ['public','Home'], '/customer':['public','Customer entry'], '/distributor':['public','Distributor entry'],
   '/products/compare':['public','Compare solar products'], '/vendors':['public','Find Solar Companies'], '/products/rooftop-solar':['public','Product details'], '/vendors/sunfield':['public','Distributor details'],
  '/customer/reminders':['customer','Reminder preferences'], '/distributor/automation':['distributor','Reminders & automation'], '/customer/journey':['customer','Track my request'], '/customer/enquiries':['customer','My enquiries'], '/customer/quotations':['customer','My quotations'], '/customer/compare':['customer','Compare quotations'], '/customer/orders':['customer','My orders'], '/customer/installation':['customer','Installation progress'], '/customer/referrals':['customer','Refer a friend'], '/customer/settings':['customer','Profile & settings'],
@@ -171,7 +171,7 @@ function applyTheme() {
   document.documentElement.style.setProperty('--gold',preview?theme.accent:safe(live?.accent_color,themeDefaults.accent));
   document.documentElement.style.setProperty('--ink',safe(live?.secondary_color,'#292b29'));
 }
-const heroRoutes = new Set(['/customer/home','/product','/customer/login','/distributor/login','/admin/login','/distributor/dashboard','/platform','/platform/company','/platform/catalogue','/platform/offers','/platform/subscriptions','/platform/plans','/platform/commercial-history']);
+const heroRoutes = new Set(['/customer/home','/product','/customer/login','/distributor/login','/admin/login','/admin/recover','/recover','/reset-password','/account-security','/distributor/dashboard','/platform','/platform/company','/platform/catalogue','/platform/offers','/platform/subscriptions','/platform/plans','/platform/commercial-history']);
 let heroScreens, heroStyles, heroLoad, heroFailed = false;
 function loadWorkspaceScreens() {
   return window.loadSolarScreens ? window.loadSolarScreens() : import(/* turbopackIgnore: true */ /* webpackIgnore: true */ '/dist/ui/screens.js');
@@ -249,20 +249,42 @@ function render(focus=false) {
   const previousPath = currentPath;
   let hash=workspaceRoute.hash;
   const oldPath=hash.slice(1).split('?')[0];
+  const registerParams=oldPath==='/register'?new URLSearchParams(hash.split('?')[1]):null;
   const destination=Journey.resolvePath(oldPath);
   const businessHome=Account.homeRedirect(hash);
-  if (businessHome || destination!==oldPath) {
+  if (registerParams && !businessHome) {
+    hash='#/';
+    if (!Account.session.loading) {
+      // Consume a legacy signup URL without leaving a registration entry in Back history.
+      history.replaceState(null,'',globalThis.SolarNavigation?'/':location.pathname+location.search);
+      if (Account.user) { Account.navigate(Account.home); return; }
+    }
+  } else if (businessHome || destination!==oldPath) {
     hash=businessHome?'#'+businessHome:'#'+destination+hash.slice(1+oldPath.length);
     if (workspaceRoute.replaceFragment) workspaceRoute.replaceFragment(hash);
     else history.replaceState(history.state,'',hash);
   }
-  if(window.MobileAuth)MobileAuth.cleanupLogin();
+  if(window.LoginDialog)LoginDialog.cleanupLogin();
   PublicHeader.cleanup();
   Landing.cleanup();
   if(hash===renderedHash && oldPath==='/customer/quotations') window.Purchase?.rememberQuotationFilters();
   heroScreens?.cleanup();
   currentPath=(hash.slice(1)||'/').split('?')[0];
   renderedHash=hash;
+  if (Account.session.privateDemo && Account.user?.emailVerified && currentPath==='/distributor/dashboard') {
+    if (!prepareHeroScreen(true)) return;
+    document.body.classList.remove('lp-active','business-workspace-screen','distributor-os','boss-active');
+    document.title='Private demo · MY SOLAR';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#edf0ed');
+    const host=document.createElement('main');
+    host.id='main';
+    host.tabIndex=-1;
+    document.getElementById('app').replaceChildren(host);
+    if (heroScreens) heroScreens.mountPrivateDemo(host);
+    else host.textContent='Could not load the private dashboard. Refresh to try again.';
+    if (focus) host.focus();
+    return;
+  }
   if(window.Experience)Experience.prepareRoute(currentPath);
   const customerMarketplace=Account.user&&(
     ['/search','/product'].includes(currentPath)||
@@ -275,13 +297,11 @@ function render(focus=false) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', chromeColor);
   const skipLink=document.querySelector('.skip-link');
   if(skipLink)skipLink.textContent=channel==='customer'?t('Skip to content'):'Skip to content';
-  const pinRecovery=currentPath==='/recover' && window.MobileAuth && !MobileAuth.emailMode();
-  if(pinRecovery)document.title='Reset your PIN · MY SOLAR';
   const customerWorkspace=channel==='customer'&&!Account.isDemo()&&Boolean(window.CustomerDashboard);
   const directory=window.Experience?.isCompanyDirectory(currentPath)&&!Account.isDemo();
   if(directory)document.title=t('Find Solar Companies')+' · MY SOLAR';
   if(currentPath==='/customer/home')document.title=t('Home')+' · MY SOLAR';
-  const fullHeroScreen=heroRoutes.has(currentPath)||directory||pinRecovery;
+  const fullHeroScreen=heroRoutes.has(currentPath)||directory;
   const enhanced=fullHeroScreen||customerWorkspace||channel!=='public'||currentPath.startsWith('/platform/')||(currentPath==='/search'&&!Account.isDemo());
   // Legacy pages only need the component bundle while displaying a pending resource.
   const legacyContent=enhanced?null:pageContent(currentPath);
@@ -308,9 +328,9 @@ function render(focus=false) {
   if(window.Commercial)Commercial.decorate();
   if(window.BusinessAccess)BusinessAccess.decorate();
   PublicHeader.mount();
-  if(window.BusinessOnboarding)BusinessOnboarding.mount();
+  if(window.BusinessOnboarding)BusinessOnboarding.mount(registerParams);
   if(window.SiaWelcome)SiaWelcome.decorate();
-  const signinOpen=window.MobileAuth&&MobileAuth.mountLogin();
+  const signinOpen=window.LoginDialog&&LoginDialog.mountLogin();
   Landing.mount();
   if (!signinOpen) {
     const tabs = focusedRecordTab && document.querySelector('[data-purchase-route-tabs="operations"]');

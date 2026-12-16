@@ -1,3 +1,4 @@
+import {passwordError} from '../../shared/password-policy.js';
 import { badInput } from '../errors.js';
 const markup = /<[a-z/!?]/i;
 const reservedKeys = new Set(['__proto__', 'prototype', 'constructor']);
@@ -31,7 +32,8 @@ export function email(value) {
   return result;
 }
 export function password(value) {
-  if (typeof value !== 'string' || value.length < 12 || value.length > 128 || Buffer.byteLength(value) > 512) throw badInput('Use a password between 12 and 128 characters.');
+  const error = passwordError(value);
+  if (error) throw badInput(error);
   return value;
 }
 // Authentication must verify an existing credential, not apply a new-password

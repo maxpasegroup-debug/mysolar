@@ -39,11 +39,29 @@ For the business owner demo, sign in as `owner@workspace-demo.example.invalid` a
 
 GraphQL queries at `POST /api/graphql` read application data. REST commands continue to submit forms and update records. The browser bootstraps with `GET /api/auth/session`, keeps the CSRF value in memory and sends it on subsequent API calls. Its HttpOnly session cookie is verified against the session database for expiration, revocation and account context. Downloads also send the CSRF header. The Razorpay webhook verifies the provider signature on its original request bytes.
 
-## Email verification and PIN sign-in
+## Email and Google sign-in
 
-Email signup and account recovery use a six-digit code sent through the configured mail worker. For Resend, set `RESEND_API_KEY`, a verified `MAIL_FROM` sender and `DATA_ENCRYPTION_KEY` on the server and worker. Start the worker with `npm run worker:mail`. Existing SMTP configuration is also supported.
+All registrations, including Google signup, and password resets use a six-digit code sent through the configured mail worker. For Resend, set `RESEND_API_KEY`, a verified `MAIL_FROM` sender and `DATA_ENCRYPTION_KEY` on the server and worker. Use the full Resend secret beginning with `re_`. The key ID and masked CSV export cannot authenticate. With mail configured, `npm run dev` starts the worker alongside the API. Restart the development server after editing the environment. For production, run `npm run worker:mail` separately. Existing SMTP configuration is also supported.
 
-Customers sign in with their registered mobile number and PIN. Email users sign in with their password. Either sign-in method still requires an authenticator or recovery code when the account has MFA enabled. A forgotten PIN can be recovered through the account’s verified email. Accounts without a verified recovery address can contact support.
+Customers, business users and administrators sign in with email and password or Google. MFA and administrator grants still apply. Email signup collects a company name for new business owners. After verification, new owners continue in the same modal to complete company details, location, listing preferences, products and team planning. Continue and Finish later save a private encrypted draft. Open Company setup from Business Home to resume. Only Submit for review creates the company and requests independent review. If a later request fails, the owner can retry or open the saved company in Company setup. Registration does not activate the company, publish the listing, invite staff or start a subscription. Invited staff and private demo accounts skip company registration.
+
+Apply migration `061_google_identity.sql` through `npm run db:migrate` before enabling Google. Configure a Google OAuth web application with the exact redirect URI `${APP_ORIGIN}/google/callback` and set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and the existing `DATA_ENCRYPTION_KEY` on the API. Leave the Google credentials unset for email-only access. Google sign-in accepts verified Gmail and Google Workspace addresses. First sign-in links an existing verified matching email only after account checks succeed. Google-created users can set a password through email recovery before password-protected account changes.
+
+Before switching an existing deployment, confirm that former PIN users have a verified, reachable recovery email. They can use Forgot password to set a password. Accounts without a verified address need identity verification by support. Keep the existing user records and historical credentials intact. Never infer identity from a contact phone.
+
+## Private sample workspace
+
+Set the API variable `PRIVATE_DEMO_EMAIL` to a single dedicated Business account email. Leave it empty to disable the preview. Keep this value on the server. Apply the pending migrations through `npm run db:migrate` before starting the new API. Migration `062_private_demo.sql` creates an empty table for sample records. It does not create accounts, companies, credentials or permission grants.
+
+Register through the usual Business signup and complete email verification in that environment. An existing unverified Business login opens Account security for verification. Sign in at `/distributor/login`. The first verified session prepares 108 sample records per section across seven customer, eight owner and six platform admin sections. The three views are read-only. GraphQL reads use the same session checks as the REST resource at `/api/auth/private-demo?view=owner&section=leads`. Changing the view never changes the authentication role.
+
+Development and production keep separate accounts and verification state. Do not use an address that needs live access. Removing the variable and restarting the API restores the underlying account's ordinary access. The sample rows remain isolated by user ID. A code rollback can leave the additive migration in place.
+
+After building, run the following check with local PostgreSQL, Chromium and a matching ChromeDriver installed. It starts a disposable cluster and uses a test mailbox.
+
+```sh
+PRIVATE_DEMO_BROWSER=1 POSTGRES_BIN=/usr/lib/postgresql/18/bin node scripts/verify-postgres.mjs private-demo.integration.test.mjs private-demo.browser.test.mjs
+```
 
 ## Verification and production runners
 

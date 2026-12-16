@@ -18,6 +18,8 @@ test('051 preserves populated legacy identities, coverage, reviews, enquiries an
  const snapshot=async()=>{const rows={};for(const table of tables)rows[table]=(await db.query(`SELECT to_jsonb(x) AS row FROM ${table} x ORDER BY to_jsonb(x)::text`)).rows;return rows;};
  const before=await snapshot(),areas=(await db.query('SELECT to_jsonb(a) AS row FROM company_service_areas a')).rows;
  await env.applyMigrations(db);await env.applyMigrations(db);
+ // 061 adds an optional Google binding. It must remain unset on every existing user.
+ for(const {row} of before.users)row.google_subject=null;
  assert.deepEqual(await snapshot(),before);assert.deepEqual((await db.query("SELECT to_jsonb(a)-'locality_reference_id' AS row FROM company_service_areas a")).rows,areas);
  assert.equal((await db.query('SELECT locality_reference_id FROM company_service_areas')).rows[0].locality_reference_id,null);
  assert.equal((await db.query('SELECT count(*)::int n FROM postal_localities')).rows[0].n,0);

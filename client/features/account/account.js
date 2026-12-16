@@ -3,14 +3,14 @@ window.Account = (() => {
  const routeLocation = globalThis.SolarNavigation || globalThis.location;
   let state={loading:true,error:'',user:null,companies:[],activeCompany:null,permissions:[],customerPermissions:[],csrfToken:''};
   let resources=new Map();let generation=0;let pending=null;let flash='';let resetToken='';let submitting=false;let passwordChallenge=null;let recoveryPurpose='customer';
-  const authPaths=['/admin/login','/admin/recover','/account/reminders','/account-security','/customer/login','/distributor/login','/register','/recover','/reset-password','/distributor/onboarding','/companies','/invitation'];
+  const authPaths=['/admin/login','/admin/recover','/account/reminders','/account-security','/customer/login','/distributor/login','/recover','/reset-password','/distributor/onboarding','/companies','/invitation'];
   const path=()=> (routeLocation.hash.slice(1)||'/').split('?')[0];
   const isDemo=()=>new URLSearchParams(routeLocation.hash.split('?')[1]||'').get('demo')==='1';
   const isPrivate=p=>p==='/sia'||p.startsWith('/platform')||(p.startsWith('/customer/')&&!authPaths.includes(p))||(p.startsWith('/distributor/')&&!authPaths.includes(p));
   const e=value=>escapeHTML(value ?? '');
   const businessAccount=()=>state.user?.accountType==='business'||!state.user?.accountType&&Boolean(state.companies?.length);
   const home=()=>businessAccount()?'/distributor/dashboard':'/customer/home';
-  const accountBoundary=()=>'<section class="panel settings-panel"><h1>Use your separate '+(businessAccount()?'customer':'business')+' account</h1><p>Customer and business workspaces use separate accounts. Each needs its own email and mobile number. Sign out before registering or signing in to the other account.</p>'+link(home(),'Back to my workspace','btn secondary')+'<button class="btn primary" data-account-action="logout">Sign out</button></section>';
+  const accountBoundary=()=>'<section class="panel settings-panel"><h1>Use your separate '+(businessAccount()?'customer':'business')+' account</h1><p>Customer and business workspaces use separate accounts. Each needs its own email address. Sign out before registering or signing in to the other account.</p>'+link(home(),'Back to my workspace','btn secondary')+'<button class="btn primary" data-account-action="logout">Sign out</button></section>';
   const has=permission=>state.permissions.includes(permission);
   function captureReset() {
     if(path()!=='/reset-password')return;
@@ -127,14 +127,19 @@ window.Account = (() => {
   function accountFrame(title,description,content){return `<div class="auth-layout"><div><p class="eyebrow">MY SOLAR · YOUR ACCOUNT</p><h1>${title}</h1><p class="muted">${description}</p><div class="auth-art">${icon('sun')}</div></div><section class="panel settings-panel">${content}</section></div>`;}
   function loginPage(distributor=false) {
     if(state.user){const target=Organization.hasInvitation()?'/invitation':home();if(path()!==target)queueMicrotask(()=>navigate(target));return loading();}
-    if(!distributor)return MobileAuth.login({customer:true});
-    if(window.MobileAuth&&!MobileAuth.emailMode())return MobileAuth.login();
-    return '<div class="auth-login"><section data-business-email-signin class="panel settings-panel" aria-labelledby="signin-title"><h1 id="signin-title">Sign in</h1>'+form('account-login',field('Email address','email','email','','required autocomplete="username" maxlength="254"')+field('Password','password','password','','required autocomplete="current-password" minlength="12" maxlength="128"')+'<label>Account type<select name="accountType"><option value="customer" '+(!distributor?'selected':'')+'>Customer</option><option value="business" '+(distributor?'selected':'')+'>Business</option></select></label>','Sign in',state.error||flash)+'<div class="account-links">'+link(Journey.authPath('/recover'),'Forgot password?','text-link')+(window.MobileAuth?MobileAuth.switchButton():'')+'</div></section></div>';
+    const role=distributor?'business':'customer';
+    const fields=field('Email address','email','email','','required autocomplete="username" maxlength="254"')+
+      field('Password','password','password','','required autocomplete="current-password" maxlength="128"')+
+      '<input type="hidden" name="accountType" value="'+role+'">';
+    return '<div class="auth-login" data-audience="'+role+'"><section data-business-email-signin class="panel settings-panel" aria-labelledby="signin-title">'+
+      '<h1 id="signin-title">'+(distributor?'Business':'Customer')+' sign in</h1>'+form('account-login',fields,'Sign in',state.error||flash)+
+      '<div class="account-links">'+link(Journey.authPath('/recover'),'Forgot password?','text-link')+
+      link(Journey.authPath('/register?journey='+(distributor?'distributor':'customer')),'Create account','text-link')+'</div></section></div>';
   }
   function adminLoginPage(recovery=false){
     const authorised=(state.platformPermissions||[]).includes('platform.companies.read');
     if(state.user&&authorised&&!recovery){queueMicrotask(()=>navigate('/platform'));return loading();}
-    const content=state.user&&!recovery?'<p class="account-feedback" role="alert">This account cannot access platform administration. Sign out to use an authorised administrator account.</p><button class="btn primary" data-account-action="logout">Sign out</button>':recovery?form('account-admin-recover',field('Email address','email','email','','required autocomplete="email" maxlength="254"'),'Request recovery',flash)+link('/admin/login','Back to Administrator Login','text-link'):form('account-login','<input type="hidden" name="purpose" value="platform">'+field('Email address','email','email','','required autocomplete="username" maxlength="254"')+field('Password','password','password','','required autocomplete="current-password" maxlength="128"'),'Sign in',state.error||flash)+'<div class="account-links">'+link('/admin/recover','Forgot password?','text-link')+'</div>';
+    const content=state.user&&!recovery?'<p class="account-feedback" role="alert">This account cannot access platform administration. Sign out to use an authorised administrator account.</p><button class="btn primary" data-account-action="logout">Sign out</button>':recovery?passwordCodeForm(true)+link('/admin/login','Back to Administrator Login','text-link'):form('account-login','<input type="hidden" name="purpose" value="platform">'+field('Email address','email','email','','required autocomplete="username" maxlength="254"')+field('Password','password','password','','required autocomplete="current-password" maxlength="128"'),'Sign in',state.error||flash)+'<div class="account-links">'+link('/admin/recover','Forgot password?','text-link')+'</div>';
     return '<div class="admin-login"><section class="panel settings-panel" aria-labelledby="admin-signin-title"><p class="eyebrow">PLATFORM ADMINISTRATION</p><h1 id="admin-signin-title">'+(recovery?'Administrator password recovery':'MY SOLAR — Administrator Login')+'</h1><p class="admin-login-intro">'+(recovery?'Use the email address of your existing administrator account. Recovery does not grant administrator access.':'Secure access for authorised MY SOLAR platform administrators.')+'</p>'+content+'</section></div>';
   }
   function requestLoginCode(f){
@@ -143,22 +148,40 @@ window.Account = (() => {
       return;
     }
     if(!f.elements.code){const group=document.createElement('div');group.dataset.loginVerification='';group.innerHTML=field('Authenticator or recovery code','code','text','','required autocomplete="one-time-code" maxlength="32"')+'<button class="btn secondary" type="button" data-login-back>Back to sign in</button>';f.querySelector('#account-feedback').before(group);}
-    f.querySelectorAll('label').forEach(label=>{if(label.querySelector('[name=email],[name=password],[name=mobile],[name=pin]'))label.hidden=true;});f.querySelector('button[type=submit]').firstChild.textContent='Verify and sign in';f.elements.code.focus();
+    f.querySelectorAll('label').forEach(label=>{if(label.querySelector('[name=email],[name=password]'))label.hidden=true;});f.querySelector('button[type=submit]').firstChild.textContent='Verify and sign in';f.elements.code.focus();
   }
-  function registerPage(){if(state.user)return loginPage();const business=new URLSearchParams(routeLocation.hash.split('?')[1]||'').get('journey')==='distributor';return accountFrame(business?'Your solar business starts here.':'Your solar journey starts here.','SIA will guide account creation and email verification. Your profile can wait.','<button type="button" class="btn primary" '+(business?'data-business-start':'data-customer-start')+'>Start with SIA</button>'+link(business?'/distributor/login':'/customer/login','Already registered? Sign in','text-link'));}
-  function legacyRecoveryPage(reset=false){if(!reset&&window.MobileAuth&&!MobileAuth.emailMode())return MobileAuth.recovery(recoveryPurpose);return accountFrame(reset?'A fresh start.':'Let’s help you<br>find your way back.',reset?'Use the one-time link provided to your email address.':'Recovery availability depends on the platform’s email configuration.',`<h2>${reset?'Reset your password':'Password recovery'}</h2>${!reset&&!state.recoveryAvailable?'<p class="info-callout">Email recovery is not configured. No email will be sent.</p>':''}${reset&&!resetToken?'<p class="account-feedback">Open a valid reset link from your email. Tokens are not displayed here.</p>':form(reset?'account-reset':'account-recover',reset?field('New password · 12–128 characters','password','password','','required autocomplete="new-password" minlength="12" maxlength="128"'):field('Account email address','email','email','','required autocomplete="email" maxlength="254"')+'<label>Account type<select name="accountType"><option value="customer">Customer</option><option value="business">Business</option></select></label>',reset?'Change password':'Request recovery')}${link(Journey.authPath('/customer/login'),'Back to sign in','text-link')}${!reset&&window.MobileAuth?MobileAuth.switchButton():''}`);}
-  function recoveryPage(reset=false){
-    if(reset)return legacyRecoveryPage(true);
-    if(window.MobileAuth&&!MobileAuth.emailMode())return MobileAuth.recovery(recoveryPurpose);
+  function resetLinkPage(){
+    const content=resetToken?form('account-reset',field('New password','password','password','','required autocomplete="new-password" minlength="6" maxlength="100"'),'Change password'):'<p class="account-feedback">Open a valid reset link from your email.</p>';
+    return accountFrame('A fresh start.','Use the one-time link provided to your email address.',content+link('/customer/login','Back to sign in','text-link'));
+  }
+  function passwordCodeForm(admin=false){
     const confirm=Boolean(passwordChallenge);
-    const fields=confirm?field('Six-digit code from your email','otp','text','','required inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code"')+field('New password','password','password','','required autocomplete="new-password" minlength="12" maxlength="128"')+field('Confirm new password','confirmPassword','password','','required autocomplete="new-password" minlength="12" maxlength="128"'):field('Email address','email','email','','required autocomplete="email" maxlength="254"')+'<label>Account type<select name="accountType"><option value="customer" '+(recoveryPurpose==='customer'?'selected':'')+'>Customer</option><option value="business" '+(recoveryPurpose==='business'?'selected':'')+'>Business</option></select></label>';
-    return accountFrame('Reset your password.',confirm?'Enter the code in this browser and choose a new password.':'We will email a single-use code for your selected account.', '<h2>'+(confirm?'Check your email':'Forgot password?')+'</h2>'+(!state.recoveryAvailable?'<p class="info-callout">Recovery email is unavailable. No code will be sent.</p>':'')+(confirm?'<p>The code expires after 15 minutes. Check Spam too. Opening this screen does not confirm email delivery.</p>':'<p>Customer and business accounts use different email addresses. Choose the type of account you want to reset.</p>')+form(confirm?'account-password-code-confirm':'account-password-code-request',fields,confirm?'Set new password':'Send reset code')+(confirm?'<button type="button" class="text-link" data-password-code-restart>Change details or request a new code</button>':'')+link(Journey.authPath(recoveryPurpose==='business'?'/distributor/login':'/customer/login'),'Back to sign in','text-link'));
+    const fields=confirm?field('Six-digit code from your email','otp','text','','required inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code"')+field('New password','password','password','','required autocomplete="new-password" minlength="6" maxlength="100"')+field('Confirm new password','confirmPassword','password','','required autocomplete="new-password" minlength="6" maxlength="100"'):field('Email address','email','email','','required autocomplete="email" maxlength="254"')+'<label>Account type<select name="accountType"><option value="customer" '+(recoveryPurpose==='customer'?'selected':'')+'>Customer</option><option value="business" '+(recoveryPurpose==='business'?'selected':'')+'>Business</option></select></label>';
+    const body=admin&&!confirm?field('Email address','email','email','','required autocomplete="email" maxlength="254"')+'<input type="hidden" name="accountType" value="platform">':fields;
+    return form(confirm?'account-password-code-confirm':'account-password-code-request',body,confirm?'Set new password':'Send reset code',flash)+
+      (confirm?'<button type="button" class="text-link" data-password-code-restart>Change details or request a new code</button>':'');
+  }
+  function recoveryPage(reset=false){
+    if(reset)return resetLinkPage();
+    const confirm=Boolean(passwordChallenge);
+    const role=recoveryPurpose==='business'?'business':'customer';
+    const intro=confirm?'Enter the code in this browser within 15 minutes. If you used mobile sign-in, your email must already be verified. Contact support if you can’t sign in to verify it.':'Choose the account type you registered with and enter its email address.';
+    return '<div class="auth-login" data-audience="'+role+'"><section data-business-email-signin>'+
+      '<h1 id="signin-title">'+(confirm?'Check your email':'Reset your password')+'</h1>'+
+      '<p id="signin-intro" class="auth-signin-intro">'+intro+'</p>'+passwordCodeForm()+
+      '<div class="account-links">'+link(Journey.authPath(role==='business'?'/distributor/login':'/customer/login'),'Back to sign in','text-link')+'</div></section></div>';
   }
   function onboarding(){
     if(!state.user)return accountFrame('Grow your solar business.','One account for distributors and installers.',Workspace.journey(1)+link('/register?journey=distributor','Create your account '+icon('arrow'),'btn primary')+link('/distributor/login?journey=distributor','Already registered? Log in','text-link'));
     return SiaWelcome.setup();
   }
   function homeRedirect(fragment) {
+    if (state.privateDemo && state.user && !state.loading) {
+      const destination=state.user.emailVerified?'/distributor/dashboard':'/account-security';
+      const pathname=fragment.slice(1).split('?')[0];
+      if (pathname==='/account-security' && !state.user.emailVerified) return null;
+      return fragment==='#'+destination?null:destination;
+    }
     if (state.loading || state.error || !state.user || !businessAccount() || isDemo()) return null;
     const [pathname, search] = fragment.slice(1).split('?');
     if (pathname === '/companies') return '/distributor/dashboard' + (state.companies.length > 1 ? '?companies=1' : '');
@@ -244,7 +267,7 @@ window.Account = (() => {
     if(p==='/account-security')return state.user?AccountSecurity.page():loginPage(false);
     if(p==='/invitation')return Organization.page(p);
     if(p==='/customer/login'||p==='/distributor/login')return loginPage(p.startsWith('/distributor'));
-    if(p==='/register')return registerPage();if(p==='/recover')return recoveryPage();if(p==='/reset-password')return recoveryPage(true);
+    if(p==='/recover')return recoveryPage();if(p==='/reset-password')return recoveryPage(true);
     if(state.user&&state.user.accountType&&((p.startsWith('/customer/')&&!authPaths.includes(p)&&businessAccount())||((p.startsWith('/distributor/')&&!['/distributor/login'].includes(p)||p==='/companies')&&!businessAccount())))return accountBoundary();
     if(p==='/distributor/onboarding')return state.error?problem(state.error):onboarding();if(p==='/companies')return state.error?problem(state.error):state.user?SiaWelcome.business():loginPage(true);
     if(state.error)return problem(state.error);if(!state.user)return p.startsWith('/platform')?adminLoginPage():loginPage(!p.startsWith('/customer/'));
@@ -297,12 +320,14 @@ window.Account = (() => {
     if(!state.csrfToken)await refresh({preserveForm:true,deferRender:true});
       if(!state.csrfToken)throw new Error(state.error||'Your security session is unavailable. Refresh the page before continuing.');
     const accountType=Organization.hasInvitation()&&Organization.registrationAccountType?Organization.registrationAccountType():audience==='distributor'?'business':'customer';
-    if(state.localPinSignup && data.mobile && data.pin && !data.challenge && !Organization.hasInvitation() && !data.referralCode){
-      await api('/auth/pin/local/register','POST',{name:data.name,email:data.email,mobile:data.mobile,countryCode:data.countryCode,pin:data.pin,accountType,legalConsent:LegalConsent.payload(data,accountType)});
-      MobileAuth.useMobile();
-    } else if(data.mobile&&!data.challenge){const result=await api('/auth/pin/register/request','POST',{name:data.name,email:data.email,mobile:data.mobile,countryCode:data.countryCode||'+91',accountType,...(data.previousChallenge?{previousChallenge:data.previousChallenge}:{}),...(data.referralCode?{referralCode:data.referralCode}:{}),...(Organization.registrationToken?.()?{invitationToken:Organization.registrationToken()}: {})});return {...result,pending:true,accountType};}
-    else if(data.challenge){if(data.pin){await api('/auth/pin/register/confirm','POST',{challenge:data.challenge,otp:data.otp,pin:data.pin,legalConsent:LegalConsent.payload(data,accountType)});MobileAuth.useMobile();}else {await api('/auth/register/confirm','POST',{challenge:data.challenge,otp:data.otp,legalConsent:LegalConsent.payload(data,accountType)});MobileAuth.useEmail();}}
-    else {const result=await api('/auth/register','POST',{name:data.name,email:data.email,password:data.password,accountType,...(Organization.registrationToken?.()?{invitationToken:Organization.registrationToken()}: {})});return {...result,pending:true,emailSignup:true,accountType,email:data.email};}
+    const invitationToken=Organization.registrationToken?.();
+    const details={name:data.name,companyName:data.companyName,referralCode:data.referralCode,...(invitationToken?{invitationToken}:{})};
+    if(data.challenge){
+      await api('/auth/register/confirm','POST',{challenge:data.challenge,otp:data.otp,legalConsent:LegalConsent.payload(data,accountType)});
+    }else{
+      const result=data.ticket?await api('/auth/google/complete','POST',{...details,ticket:data.ticket}):await api('/auth/register','POST',{...details,email:data.email,password:data.password,accountType});
+      return {...result,pending:true,accountType,email:data.email};
+    }
     await refresh({...options,deferRender:options.deferRender&&Boolean(document.querySelector('[data-onboarding-form]'))});
     const signedIn=Boolean(state.user)&&!state.error;
     const next=signedIn?(Organization.hasInvitation()?'/invitation':home()):
@@ -333,16 +358,13 @@ window.Account = (() => {
       if(pending)await pending;
       if(!state.csrfToken)throw new Error(state.error||'Refresh your security session before continuing.');
       if(f.id==='account-login'){
-        if(!data.purpose&&!data.mobile&&!data.accountType)data.accountType=path().startsWith('/distributor')?'business':'customer';
-        try{await api(data.mobile?'/auth/pin/login':'/auth/login','POST',data);}
+        if(!data.purpose&&!data.accountType)data.accountType=path().startsWith('/distributor')?'business':'customer';
+        try{await api('/auth/login','POST',data);}
         catch(error){if(error.code==='MFA_REQUIRED')requestLoginCode(f);throw error;}
         await finishLogin(data.purpose);
       }
-      else if(f.id==='account-register'){const journey=new URLSearchParams(routeLocation.hash.split('?')[1]||'').get('journey');const result=await createPersonalAccount(data,journey==='distributor'?'distributor':'customer');if(result.pending)(result.emailSignup?MobileAuth.requestEmailConfirmation:MobileAuth.requestConfirmation)(f,result);else navigate(result.next);}
       else if(f.id==='account-password-code-request'){recoveryPurpose=data.accountType;const result=await api('/auth/password-reset/request','POST',data);passwordChallenge=result.challenge;flash=result.message;render();document.querySelector('[name=otp]')?.focus();}
-      else if(f.id==='account-password-code-confirm'){if(data.password!==data.confirmPassword)throw new Error('The passwords do not match.');const result=await api('/auth/password-reset/confirm','POST',{challenge:passwordChallenge,otp:data.otp,password:data.password});passwordChallenge=null;f.reset();await refresh();flash=result.message;navigate(recoveryPurpose==='business'?'/distributor/login':'/customer/login');}
-      else if(f.id==='account-admin-recover'){const result=await api('/auth/recover','POST',data);flash=result.message;f.reset();render();}
-      else if(f.id==='account-recover'){data.accountType=data.accountType||'customer';const result=await api('/auth/recover','POST',data);flash=result.message;render();}
+      else if(f.id==='account-password-code-confirm'){if(data.password!==data.confirmPassword)throw new Error('The passwords do not match.');const result=await api('/auth/password-reset/confirm','POST',{challenge:passwordChallenge,otp:data.otp,password:data.password});passwordChallenge=null;f.reset();await refresh();flash=result.message;navigate(recoveryPurpose==='platform'?'/admin/login':recoveryPurpose==='business'?'/distributor/login':'/customer/login');}
       else if(f.id==='account-reset'){const result=await api('/auth/reset-password','POST',{...data,token:resetToken});resetToken='';await refresh();flash=result.message;navigate('/customer/login');}
       else if(f.id==='account-company-create'){const location=CompanyLocation.values(f),workspacePlan=SiaCompanySetup.values(f),publicListing=workspacePlan.publicListing;delete workspacePlan.publicListing;const payload={operationKey:data.operationKey,name:data.name,email:data.email,phone:workspacePlan.emergencyContact,...location,city:data.city?.trim()||location.district,businessPreset:Workspace.selectedPreset(f),businessType:Workspace.selectedBusinessType(f),workspacePlan,publicListing};await api('/companies','POST',payload);await refresh();navigate('/distributor/dashboard');}
       else if(f.id==='account-profile'){const result=await api('/customer/profile','PATCH',data);await refresh();flash=result.message;locale=data.language;render();}
@@ -355,7 +377,7 @@ window.Account = (() => {
   document.addEventListener('click',event=>{
     if(event.target.closest('[data-password-code-restart]')){passwordChallenge=null;flash='';render();return;}
     const recoveryLink=event.target.closest('a[href^="#/recover"]');if(recoveryLink){recoveryPurpose=document.querySelector('#account-login [name=accountType]')?.value||(path().startsWith('/distributor')?'business':'customer');}
-    const back=event.target.closest('[data-login-back]');if(back){flash='';const f=back.closest('form');f.querySelector('[data-login-verification]')?.remove();f.querySelectorAll('label').forEach(label=>label.hidden=false);f.querySelector('button[type=submit]').firstChild.textContent='Sign in';f.querySelector('#account-feedback').textContent='';const credential=f.elements.pin||f.elements.password;
+    const back=event.target.closest('[data-login-back]');if(back){flash='';const f=back.closest('form');f.querySelector('[data-login-verification]')?.remove();f.querySelectorAll('label').forEach(label=>label.hidden=false);f.querySelector('button[type=submit]').firstChild.textContent='Sign in';f.querySelector('#account-feedback').textContent='';const credential=f.elements.password;
       credential.setRangeText('',0,credential.value.length,'start');
       credential.dispatchEvent(new Event('input',{bubbles:true}));
       credential.focus();return;}
@@ -367,11 +389,11 @@ window.Account = (() => {
     const target=event.target.closest('[data-account-action]');if(!target)return;
     void run(async()=>{switch(target.dataset.accountAction){
       case 'refresh':await refresh();break;
-      case 'logout':case 'logout-all':{const administrator=path().startsWith('/admin/')||path().startsWith('/platform'),customer=!administrator&&!businessAccount();await api(target.dataset.accountAction==='logout'?'/auth/logout':'/auth/logout-all','POST',{});resources.clear();if(customer)MobileAuth.useMobile();else MobileAuth.useEmail();passwordChallenge=null;await refresh();flash='You have been signed out.';navigate(administrator?'/admin/login':'/customer/login');break;}
+      case 'logout':case 'logout-all':{const administrator=path().startsWith('/admin/')||path().startsWith('/platform'),customer=!administrator&&!businessAccount();await api(target.dataset.accountAction==='logout'?'/auth/logout':'/auth/logout-all','POST',{});resources.clear();passwordChallenge=null;await refresh();flash='You have been signed out.';navigate(administrator?'/admin/login':customer?'/customer/login':'/distributor/login');break;}
       case 'select-company':await selectCompany(target.dataset.company);break;
     }});
   });
-  window.addEventListener('hashchange',()=>{captureReset();if(path()!=='/recover')passwordChallenge=null;if(window.Marketplace&&Marketplace.isPublic(path())||window.Experience&&Experience.isStorefront(path()))resources.clear();if(!isDemo()&&(authPaths.includes(path())||isPrivate(path()))&&Date.now()-lastSessionAt>30000)void refresh({preserveForm:document.querySelector('[data-admin-page-view]')?.dataset.adminPageView===path()});});
+  window.addEventListener('hashchange',()=>{captureReset();if(path()!==(recoveryPurpose==='platform'?'/admin/recover':'/recover'))passwordChallenge=null;if(path()==='/recover'&&recoveryPurpose==='platform')recoveryPurpose='customer';if(window.Marketplace&&Marketplace.isPublic(path())||window.Experience&&Experience.isStorefront(path()))resources.clear();if(!isDemo()&&(authPaths.includes(path())||isPrivate(path()))&&Date.now()-lastSessionAt>30000)void refresh({preserveForm:document.querySelector('[data-admin-page-view]')?.dataset.adminPageView===path()});});
   window.addEventListener('focus',()=>{if(!isDemo()&&(isPrivate(path())||authPaths.includes(path()))&&Date.now()-lastSessionAt>15000)void refresh({preserveForm:true});});
   return {init:refresh,page,channel,homeRedirect,selectCompany,isDemo,navAllowed,navPreviewAllowed,person,api,refresh,resource,pagedRegion,loadResourcePage,loading,run,navigate,feedback,form,field,roleLabel,invalidate(){resources.clear();},
     finishLogin,

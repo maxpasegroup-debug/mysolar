@@ -263,7 +263,7 @@ body.solar-dashboard-screen :is(.customer-desktop-shell .cd-sidebar,.sidebar) :i
 }
 body.solar-dashboard-screen .sidebar .active:focus-visible { outline-color: var(--dashboard-accent); outline-offset: -4px; }
 body.solar-dashboard-screen .sidebar:not([data-drawer]) { transition: width var(--rail-motion); }
-body.solar-dashboard-screen:has(.sidebar:not([data-drawer])) :is(.workspace,.cd-header,.cd-footer) {
+body.solar-dashboard-screen:has(.sidebar:not([data-drawer])) :is(.workspace,.cd-header) {
   margin-inline: var(--rail-offset) 0;
   transition: margin-inline-start var(--rail-motion);
 }
@@ -300,6 +300,6 @@ body.solar-dashboard-screen :is(.mobile-work-nav,.business-bottom-nav) :is(a,but
   background: var(--dashboard-ink);
 }
 @media (prefers-reduced-motion: reduce) {
-  body.solar-dashboard-screen:has(.sidebar:not([data-drawer])) :is(.sidebar,.workspace,.cd-header,.cd-footer),
+  body.solar-dashboard-screen:has(.sidebar:not([data-drawer])) :is(.sidebar,.workspace,.cd-header),
   body.solar-dashboard-screen .sidebar :is(.nav-item,.solar-menu-trigger) { transition: none; }
 }

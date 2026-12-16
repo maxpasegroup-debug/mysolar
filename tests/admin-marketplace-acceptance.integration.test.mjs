@@ -42,7 +42,7 @@ test('real disposable PostgreSQL: registration, independent approval, marketplac
  const visibleText=text=>waitFor(()=>browser.js('return document.body.innerText.includes(arguments[0])',text),text);
  const {unseal}=await import('../server/auth/sealed.js');
  const owner=env.client(),operator=env.client(),otherOwner=env.client(),customer=env.client(),otherCustomer=env.client(),anonymous=env.client();
- const password=randomBytes(30).toString('base64url');
+ const password=randomBytes(30).toString('base64url')+'A1!';
  const expect=async(promise,status)=>{const r=await promise;assert.equal(r.status,status,JSON.stringify(r.data));return r.data;};
  const otp=async challenge=>{const row=(await db.query("SELECT payload FROM mail_jobs WHERE kind='registration_otp' AND reference_hash=$1",[challenge])).rows[0];assert.ok(row?.payload);const code=unseal(row.payload).text.match(/\b\d{6}\b/)?.[0];assert.ok(code);return code;};
  async function register(client,name,business){

@@ -34,6 +34,9 @@ function upstream(path, {method = 'GET', headers = {}, body, signal} = {}) {
     req.once('timeout', () => req.destroy(new Error('API timeout')));
     req.once('error', reject);
     if (body && typeof body.getReader === 'function') {
+      // Node does not automatically frame streamed DELETE bodies. Preserve the
+      // confirmation JSON without forwarding the browser's transfer headers.
+      if (method === 'DELETE') req.setHeader('Transfer-Encoding','chunked');
       const stream = Readable.fromWeb(body);
       stream.once('error', error => req.destroy(error));
       req.once('close', () => stream.destroy());

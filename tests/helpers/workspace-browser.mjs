@@ -43,7 +43,12 @@ export async function workspaceBrowser(t,{api,webPort,artifactDirectory}){
   async function find(selector){
     return (await waitFor(()=>wd('POST','/element',{using:'css selector',value:selector}),selector))[elemKey];
   }
-  const click=async(selector)=>wd('POST','/element/'+await find(selector)+'/click',{});
+  async function click(selector){
+    const id=await find(selector);
+    // Match press() so WebDriver clicks after smooth dashboard scrolling has settled.
+    await js('arguments[0].scrollIntoView({block:"center",behavior:"instant"})',{[elemKey]:id});
+    await wd('POST','/element/'+id+'/click',{});
+  }
   const type=async(selector,text)=>wd('POST','/element/'+await find(selector)+'/value',{text});
   async function press(label,scope=''){
     const el=await waitFor(()=>js('return [...document.querySelectorAll(arguments[0]+"button")].find(b=>b.textContent.trim().toLowerCase()===arguments[1].toLowerCase() && b.getClientRects().length)',scope,label),label);

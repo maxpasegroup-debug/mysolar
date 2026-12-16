@@ -10,7 +10,6 @@
 @import "./product-details.css";
 @import "./vendor-directory.css";
 @import "./quotation-request.css";
-@import "./customer-signin.css";
 @import "./dashboard-theme.css";
 @import "./dashboard-overview.css";
 @import "./dashboard-business.css";
@@ -19,6 +18,7 @@
 @import "./purchase-route-tabs.css";
 @import "./energy-workspace.css";
 @import "./business-signin.css";
+@import "./signup.css";
 @import "./solar-products.css";
 @import "./product-filters.css";
 @import "./customer-enquiries.css";
@@ -27,6 +27,12 @@
 @import "./customer-quotation-controls.css";
 @import "../team/team-management.css";
 @import "./dashboard-glass.css";
+@import "./private-demo.css";
+@source "./private-demo.jsx";
 @plugin "./theme.mjs";
-@source "../../../node_modules/@heroui/theme/dist/components/{autocomplete,avatar,badge,button,calendar,card,checkbox,chip,date-input,date-picker,form,input,link,listbox,menu,modal,pagination,popover,scroll-shadow,select,skeleton,table}.js";
+@source "../../../node_modules/@heroui/theme/dist/components/{autocomplete,avatar,badge,button,calendar,card,checkbox,chip,date-input,date-picker,form,input,link,listbox,menu,modal,pagination,popover,progress,scroll-shadow,select,skeleton,table}.js";
 @source "./screens.jsx";
+@source "./signup.jsx";
+@source "./company-registration.jsx";
+@source "./auth-input.jsx";
+@source "./google-access.jsx";

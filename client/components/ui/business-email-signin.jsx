@@ -1,17 +1,14 @@
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
-import {Button, Form, Input, Select, SelectItem} from '@heroui/react';
-import {ArrowRightIcon} from '@heroui/shared-icons';
+import {Button, Form, Select, SelectItem} from '@heroui/react';
+import {ArrowRight} from 'lucide-react';
+import {AuthInput, AccountField} from './auth-input.jsx';
+
+import {GoogleLogin} from './google-access.jsx';
 
 const fieldProps = {labelPlacement: 'outside-top', variant: 'flat', radius: 'md'};
-const inputSlots = {
-  label: 'business-signin-label', inputWrapper: 'business-signin-control',
-  input: 'business-signin-input', errorMessage: 'business-signin-error'
-};
-
 export function BusinessEmailSignIn({source, pressEvents}) {
-  const {email, password, accountType} = source.elements;
+  const {email, password, accountType, purpose} = source.elements;
   const fields = useRef(null);
-  const [accountTypeOpen, setAccountTypeOpen] = useState(false);
   const [verify, setVerify] = useState(false);
   const code = useRef(null);
   const passwordInput = useRef(null);
@@ -42,30 +39,24 @@ export function BusinessEmailSignIn({source, pressEvents}) {
     setVerify(false);
   }
 
-  return <Form id={source.id} className="account-form business-signin-form"
+  return <>
+    {!verify && <GoogleLogin role={accountType?.value||purpose.value}/>}
+    <Form id={source.id} className="account-form business-signin-form"
     data-business-email-form="" validationBehavior="native">
     <div ref={fields} className="business-signin-credentials" hidden={verify}>
-      <Input {...fieldProps} type="email" name={email.name} label={email.closest('label').textContent.trim()}
+      <AuthInput type="email" name={email.name} label={email.closest('label').textContent.trim()}
         autoComplete={email.autocomplete} maxLength={email.maxLength} isRequired={email.required}
-        classNames={inputSlots} errorMessage={({validationDetails}) =>
+        errorMessage={({validationDetails}) =>
           validationDetails.valueMissing ? 'Enter your email address.' : 'Enter a valid email address.'}/>
-      <Input {...fieldProps} ref={passwordInput} type="password" name={password.name}
+      <AuthInput ref={passwordInput} type="password" name={password.name}
         label={password.closest('label').textContent.trim()} autoComplete={password.autocomplete}
-        minLength={password.minLength} maxLength={password.maxLength} isRequired={password.required}
-        classNames={inputSlots} errorMessage={({validationDetails}) =>
-          validationDetails.valueMissing ? 'Enter your password.' : `Use at least ${password.minLength} characters.`}/>
-      <Select {...fieldProps} name={accountType.name} label="Account type"
-        defaultSelectedKeys={[accountType.value]} disallowEmptySelection isOpen={accountTypeOpen} onOpenChange={setAccountTypeOpen}
-        classNames={{label:'business-signin-label',trigger:'business-signin-control',value:'business-signin-value'}}
-        popoverProps={{portalContainer:fields.current?.closest('dialog') ?? undefined, shouldCloseOnScroll:false, classNames:{content:'business-signin-options'}}}>
-        {Array.from(accountType.options, option =>
-          <SelectItem key={option.value} textValue={option.textContent}>{option.textContent}</SelectItem>
-        )}
-      </Select>
+        maxLength={password.maxLength} isRequired={password.required}
+        errorMessage="Enter your password."/>
+      <input type="hidden" name={(accountType||purpose).name} value={(accountType||purpose).value}/>
     </div>
     {verify && <div className="business-signin-verification" data-login-verification="">
-      <Input {...fieldProps} ref={code} name="code" label="Authenticator or recovery code" autoComplete="one-time-code"
-        isRequired maxLength={32} classNames={inputSlots} errorMessage="Enter your authenticator or recovery code."/>
+      <AuthInput ref={code} name="code" label="Authenticator or recovery code" autoComplete="one-time-code"
+        isRequired maxLength={32} errorMessage="Enter your authenticator or recovery code."/>
       <Button type="button" size="sm" variant="light" className="business-signin-back" onPress={backToSignIn}>
         Back to sign in
       </Button>
@@ -74,8 +65,29 @@ export function BusinessEmailSignIn({source, pressEvents}) {
       {source.querySelector('#account-feedback').textContent}
     </p>
     <Button type="submit" {...pressEvents} radius="md" className="business-signin-submit"
-      endContent={<ArrowRightIcon aria-hidden="true" width={17} height={17}/>}>
+      endContent={<ArrowRight aria-hidden="true" size={17}/>}>
       {verify ? 'Verify and sign in' : source.querySelector('[type=submit]').textContent.trim()}
+    </Button>
+  </Form></>;
+}
+
+export function PasswordResetForm({source,pressEvents}){
+  const {accountType}=source.elements;
+  const [host,setHost]=useState(null);
+  return <Form id={source.id} className="account-form business-signin-form" validationBehavior="native">
+    <div ref={setHost} className="business-signin-credentials">
+      {Array.from(source.querySelectorAll('label input'),input=>
+        <AccountField key={input.name} source={input}/>)}
+      {accountType?.type==='hidden'?<input type="hidden" name="accountType" value={accountType.value}/>:
+        accountType&&<Select {...fieldProps} label="Account type" name="accountType" disallowEmptySelection
+          defaultSelectedKeys={[accountType.value]} classNames={{label:'business-signin-label',trigger:'business-signin-control',value:'business-signin-value'}}
+          popoverProps={{portalContainer:host?.closest('dialog')??undefined,classNames:{content:'business-signin-options'}}}>
+          {Array.from(accountType.options,option=><SelectItem key={option.value}>{option.textContent}</SelectItem>)}
+        </Select>}
+    </div>
+    <p id="account-feedback" className="account-feedback" role="status">{source.querySelector('#account-feedback').textContent}</p>
+    <Button type="submit" className="business-signin-submit" {...pressEvents}>
+      {source.querySelector('[type=submit]').textContent.trim()}
     </Button>
   </Form>;
 }

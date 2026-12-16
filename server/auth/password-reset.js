@@ -16,16 +16,22 @@ const message='If an eligible account matches, a code will be emailed. Check you
 const invalid=()=>new HttpError(400,'INVALID_RESET_CODE','This code is invalid, expired or no longer available. Request a new code in this browser.');
 function ready(){if(!mailTransport||!config.dataEncryptionKey)throw new HttpError(503,'RECOVERY_UNAVAILABLE','Password recovery email is unavailable. No code was sent. Contact support.');}
 passwordReset.post('/request',async(req,res)=>{
- ready();const input=v.body(req.body,['email','accountType']),email=v.email(input.email),type=accountType(input.accountType);
+ ready();const input=v.body(req.body,['email','accountType']),email=v.email(input.email),type=input.accountType==='platform'?'platform':accountType(input.accountType);
  await limit(req,'password-code-ip',req.ip,20,3600);await limit(req,'password-code-account',type+':'+email,3,3600);await limit(req,'password-code-cooldown',type+':'+email,1,60);
  const challenge=await transaction(async db=>{
-  const user=(await db.query(`SELECT id,email,password_hash FROM users u WHERE email=$1 AND account_type=$2 AND status='active' AND ${recoveryEmailEligibleSQL('u')} FOR UPDATE`,[email,type])).rows[0];
+  const user=(await db.query(`SELECT id,email,password_hash FROM users u WHERE email=$1 AND (account_type=$2 OR ($2='platform' AND EXISTS (
+    SELECT 1 FROM platform_admin_grants g WHERE g.user_id=u.id
+  ))) AND status='active' AND ${recoveryEmailEligibleSQL('u')} FOR UPDATE`,[email,type])).rows[0];
   if(!user)return randomUUID();
   await db.query('UPDATE password_reset_challenges SET used_at=now() WHERE user_id=$1 AND session_hash=$2 AND used_at IS NULL',[user.id,req.session.token_hash]);
   const id=randomUUID(),code=String(randomInt(0,1000000)).padStart(6,'0'),expires=new Date(Date.now()+900000);
   await db.query('INSERT INTO password_reset_challenges(id,user_id,session_hash,code_hash,credential_hash,expires_at) VALUES($1,$2,$3,$4,$5,$6)',[id,user.id,req.session.token_hash,privateDigest('password-reset:'+id+':'+code),digest(user.password_hash),expires]);
-  const title='Reset your MY Solar password',description='Use this code to reset your '+(type==='business'?'business':'customer')+' account password.';
-  await enqueueMail(db,{kind:'password_otp',userId:user.id,email:user.email,referenceHash:id,subject:title,text:'MY SOLAR SOLUTIONS\n\n'+description+'\n\nYour six-digit code is '+code+'. It expires in 15 minutes and can be used once in this browser. Enter it with your new password. Never share this code; our team will never ask for it. If you did not request this, ignore this email. Your password has not changed.',html:otpEmail({title,code,description,expiry:'15 minutes'}),expiresAt:expires});
+  const title='Reset your MY Solar password',description='Use this code to reset your '+(type==='platform'?'administrator':type)+' account password.';
+  await enqueueMail(db,{kind:'password_otp',userId:user.id,email:user.email,referenceHash:id,subject:title,text:'MY SOLAR SOLUTIONS\n\n'+description+'\n\nYour six-digit code is '+code+'. It expires in 15 minutes and can be used once in this browser. Enter it with your new password. Never share this code; our team will never ask for it. If you did not request this, ignore this email. Your password has not changed.',html:otpEmail({
+    title:'Reset your password',code,expiry:'15 minutes',
+    description:'Enter this code in the browser where you requested a password reset for your '+(type==='platform'?'administrator':type)+' account.',
+    footer:'If you didn’t request a reset, ignore this email. Your password hasn’t changed.'
+  }),expiresAt:expires});
   await audit(db,{actor:user.id,action:'auth.password_code_queued'});return id;
  });res.status(202).json({challenge,message});
 });

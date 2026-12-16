@@ -11,7 +11,7 @@ body.solar-dashboard-screen:has(.customer-desktop-shell,.workspace-header,.platf
   }
 
   #app :is(.sidebar,.platform-workspace-navigation,.platform-header,.cd-header,.workspace-header,
-    .mobile-work-nav,.business-bottom-nav,.cd-footer,.workspace-footer),
+    .mobile-work-nav,.business-bottom-nav,.workspace-footer),
   :is(.solar-profile-menu,.cd-vendor-popover,.platform-nav-options,[data-slot=popover-content],[role=dialog]:not([aria-modal=false])) {
     background-color: var(--dashboard-floating-glass);
     -webkit-backdrop-filter: var(--dashboard-blur);

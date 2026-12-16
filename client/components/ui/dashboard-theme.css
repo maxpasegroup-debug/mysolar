@@ -12,7 +12,7 @@
   --dashboard-font: "DM Sans", "Noto Sans Telugu", system-ui, sans-serif;
 }
 /* Scrollbar pseudos on the document element inherit from html. */
-html:has(> body.solar-dashboard-screen :is(.customer-desktop-shell, .workspace-header, .platform-workspace-main)) {
+html:has(> body.solar-dashboard-screen :is(.customer-desktop-shell, .workspace-header, .platform-workspace-main, .private-demo)) {
   --dashboard-canvas: #edf0ed;
   --dashboard-paper: #fff;
   --dashboard-tile: #f0f3ef;
@@ -64,17 +64,69 @@ body.solar-dashboard-screen:has(.customer-desktop-shell) :is(.cd-vendor-popover,
   --cd-muted: var(--dashboard-muted);
   --cd-line: var(--dashboard-line);
 }
-body.solar-dashboard-screen .customer-desktop-shell :is(.cd-main, .cd-footer) {
+body.solar-dashboard-screen .customer-desktop-shell .cd-main {
   background: var(--dashboard-canvas);
 }
-body.solar-dashboard-screen .customer-desktop-shell #main {
-  padding: 0 clamp(12px, 1.4vw, 24px) 28px;
+body.solar-dashboard-screen .customer-desktop-shell {
+  --cd-gutter: clamp(12px, 1.4vw, 24px);
+  --cd-header-gap: clamp(16px, 1.5vw, 24px);
+  padding-block-start: var(--rail-gap, 12px);
 }
-body.solar-dashboard-screen .customer-desktop-shell .page-heading {
-  padding: 14px 0 8px;
-  border-radius: 0;
-  background: transparent;
+body.solar-dashboard-screen .customer-desktop-shell > .cd-header {
+  margin-inline: var(--cd-gutter);
+  border-radius: var(--dashboard-panel-radius);
+  top: var(--rail-gap, 12px);
+}
+body.solar-dashboard-screen .customer-desktop-shell:has(.cd-sidebar:not([data-drawer])) > .cd-header {
+  margin-inline: calc(var(--rail-offset) + var(--cd-gutter)) var(--cd-gutter);
+}
+body.solar-dashboard-screen .customer-desktop-shell #main {
+  padding: var(--cd-header-gap) var(--cd-gutter) 28px;
+}
+@media (max-width: 760px) {
+  body.solar-dashboard-screen .customer-desktop-shell:has(~ .mobile-work-nav) #main {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
+/* Route and skip-link focus belongs beside the content, clear of the sticky header. */
+body.solar-dashboard-screen .customer-desktop-shell #main:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -4px;
+  background-image: linear-gradient(var(--dashboard-action), var(--dashboard-action));
+  background-size: 3px 32px;
+  background-position: left calc(var(--cd-gutter) / 2 - 1px) top calc(var(--cd-header-gap) + 24px);
+  background-repeat: no-repeat;
+}
+body.solar-dashboard-screen .customer-desktop-shell[dir=rtl] #main:focus-visible {
+  background-position: right calc(var(--cd-gutter) / 2 - 1px) top calc(var(--cd-header-gap) + 24px);
+}
+body.solar-dashboard-screen .customer-desktop-shell #main > .page-heading {
+  padding: clamp(18px, 2vw, 28px);
+  margin-block: 0 16px;
+  border-radius: var(--dashboard-panel-radius);
+  background: var(--dashboard-glass);
+  -webkit-backdrop-filter: var(--dashboard-blur);
+  backdrop-filter: var(--dashboard-blur);
+  box-shadow: var(--dashboard-glass-shadow);
   color: var(--dashboard-ink);
+}
+.customer-desktop-shell #main > .page-heading .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .1em;
+}
+.customer-desktop-shell #main > .page-heading .eyebrow::before {
+  content: "";
+  flex: 0 0 20px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--dashboard-accent);
+}
+.customer-desktop-shell #main > .page-heading h1 + p {
+  font-size: clamp(14px, 1.1vw, 16px);
 }
 .customer-desktop-shell .page-heading :is(h1, h2) {
   color: var(--dashboard-ink);

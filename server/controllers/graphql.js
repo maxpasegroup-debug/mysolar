@@ -5,6 +5,12 @@ import { prepareQuery } from '../graphql/operation.js';
 import { readDomainJson } from '../utils/read-domain-json.js';
 import { body } from '../validation.js';
 
+const demoQueries = Object.fromEntries(Object.entries(queries).map(([field,resolve]) =>
+  [field,field === 'read' ? resolve : () => {
+    throw new HttpError(403,'PRIVATE_DEMO','This private demo only supports sample records.');
+  }]
+));
+
 export function graphController(router) {
   return async function query(req, res, next) {
     const { query, variables, operationName } = body(
@@ -35,7 +41,7 @@ export function graphController(router) {
       document,
       variableValues: variables,
       operationName,
-      rootValue: queries,
+      rootValue: req.session?.private_demo ? demoQueries : queries,
       contextValue: { read: (path) => readDomainJson(router, req, path) }
     });
     if (!result.errors) return res.json(result);

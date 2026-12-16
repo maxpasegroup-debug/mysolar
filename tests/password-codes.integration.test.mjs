@@ -28,6 +28,18 @@ test('email password recovery codes enforce purpose, session, expiry, attempts a
  await t.test('expired, exhausted and stale credential codes cannot change a password',async()=>{
   for(const mode of ['expired','exhausted','stale']){const user=env.client(),browser=env.client();await user.register('password-'+mode);await browser.session();const r=ok(await request(browser,user.user.email,'business'),202),otp=await code(r.challenge);if(mode==='expired')await db.query("UPDATE password_reset_challenges SET expires_at=now()-interval '1 second',created_at=now()-interval '20 minutes' WHERE id=$1",[r.challenge]);if(mode==='stale')await db.query("UPDATE users SET password_hash='REPLACED-FIXTURE-HASH' WHERE id=$1",[user.user.id]);if(mode==='exhausted'){for(let n=0;n<5;n++)assert.equal((await confirm(browser,r.challenge,otp==='000000'?'111111':'000000')).status,400);assert.equal((await db.query('SELECT attempts FROM password_reset_challenges WHERE id=$1',[r.challenge])).rows[0].attempts,5);}assert.equal((await confirm(browser,r.challenge,otp)).status,400);}
  });
+ await t.test('admin recovery requires an existing grant and resets with a mailed code',async()=>{
+  const admin=env.client(),browser=env.client();
+  await admin.register('password-admin','business');
+  await browser.session();
+  const missing=ok(await request(browser,buyerAddress,'platform'),202);
+  assert.equal((await db.query('SELECT 1 FROM mail_jobs WHERE reference_hash=$1',[missing.challenge])).rowCount,0);
+  await db.query("INSERT INTO platform_admin_grants(user_id,reason) VALUES($1,'Test administrator')",[admin.user.id]);
+  const reset=ok(await request(browser,admin.user.email,'platform'),202);
+  const proof=await code(reset.challenge);
+  ok(await confirm(browser,reset.challenge,proof));
+  assert.equal((await admin.session()).data.user,null);
+ });
  await t.test('rate limits and strict purpose validation do not leak OTPs into logs',async()=>{
   // Pin only this subtest's application clock: earlier steps may cross a minute boundary.
   const now=Date.now(),clock=t.mock.method(Date,'now',()=>now);

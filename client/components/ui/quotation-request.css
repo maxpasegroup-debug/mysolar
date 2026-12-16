@@ -312,6 +312,13 @@
   .quote-marketplace .quote-company-actions {width:100%}
   .quote-marketplace .quote-fields .quote-input-box {font-size:1rem}
 }
+@media (max-width:380px), (max-width:620px) and (max-height:835px) {
+  .quote-marketplace .quote-overview {padding:12px;gap:10px}
+  .quote-overview .quote-jump {min-height:58px;padding:8px 10px;gap:8px}
+  .quote-overview .quote-tiles,.quote-overview-actions {gap:6px}
+  .quote-overview .quote-start {padding-inline:12px;font-size:.86rem}
+  .quote-shortcuts a.btn {padding:8px}
+}
 @media (prefers-reduced-motion:reduce) {
   .quote-marketplace :is(.quote-product-card,.quote-expand svg,.quote-input-box,.quote-select-trigger) {transition:none}
   .quote-marketplace .quote-product-card[data-hover=true] {transform:none}

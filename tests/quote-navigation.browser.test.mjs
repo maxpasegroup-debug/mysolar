@@ -29,6 +29,20 @@ test('Quote, requests and received quotes keep the same customer dashboard mount
     assert.deepEqual(state,[true,true,true,true,1,1,'#/customer/'+active,'#/customer/'+active,false,true]);
     assert.equal((await wd('GET','/window/handles')).length,1);
   }
+  async function checkShortcuts(width){
+    const shortcuts=await js(`
+      const links=[...document.querySelectorAll('.quote-shortcuts a')];
+      const overview=document.querySelector('.quote-overview').getBoundingClientRect();
+      const bar=document.querySelector('.mobile-work-nav');
+      const bottom=bar?.offsetHeight?bar.getBoundingClientRect().top:innerHeight;
+      return {count:links.length,visible:links.every(link=>{
+        const rect=link.getBoundingClientRect();
+        return rect.top>=overview.bottom && rect.height>=44 && rect.bottom<=bottom+1;
+      }),gap:Math.round(bottom-links[0].getBoundingClientRect().bottom)};
+    `);
+    assert.equal(shortcuts.count,2);
+    assert.ok(shortcuts.visible && shortcuts.gap<50,'shortcuts fill available space at '+width+'px '+JSON.stringify(shortcuts));
+  }
   const view=key=>waitFor(()=>js('return document.querySelector(".quote-dialog-body")?.dataset.view===arguments[0]',key),'quotation dialog '+key,4000);
   async function close(){
     await click('.quote-close');
@@ -56,6 +70,7 @@ test('Quote, requests and received quotes keep the same customer dashboard mount
       assert.match(await js('return document.querySelector(".quote-overview p").textContent'),/Review who will receive/);
       await delay(360); // Capture the settled navigation and HeroUI ripple.
       await shot('quote-'+width);
+      await checkShortcuts(width);
       await click('.quote-jump:first-child');
       await view('0');
       await delay(320);
@@ -198,10 +213,13 @@ test('Quote, requests and received quotes keep the same customer dashboard mount
     await attached('#purchase-enquiry','enquiry/new');
     assert.equal(await js('return document.querySelector("#purchase-enquiry").elements.productId.value'),product.id);
     await waitFor(()=>js('return document.querySelector(".quote-jump strong")?.textContent==="[TEST] Panel"'),'summary tracks linked panel');
-    for(const width of [1024,768,320]){
-      await wd('POST','/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{width,height:870,deviceScaleFactor:1,mobile:width<768}});
+    for(const [width,height] of [[1920,1080],[1280,720],[1024,870],[768,870],[320,870]]){
+      await wd('POST','/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{width,height,deviceScaleFactor:1,mobile:width<768}});
       await waitFor(()=>js('return innerWidth===arguments[0]',width),'resize');
-      assert.ok(await js('return document.documentElement.scrollWidth<=innerWidth+1 && [...document.querySelectorAll(".quote-step,.quote-header,.quote-overview")].every(el=>el.scrollWidth<=el.clientWidth+1)'),'quotation fits '+width);
+      await delay(250);
+      await shot('quote-'+width);
+      await checkShortcuts(width);
+      assert.ok(await js('return document.documentElement.scrollWidth<=innerWidth+1 && [...document.querySelectorAll(".quote-step,.quote-header,.quote-overview,.quote-shortcuts a")].every(el=>el.scrollWidth<=el.clientWidth+1)'),'quotation fits '+width);
     }
     await click('.quote-jump:first-child');
     await view('0');

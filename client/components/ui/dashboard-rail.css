@@ -37,7 +37,7 @@ body.solar-dashboard-screen .sidebar .ms-logo {width:140px;max-width:100%;overfl
 body.solar-dashboard-screen .sidebar .ms-logo .site-logo {width:100%;height:auto}
 body.solar-dashboard-screen .sidebar[data-compact]:not([data-drawer]) .ms-logo {width:42px}
 body.solar-dashboard-screen .sidebar[data-compact]:not([data-drawer]) .ms-logo .site-logo {
-  width:42px;height:36px;object-fit:cover;object-position:left;
+  width:36px;height:40px;object-fit:cover;object-position:left;
 }
 body.solar-dashboard-screen .sidebar :is(.cd-brand-link,.brand) {
   display: inline-flex;

@@ -49,14 +49,36 @@ async function relatedProducts(db, product, { state, district, pin, area }) {
   return rows.map((item) => ({ ...item, category_discovery_key: product.category_discovery_key }));
 }
 
+// Availability is catalogue-wide, independent of the current results page.
+// A published item also makes its parent and legacy discovery group browsable.
+async function discoveryCategories(db, {page = 1, forProducts = false, selected = null} = {}) {
+  const {rows} = await db.query(
+    `WITH available AS (
+       SELECT DISTINCT listed.id
+       FROM marketplace_products p
+       JOIN catalogue_categories source ON source.id=p.category_id
+       CROSS JOIN LATERAL unnest(ARRAY[p.category_id,p.subcategory_id,source.discovery_category_id]) listed(id)
+       WHERE listed.id IS NOT NULL
+     )
+     SELECT c.id,c.parent_id,c.slug,c.name,c.kind,c.attribute_schema,c.discovery_key,c.description,
+            c.localized_names,c.localized_descriptions,c.display_order,available.id IS NOT NULL AS has_products
+     FROM catalogue_categories c
+     LEFT JOIN catalogue_categories parent ON parent.id=c.parent_id
+     LEFT JOIN available ON available.id=c.id
+     WHERE c.active AND (c.parent_id IS NULL OR parent.active)
+       AND (NOT $1 OR c.parent_id IS NULL OR available.id IS NOT NULL OR c.id=$2)
+     ORDER BY coalesce(parent.display_order,c.display_order),coalesce(parent.name,c.name),
+              coalesce(c.parent_id,c.id),c.parent_id NULLS FIRST,c.display_order,c.name,c.id
+     LIMIT 200 OFFSET $3`,
+    [forProducts, selected, (page - 1) * 200]
+  );
+  return rows;
+}
+
 export async function findCategories(query = {}) {
   v.body(query, ['page'], []);
   const page = query.page === undefined ? 1 : input.integer(Number(query.page), 'page', 1, 10000);
-  const result = await pool.query(
-    'SELECT c.id,c.parent_id,c.slug,c.name,c.kind,c.attribute_schema,c.discovery_key,c.description,c.localized_names,c.localized_descriptions,c.display_order FROM catalogue_categories c WHERE c.active AND (c.parent_id IS NULL OR EXISTS(SELECT 1 FROM catalogue_categories parent WHERE parent.id=c.parent_id AND parent.active)) ORDER BY c.parent_id NULLS FIRST,c.display_order,c.name,c.id LIMIT 200 OFFSET $1',
-    [(page - 1) * 200]
-  );
-  return { categories: result.rows, page, pageSize: 200 };
+  return { categories: await discoveryCategories(pool, {page}), page, pageSize: 200 };
 }
 export async function findProducts(query = {}) {
   const { pageSize = 20, ids, ...filters } = query;
@@ -82,9 +104,29 @@ export async function findProducts(query = {}) {
       undefined,
       size
     );
-    return { ...result, categories: await filterCategories(db), locationFiltered: hasLocation(q) };
+    const categories = await discoveryCategories(db, {forProducts:true, selected:q.category});
+    return { ...result, categories, locationFiltered: hasLocation(q) };
   });
 }
+export async function findProductBrands(query = {}) {
+  const { brand, ...filters } = input.query(query);
+  const bind = new Bindings();
+  const where = productFilter(bind, filters);
+  // A partial brand is a literal substring here. Applying the filter still uses an exact match.
+  const term = bind.add(input.normalize(brand));
+  const { rows } = await pool.query(
+    `SELECT min(btrim(p.brand)) AS brand
+       FROM marketplace_products p JOIN catalogue_products raw ON raw.id=p.id
+      WHERE ${where} AND btrim(p.brand) <> ''
+        AND strpos(lower(btrim(p.brand)), ${term}) > 0
+      GROUP BY lower(btrim(p.brand))
+      ORDER BY strpos(lower(btrim(p.brand)), ${term}) = 1 DESC, lower(btrim(p.brand))
+      LIMIT 8`,
+    bind.values
+  );
+  return { brands: rows.map(row => row.brand) };
+}
+
 export async function compareProducts(query) {
   v.body(query, ['ids', 'state', 'district', 'pin', 'area'], ['ids']);
   const q = input.query(query, ['ids']),

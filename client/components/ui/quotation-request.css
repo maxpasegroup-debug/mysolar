@@ -1,182 +1,338 @@
-.quote-header {margin:0 0 clamp(16px,2vw,26px)}
+.quote-header, .quote-marketplace, .quote-shortcuts {
+  --quote-gap:clamp(14px,1.4vw,22px);
+  --quote-wash:color-mix(in srgb,var(--dashboard-accent) 27%,var(--dashboard-paper));
+  container-type:inline-size;
+  color:var(--dashboard-ink);
+  font-family:var(--cd-font);
+}
+/* Share surplus height between the hero and the two follow-up links.
+   The editor keeps its natural height, including any validation feedback. */
+.customer-desktop-shell:has(.cd-main > .quote-shortcuts) {
+  display:flex;flex-direction:column;min-height:100svh;
+}
+.customer-desktop-shell:has(.quote-shortcuts) > .cd-header {flex-shrink:0}
+.customer-desktop-shell .cd-workspace:has(.quote-shortcuts),
+.customer-desktop-shell .cd-main:has(> .quote-shortcuts) {
+  display:flex;flex-direction:column;flex:1 0 auto;
+}
+.customer-desktop-shell .cd-main:has(> .quote-shortcuts) {margin:0}
+.quote-header {display:grid;flex:1 0 auto;margin:0 0 var(--quote-gap)}
+.quote-header .quote-header-card, .quote-marketplace .quote-overview {
+  min-width:0;margin:0;border:0;border-radius:var(--dashboard-panel-radius);
+  background:var(--dashboard-glass);color:var(--dashboard-ink);
+  backdrop-filter:var(--dashboard-blur);box-shadow:var(--dashboard-glass-shadow);
+}
 .quote-header .quote-header-card {
-  position:relative;isolation:isolate;overflow:hidden;border:0;border-radius:20px;
-  background:var(--cd-frame);color:white;box-shadow:none;font-family:var(--cd-font);
+  position:relative;isolation:isolate;overflow:hidden;justify-content:center;
+  background:linear-gradient(110deg,var(--dashboard-paper) 35%,var(--quote-wash) 100%);
 }
-.quote-header-photo {position:absolute;inset-block:0;inset-inline-end:0;width:63%;z-index:-1}
-.quote-header-photo img {object-fit:cover;object-position:78% 55%}
-.quote-header-photo::after {
-  content:"";position:absolute;inset:0;
-  background:linear-gradient(to right,var(--cd-frame),rgb(35 39 41 / .64) 18%,transparent 65%);
+.quote-header-photo {position:absolute;inset-block:0;inset-inline-end:0;width:42%;pointer-events:none}
+.quote-header-photo::before {
+  content:"";position:absolute;inset:8% 10% auto auto;width:75%;aspect-ratio:1;border-radius:50%;
+  background:linear-gradient(155deg,var(--dashboard-accent),transparent 65%);opacity:.66;
 }
-[dir=rtl] .quote-header-photo::after {transform:scaleX(-1)}
-.quote-header-copy {position:relative;max-width:57%;padding:clamp(22px,2.8vw,40px);box-sizing:border-box}
-.quote-header .quote-kicker {margin:0 0 8px;color:var(--cd-accent);font-size:.73rem;line-height:1.4;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-.quote-header h1 {margin:0;color:white;font:650 clamp(1.85rem,3vw,3.05rem)/1.07 var(--cd-font);letter-spacing:-.045em;text-wrap:balance}
-.quote-header .quote-intro {margin:12px 0 0;max-width:45ch;color:#e1e6e1;font-size:clamp(.94rem,1vw,1.03rem);line-height:1.5}
-.quote-header-links {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:18px}
-.quote-header .quote-header-links a {
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:0;max-width:100%;min-height:38px;height:auto;
-  border:0;border-radius:10px;padding:8px 12px;background:transparent;color:white;
-  font:650 .875rem/1.35 var(--cd-font);text-decoration:none;white-space:normal;box-shadow:none;
+.quote-header-photo img {
+  position:absolute;inset-inline-end:5%;bottom:-5%;width:95%;height:103%;object-fit:contain;object-position:center bottom;
 }
-.quote-header .quote-header-links .quote-history-link {background:var(--cd-accent);color:var(--cd-frame)}
-.quote-header .quote-quotes-link:is(:hover,[data-hover=true]) {background:#ffffff18}
-.quote-header .quote-header-links svg {height:16px;width:16px;flex:none}
-[dir=rtl] .quote-quotes-link svg {transform:scaleX(-1)}
-.quote-header-links a:is(:focus-visible,[data-focus-visible=true]) {outline:2px solid var(--cd-accent);outline-offset:3px}
+.quote-header-copy {position:relative;width:62%;padding:clamp(22px,2.5cqw,36px);box-sizing:border-box}
+.quote-header .quote-kicker {
+  display:flex;align-items:center;gap:8px;margin:0 0 8px;color:var(--dashboard-action);
+  font-size:.72rem;line-height:1.4;font-weight:750;letter-spacing:.11em;text-transform:uppercase;
+}
+.quote-kicker::before {content:"";width:22px;height:5px;border-radius:8px;background:var(--dashboard-accent)}
+.quote-header h1 {margin:0;font:650 clamp(1.8rem,3.2cqw,2.75rem)/1.1 var(--cd-font);letter-spacing:-.045em;text-wrap:balance}
+.quote-header .quote-intro {margin:10px 0 0;max-width:56ch;color:var(--dashboard-muted);font:.96rem/1.5 var(--cd-font)}
+.quote-shortcuts {
+  flex:1 0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--quote-gap);
+  margin-top:var(--quote-gap);
+}
+.quote-shortcuts a.btn {
+  display:flex;align-items:flex-start;justify-content:center;flex-direction:column;gap:12px;
+  position:relative;isolation:isolate;overflow:hidden;width:100%;height:auto;min-width:0;
+  padding:clamp(18px,2cqw,28px);padding-inline-end:36%;text-align:start;white-space:normal;
+  border:0;border-radius:var(--dashboard-panel-radius);box-shadow:var(--dashboard-glass-shadow);
+  backdrop-filter:var(--dashboard-blur);background:linear-gradient(115deg,var(--dashboard-paper),var(--quote-wash));
+  color:var(--dashboard-ink);font:500 .91rem/1.45 var(--cd-font);text-decoration:none;
+}
+.quote-shortcuts a.quote-quotes-link {background:linear-gradient(115deg,var(--dashboard-paper),var(--dashboard-tile))}
+.quote-shortcut-icon {
+  display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:var(--dashboard-action);
+  background:var(--dashboard-accent);flex:none;
+}
+.quote-quotes-link .quote-shortcut-icon {background:var(--dashboard-action);color:white}
+.quote-shortcut-copy {display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.quote-shortcut-copy strong {
+  display:flex;align-items:center;gap:7px;font-size:clamp(1rem,1.6cqw,1.25rem);line-height:1.25;
+  font-weight:650;letter-spacing:-.025em;
+}
+.quote-shortcut-copy strong svg {flex:none;color:var(--dashboard-action)}
+.quote-shortcut-copy > span {color:var(--dashboard-muted);max-width:35ch}
+.quote-shortcuts .quote-shortcut-art {
+  position:absolute;inset-inline-end:2%;top:6%;width:33%;height:88%;object-fit:contain;pointer-events:none;
+}
+[dir=rtl] .quote-shortcut-copy strong svg {transform:scaleX(-1)}
+@media (prefers-reduced-motion:no-preference) {
+  .quote-shortcut-art {transition:transform .3s ease}
+  .quote-shortcuts a:is([data-hover=true],:focus-visible) .quote-shortcut-art {transform:scale(1.05) translateY(-2px)}
+}
+@media (max-height:800px) and (min-width:761px) {
+  .quote-header .quote-header-copy,.quote-marketplace.purchase-editor .quote-overview {padding:20px}
+  .quote-marketplace.purchase-editor .quote-overview {gap:14px}
+  .quote-overview .quote-tiles .quote-jump {padding:14px;gap:10px}
+  .quote-shortcuts a.btn {gap:6px;padding-block:14px}
+}
+@container (max-width:720px) {
+  .quote-shortcuts a.btn {
+    flex-direction:row;justify-content:flex-start;align-items:center;gap:7px;padding:10px;
+    border-radius:16px;
+  }
+  .quote-shortcuts .quote-shortcut-art,.quote-shortcut-copy > span,.quote-shortcut-copy strong svg {display:none}
+  .quote-shortcut-copy strong {font-size:.86rem;letter-spacing:0}
+  .quote-shortcut-icon {width:29px;height:29px}
+  .quote-shortcut-icon svg {width:16px}
+}
 .quote-header + .account-feedback:empty {display:none}
 
 .customer-desktop-shell .cd-main .quote-marketplace.purchase-editor {
   padding:0;margin:0;width:100%;max-width:none;overflow:visible;border:0;background:transparent;box-shadow:none;
-  color:var(--cd-text);font-family:var(--cd-font);
 }
-.quote-marketplace .purchase-form {display:grid;width:100%;max-width:none;gap:clamp(16px,2vw,24px);margin:0}
-.quote-marketplace .purchase-form .quote-step {
-  display:block;min-width:0;margin:0;padding:clamp(18px,2.25vw,32px);border:1px solid var(--cd-line);
-  border-radius:18px;background:white;box-shadow:0 2px 12px #252c2705;
+/* A compact request overview stays in the dashboard. Only the active editor
+   is shown in the dialog, so long lists scroll independently of its actions. */
+.quote-marketplace > #purchase-enquiry {display:none}
+.quote-marketplace .quote-overview {display:grid;gap:20px;padding:clamp(18px,2.4cqw,30px)}
+.quote-overview h2 {
+  display:flex;align-items:center;gap:10px;margin:0;color:var(--dashboard-ink);
+  font:650 1.23rem/1.35 var(--cd-font);letter-spacing:-.025em;
 }
-.quote-marketplace .quote-location-step > fieldset {min-width:0;margin:0;padding:0;border:0;background:transparent}
-.quote-marketplace .quote-step legend {
-  float:inline-start;box-sizing:border-box;width:100%;margin:0 0 18px;padding:0;color:var(--cd-text);
-  font:650 clamp(1.16rem,1.6vw,1.47rem)/1.3 var(--cd-font);letter-spacing:-.025em;
+.quote-overview .quote-tiles {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.quote-overview .quote-jump {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;text-align:start;gap:15px;
+  min-width:0;width:100%;height:auto;padding:18px;color:var(--dashboard-ink);background:var(--dashboard-tile);
+  border:0;border-radius:17px;white-space:normal;font:500 .95rem/1.4 var(--cd-font);box-shadow:none;
 }
-.quote-marketplace .quote-step legend + *,.quote-marketplace .quote-product-grid {clear:both}
-.quote-marketplace .quote-product-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.quote-overview .quote-jump[data-hover=true] {background:var(--quote-wash)}
+.quote-edit,.quote-jump-icon {
+  display:grid;place-items:center;width:44px;height:44px;border-radius:15px;background:var(--dashboard-paper);
+  color:var(--dashboard-action);flex:none;
+}
+.quote-edit {grid-area:1 / 2;width:32px;height:32px;border-radius:50%}
+.quote-jump[data-ready=true] .quote-jump-icon {background:var(--dashboard-accent)}
+.quote-jump-copy {display:grid;grid-column:1/-1;gap:4px;align-self:start}
+.quote-jump-copy > span {color:var(--dashboard-muted);font-size:.84rem}
+.quote-jump-copy strong {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-weight:650}
+.quote-overview p,.quote-marketplace .quote-step-note,.quote-marketplace .quote-results-heading p {
+  margin:0;color:var(--dashboard-muted);font:.89rem/1.52 var(--cd-font);
+}
+.quote-overview p {display:flex;gap:9px;align-items:start}
+.quote-overview p svg {flex:none;margin-top:2px;color:var(--dashboard-action)}
+.quote-overview-actions {display:flex;align-items:center;justify-content:space-between;gap:14px}
+:is(.quote-overview,.quote-dialog-actions) :is(.quote-forward,.quote-back) {
+  height:auto;min-height:46px;max-width:100%;padding:11px 20px;gap:9px;
+  background:var(--dashboard-action);color:white;border:0;border-radius:50px;box-shadow:none;
+  white-space:normal;font:600 .92rem/1.3 var(--cd-font);
+}
+.quote-dialog-actions .quote-back {background:var(--dashboard-tile);color:var(--dashboard-ink)}
+.quote-dialog-actions button svg,.quote-start svg {flex:none}
+.quote-dialog button[data-focus-visible=true] {outline:2px solid var(--dashboard-action);outline-offset:2px}
+.quote-dialog-wrapper {z-index:101}
+.quote-backdrop {z-index:100;background:rgb(16 30 21 / .32);backdrop-filter:blur(7px)}
+.quote-dialog-wrapper .quote-dialog {
+  width:calc(100% - 24px);max-width:740px;max-height:calc(100dvh - 36px);margin:12px;
+  border:0;border-radius:24px;background:var(--dashboard-floating-glass);color:var(--dashboard-ink);
+  box-shadow:var(--dashboard-glass-shadow);backdrop-filter:var(--dashboard-blur);font-family:var(--cd-font);
+}
+.quote-dialog .quote-close {top:16px;inset-inline-end:16px;background:var(--dashboard-tile);color:var(--dashboard-ink)}
+.quote-dialog .quote-dialog-heading {display:grid;gap:14px;padding:24px 26px 18px;font:650 1.3rem/1.25 var(--cd-font);letter-spacing:-.03em}
+.quote-progress {display:flex;align-items:center;gap:5px}
+.quote-progress span {display:grid;place-items:center;width:38px;height:29px;border-radius:20px;background:var(--dashboard-tile);color:var(--dashboard-muted)}
+.quote-progress span[data-active=true] {background:var(--dashboard-accent);color:var(--dashboard-action)}
+.quote-dialog .quote-dialog-body {padding:5px 26px 8px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--dashboard-accent) transparent}
+.quote-dialog .quote-dialog-actions {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 26px 24px}
+.quote-dialog-body .purchase-form {display:block;margin:0;padding:0;width:100%;max-width:none}
+.quote-dialog-body .purchase-form .quote-step,.quote-dialog-body .quote-location-step > fieldset {
+  min-width:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .quote-dialog-body .quote-step,.quote-dialog-body .quote-search-error {animation:quote-appear .23s ease-out}
+  @keyframes quote-appear {from {opacity:.3;transform:translateY(6px)} to {opacity:1;transform:translateY(0)}}
+}
+.quote-dialog-body .quote-step legend {
+  position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;
+}
+.quote-dialog-body .quote-step,.quote-dialog-body .quote-match-actions,.quote-dialog-body .quote-send-actions,
+.quote-dialog-body:not([data-view="ready"]) #purchase-recipients,.quote-dialog-body[data-view="ready"] .quote-review-step > .quote-fields,
+.quote-dialog-body:not(:is([data-view="error"],[data-view="ready"])) .purchase-feedback {display:none}
+.quote-dialog-body[data-view="0"] .quote-product-picker,.quote-dialog-body[data-view="1"] .quote-location-step,
+.quote-dialog-body:is([data-view="2"],[data-view="ready"]) .quote-review-step {display:block}
+.quote-dialog-body .purchase-feedback:not(:empty) {padding:12px 14px;background:var(--dashboard-tile);border-radius:12px;color:var(--dashboard-ink)}
+.quote-searching,.quote-search-error {display:grid;justify-items:center;gap:8px;padding:32px 12px;text-align:center;color:var(--dashboard-action)}
+.quote-searching strong,.quote-search-error strong {font-size:1.17rem}
+.quote-searching > span {color:var(--dashboard-muted)}
+.quote-radar {
+  display:grid;place-items:center;position:relative;margin:24px 0 46px;width:84px;height:84px;
+  background:var(--dashboard-accent);border-radius:50%;isolation:isolate;
+}
+.quote-radar span {position:absolute;inset:0;border-radius:50%;background:var(--quote-wash);z-index:-1}
+.quote-radar i {position:absolute;inset:auto -6px -6px auto;display:grid;place-items:center;width:39px;height:39px;border-radius:50%;color:white;background:var(--dashboard-action)}
+.quote-marketplace .quote-product-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,194px),1fr));gap:10px;margin:0}
 .quote-marketplace .quote-extra-products {margin-block:12px}
 .quote-marketplace .quote-extra-products[hidden] {display:none}
 .quote-marketplace .quote-product-card {
   display:grid;position:relative;grid-template-columns:auto minmax(0,1fr);align-content:center;align-items:center;justify-content:normal;
-  gap:12px;width:100%;min-width:0;max-width:none;height:100%;min-height:92px;padding:14px;padding-inline-end:28px;
-  border:0;border-radius:14px;background:var(--cd-canvas);color:var(--cd-text);
+  gap:12px;width:100%;min-width:0;max-width:none;height:100%;min-height:80px;padding:14px;padding-inline-end:36px;
+  border:0;border-radius:16px;background:var(--dashboard-tile);color:var(--dashboard-ink);
   text-align:start;white-space:normal;font-family:var(--cd-font);box-shadow:none;cursor:pointer;
+  transition:background .18s,transform .18s,box-shadow .18s;
 }
-.quote-marketplace .quote-product-card:is(:hover,[data-hover=true]) {background:#e9ede5;box-shadow:none;transform:none}
-.quote-marketplace .quote-product-card.is-selected {background:#f4f8e9;box-shadow:inset 0 0 0 1px #79934f}
-.quote-marketplace .quote-product-image {display:grid;place-items:center;width:clamp(40px,4vw,62px);height:clamp(40px,4vw,62px);overflow:hidden;border-radius:11px;background:white;color:var(--cd-muted)}
+.quote-marketplace .quote-product-card[data-hover=true] {background:var(--dashboard-canvas);transform:translateY(-2px);box-shadow:var(--dashboard-glass-shadow)}
+.quote-marketplace .quote-product-card.is-selected {background:linear-gradient(108deg,var(--quote-wash),color-mix(in srgb,var(--dashboard-accent) 15%,white));border:0;box-shadow:none}
+.quote-marketplace .quote-product-image {display:grid;place-items:center;width:48px;height:48px;overflow:hidden;border-radius:13px;background:white;color:var(--dashboard-action)}
 .quote-marketplace .quote-product-image img {width:100%;height:100%;object-fit:contain}
-.quote-marketplace .quote-help-card .quote-product-image {background:var(--cd-accent);color:var(--cd-frame)}
-.quote-marketplace .quote-product-copy {display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
-.quote-marketplace .quote-product-copy strong {font-size:.96rem;line-height:1.3;color:var(--cd-text)}
-.quote-marketplace .quote-product-copy small {font-size:.79rem;line-height:1.35;color:var(--cd-muted)}
-.quote-marketplace .quote-product-card > .quote-choice-check {position:absolute;inset-inline-end:9px;inset-block-start:9px;display:none}
-.quote-marketplace .quote-product-card.is-selected > .quote-choice-check {display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--cd-frame);color:var(--cd-accent)}
-.quote-choice-check svg {width:11px;height:11px}
+.quote-marketplace .is-selected.quote-help-card .quote-product-image {background:var(--dashboard-accent)}
+.quote-marketplace .quote-product-copy {display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.quote-marketplace .quote-product-copy strong {font-size:.97rem;line-height:1.3}
+.quote-marketplace .quote-product-copy small {font-size:.84rem;line-height:1.35;color:var(--dashboard-muted)}
+.quote-marketplace .quote-product-card > .quote-choice-check {
+  position:absolute;inset-inline-end:12px;inset-block-start:12px;display:grid;place-items:center;width:21px;height:21px;
+  border-radius:50%;background:var(--dashboard-paper);color:transparent;
+}
+.quote-marketplace .quote-product-card.is-selected > .quote-choice-check {background:var(--dashboard-action);color:white}
+.quote-marketplace .quote-product-card:only-child > .quote-choice-check {top:50%;transform:translateY(-50%);inset-inline-end:18px}
 .quote-marketplace .quote-product-choice {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.quote-marketplace .quote-product-toggle {
-  display:inline-flex;align-items:center;gap:8px;margin-top:8px;min-width:0;min-height:36px;height:auto;padding:4px 8px;border:0;
-  border-radius:8px;background:transparent;color:var(--cd-text);font:650 .875rem/1.35 var(--cd-font);cursor:pointer;
+.quote-marketplace :is(.quote-product-toggle,.quote-expand) {
+  display:inline-flex;align-items:center;gap:8px;margin-top:10px;min-width:0;min-height:40px;height:auto;padding:8px 12px;border:0;
+  border-radius:24px;background:var(--dashboard-tile);color:var(--dashboard-action);font:600 .875rem/1.35 var(--cd-font);cursor:pointer;white-space:normal;
 }
-.quote-product-toggle::after {content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
-.quote-product-toggle[aria-expanded=true]::after {transform:translateY(2px) rotate(225deg)}
-.quote-marketplace .quote-product-toggle:hover {background:var(--cd-canvas)}
+.quote-marketplace :is(.quote-product-toggle,.quote-expand)[data-hover=true] {background:var(--quote-wash)}
 .quote-product-picker:has(.quote-extra-products[hidden] .is-selected) .quote-product-choice {
-  position:static;width:auto;height:auto;margin:8px 0;clip-path:none;white-space:normal;color:var(--cd-text);font-size:.9rem;
+  position:static;width:auto;height:auto;margin:8px 0;clip-path:none;white-space:normal;font-size:.9rem;
 }
-.quote-marketplace .quote-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 22px;align-items:start;margin:0}
-.quote-marketplace .quote-product-picker > .quote-fields {margin-top:18px;padding-top:18px;border-top:1px solid var(--cd-line)}
-.quote-marketplace .quote-fields > * {min-width:0}
+
+.quote-marketplace .quote-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin:0}
+.quote-marketplace .quote-product-picker > .quote-fields {margin-top:18px}
+.quote-marketplace .quote-fields > *,.quote-marketplace [data-quote-location-field] {min-width:0}
 .quote-marketplace .quote-field-wide,.quote-marketplace [data-enquiry-location] {grid-column:1/-1}
 .quote-marketplace .quote-fields label,.quote-marketplace .quote-select-label {
-  min-width:0;margin:0;color:var(--cd-text);font:600 .875rem/1.45 var(--cd-font);
+  min-width:0;margin:0;color:var(--dashboard-ink);font:600 .875rem/1.45 var(--cd-font);
 }
-.quote-marketplace .quote-fields :is(label,.quote-field-control) {gap:6px}
-.quote-marketplace .quote-fields :is(input:not([type=hidden]),select,textarea,.quote-input-box,.quote-select-trigger) {
-  box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;padding:10px 13px;border:1px solid var(--cd-line);
-  border-radius:10px;background:#fbfcfa;color:var(--cd-text);font:450 .94rem/1.45 var(--cd-font);box-shadow:none;
-}
-.quote-marketplace .quote-fields .quote-input-box :is(input,textarea) {
-  min-height:0;padding:0;border:0;border-radius:0;background:transparent;outline-width:0;
+.quote-marketplace .quote-fields :is(label,.quote-field-control) {gap:7px}
+.quote-marketplace .quote-fields :is(.quote-input-box,.quote-select-trigger) {
+  box-sizing:border-box;width:100%;min-width:0;min-height:46px;margin:0;padding:10px 14px;border:0;
+  border-radius:13px;background:var(--dashboard-tile);color:var(--dashboard-ink);font:450 .94rem/1.45 var(--cd-font);
+  box-shadow:none;outline:2px solid transparent;outline-offset:2px;transition:background .2s,outline-color .2s;
 }
 .quote-marketplace .quote-fields .quote-input-box {display:flex;align-items:center}
-.quote-marketplace [data-quote-location-field] {min-width:0}
-.quote-marketplace .quote-fields [data-quote-location-field] label {
-  display:block; height:auto; padding:0; margin:0; color:var(--dashboard-ink);
+.quote-marketplace .quote-fields .quote-input-box :is(input,textarea) {
+  min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;
 }
+.quote-marketplace .quote-fields [data-quote-location-field] label {display:block;height:auto;padding:0}
 .quote-marketplace [data-quote-location-field] label::after {color:inherit}
-.quote-marketplace .quote-fields [data-quote-location-field] .quote-input-box {
-  min-height:44px; height:44px; padding:0 12px; border:0;
-  background:var(--dashboard-tile); color:var(--dashboard-ink);
-}
-.quote-marketplace .quote-fields [data-quote-location-field] .quote-input-box:focus-within {
-  outline:2px solid var(--dashboard-ink); outline-offset:2px;
-}
-.quote-marketplace [data-quote-location-field] .quote-input-box :is(input,button) {background:transparent}
+.quote-marketplace .quote-fields [data-quote-location-field] .quote-input-box {height:46px;padding:0 12px}
+.quote-marketplace [data-quote-location-field] .quote-input-box button {background:transparent}
 @layer theme {
-  [data-quote-location-field] input[data-slot=input] {outline:none !important; box-shadow:none !important}
+  .quote-marketplace .quote-input-box :is(input,textarea)[data-slot=input] {outline:none !important;box-shadow:none !important}
 }
-.quote-location-popover :is(ul,[role=listbox]) {margin:0; padding:0; list-style:none}
+.quote-location-popover :is(ul,[role=listbox]) {margin:0;padding:0;list-style:none}
 .quote-location-popover [role=option] {overflow-wrap:anywhere}
-.quote-marketplace .quote-fields input[type=search] {padding-inline-end:32px}
-.quote-marketplace .quote-fields :is(input,textarea)::placeholder {color:var(--cd-muted);opacity:.83}
-.quote-marketplace .quote-fields :is(input,textarea,select):disabled {opacity:.66;cursor:not-allowed}
-.quote-marketplace .quote-fields .location-combobox > span {color:var(--cd-muted)}
-.quote-marketplace .location-combobox [role=listbox] {border-color:var(--cd-line);border-radius:12px;box-shadow:0 8px 25px #23272921}
-.quote-marketplace .location-combobox [role=option]:is(:hover,.location-active) {outline:0;background:#edf4dd;color:var(--cd-text)}
-.quote-marketplace .quote-fields :is(.quote-input-box:focus-within,select:focus-visible,.quote-select-trigger[data-focus-visible=true],.location-combobox input:focus-visible) {
-  outline:2px solid #587039;outline-offset:2px;
+.quote-marketplace .quote-fields :is(input,textarea)::placeholder {color:var(--dashboard-muted);opacity:.83}
+.quote-marketplace .quote-fields :is(.quote-input-box:focus-within,.quote-select-trigger:is(:focus,[data-open=true])) {
+  outline-color:var(--dashboard-action);background:var(--dashboard-paper);
 }
-.quote-marketplace .quote-optional {display:block;margin-top:16px;padding:0;border:0;border-top:1px solid var(--cd-line);border-radius:0;background:transparent}
-.quote-marketplace .quote-optional summary {
-  display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:8px 0;margin:4px 0 0;
-  color:var(--cd-text);font:600 .89rem/1.45 var(--cd-font);cursor:pointer;list-style:none;
-}
-.quote-optional summary::-webkit-details-marker {display:none}
-.quote-optional summary::after {content:"+";font:450 1.3rem/1 var(--cd-font);color:var(--cd-muted)}
-.quote-optional[open] summary::after {content:"−"}
-.quote-marketplace .quote-optional[open] > .quote-fields {margin-top:6px}
-.quote-marketplace .quote-step-note,.quote-marketplace .quote-results-heading p {margin:12px 0 0;max-width:76ch;font:.87rem/1.55 var(--cd-font);color:var(--cd-muted)}
-.quote-match-actions,.quote-send-actions {display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;margin-top:20px}
-.quote-match-actions .quote-step-note {margin:0}
-.quote-marketplace [data-operation],.quote-marketplace .quote-nearby-list .text-link {
-  display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;max-width:100%;height:auto;margin:0;
-  padding:10px 16px;border:0;border-radius:11px;background:var(--cd-frame);color:white;
-  font:650 .92rem/1.4 var(--cd-font);white-space:normal;text-align:center;box-shadow:none;cursor:pointer;
-}
-.quote-marketplace [data-operation] svg {width:17px;height:17px;color:var(--cd-accent)}
-.quote-marketplace [data-operation=send] {background:var(--cd-accent);color:var(--cd-frame)}
-.quote-marketplace [data-operation=send] svg {color:var(--cd-frame)}
-.quote-marketplace [data-operation]:disabled {opacity:.5;cursor:not-allowed}
-.quote-marketplace #purchase-recipients[hidden] + .quote-send-actions,
+.quote-marketplace .quote-optional {margin-top:6px}
+.quote-optional > div {overflow:hidden;margin-inline:-5px;padding-inline:5px}
+.quote-optional .quote-fields {padding-block:14px 6px}
+.quote-expand svg {transition:transform .24s}
+.quote-expand[aria-expanded=true] svg {transform:rotate(45deg)}
+.quote-marketplace .quote-location-step .quote-step-note {margin-top:14px}
 .quote-marketplace .quote-results[hidden],.quote-marketplace [data-quote-result-pagination]:empty,
 .quote-marketplace .purchase-feedback:empty {display:none}
-.quote-marketplace .quote-results {border-color:var(--cd-line);margin-top:20px}
-.quote-marketplace .quote-results-heading h2 {margin:0;color:var(--cd-text);font:650 1.24rem/1.35 var(--cd-font)}
+.quote-marketplace .quote-results {border:0;margin:0;padding:0;gap:14px}
+.quote-marketplace .quote-results-heading {flex-wrap:wrap;gap:12px}
+.quote-marketplace .quote-results-heading h2 {margin:0;color:var(--dashboard-ink);font:650 1.23rem/1.35 var(--cd-font)}
 .quote-marketplace .quote-results-heading p {margin:5px 0}
-.quote-marketplace .quote-view-toggle {border:0;background:var(--cd-canvas)}
-.quote-marketplace .quote-view-toggle button {color:var(--cd-muted)}
-.quote-marketplace .quote-view-toggle button.is-active {background:var(--cd-frame);color:white}
-.quote-marketplace .quote-company-card,.quote-marketplace .quote-map-fallback,.quote-marketplace .quote-no-match,.quote-marketplace .quote-nearby {
-  align-items:start;min-width:0;border:1px solid var(--cd-line);border-radius:14px;background:white;color:var(--cd-text);
+.quote-marketplace .quote-view-toggle {border:0;border-radius:30px;background:var(--dashboard-tile)}
+.quote-marketplace .quote-view-toggle button {color:var(--dashboard-muted);border-radius:30px}
+.quote-marketplace .quote-view-toggle button.is-active {background:var(--dashboard-accent);color:var(--dashboard-ink)}
+.quote-marketplace .quote-results:has(.quote-no-match) .quote-results-heading {display:none}
+.quote-marketplace :is(.quote-company-card,.quote-map-fallback,.quote-no-match,.quote-selection-review,.purchase-callout,[data-quote-result-message]:not(:empty)) {
+  min-width:0;padding:18px;border:0;border-radius:16px;background:var(--dashboard-tile);color:var(--dashboard-ink);
+  font:.93rem/1.55 var(--cd-font);overflow-wrap:anywhere;
 }
-.quote-marketplace .quote-company-card:has(input:checked) {border-color:#879e64;background:#f8fbf0}
-.quote-company-identity {display:flex;align-items:flex-start;gap:12px;min-width:0}
+.quote-marketplace .purchase-callout {margin:0 0 var(--quote-gap);background:var(--quote-wash)}
+.quote-marketplace [data-quote-result-message]:not(:empty) {margin-top:16px}
+.quote-marketplace .quote-company-card {flex-wrap:wrap;align-items:start;gap:12px}
+.quote-marketplace .quote-company-card:has(input:checked) {background:var(--quote-wash)}
+.quote-company-identity {display:flex;align-items:flex-start;gap:12px;min-width:0;flex:1 1 240px}
 .quote-company-identity > div {min-width:0;overflow-wrap:anywhere}
-.quote-company-mark {display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:var(--cd-canvas);color:var(--cd-text);font-weight:650}
-.quote-marketplace .quote-company-card h3 {color:var(--cd-text);font-size:1.03rem}
-.quote-marketplace .quote-company-card :is(p,small),.quote-marketplace .quote-map-fallback p,.quote-marketplace .quote-no-match p {color:var(--cd-muted)}
-.quote-marketplace .quote-company-actions .purchase-recipient {background:var(--cd-canvas);border-radius:8px;color:var(--cd-text);cursor:pointer}
-.quote-marketplace .quote-company-actions input[type=checkbox] {accent-color:var(--cd-frame)}
-.quote-marketplace .quote-company-card .text-link {color:var(--cd-text)}
-.quote-marketplace .quote-selection-review,.quote-marketplace .purchase-callout {border:0;border-radius:12px;padding:14px 16px;background:#eff4e6;color:var(--cd-text)}
-.quote-marketplace :is(button,summary,a):is(:focus-visible,[data-focus-visible=true]) {outline:2px solid #536b37;outline-offset:3px}
-
-@media (max-width:1050px) {
-  .quote-marketplace .quote-product-card {grid-template-columns:minmax(0,1fr);align-content:start;gap:9px}
-  .quote-header-copy {max-width:65%}
+.quote-company-mark {display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:12px;background:var(--dashboard-paper);color:var(--dashboard-action)}
+.quote-marketplace :is(.quote-company-card,.quote-no-match,.quote-map-fallback) h3 {margin:0 0 5px;color:var(--dashboard-ink);font:650 1.04rem/1.35 var(--cd-font)}
+.quote-marketplace :is(.quote-company-card,.quote-map-fallback,.quote-no-match,.quote-selection-review) :is(p,small) {color:var(--dashboard-muted);margin:4px 0 0}
+.quote-marketplace .quote-company-actions :is(.purchase-recipient,.btn) {
+  justify-self:stretch;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:0;
+  border-radius:24px;color:var(--dashboard-action);background:var(--dashboard-paper);cursor:pointer;font-size:.88rem;
 }
-@media (max-width:680px) {
-  .quote-header-copy {max-width:100%;padding:22px 20px}
-  .quote-header-photo {width:100%}
-  .quote-header-photo::after {background:linear-gradient(to right,var(--cd-frame) 0%,rgb(35 39 41 / .94) 27%,rgb(35 39 41 / .78) 62%,rgb(35 39 41 / .46))}
-  .quote-header .quote-intro {max-width:35ch}
-  .quote-header-links {margin-top:13px}
+
+.quote-marketplace .quote-selection-review {background:var(--quote-wash)}
+.quote-marketplace :is(button,a):is(:focus-visible,[data-focus-visible=true]),
+.quote-shortcuts a:is(:focus-visible,[data-focus-visible=true]) {outline:2px solid var(--dashboard-action);outline-offset:3px}
+
+@container (max-width:720px) {
+  .quote-marketplace .quote-overview {gap:14px;padding:16px}
+  .quote-overview h2 {font-size:1.07rem}
+  .quote-overview .quote-tiles {grid-template-columns:minmax(0,1fr);gap:8px}
+  .quote-overview .quote-jump {display:flex;gap:11px;padding:12px;justify-content:flex-start;min-height:68px}
+  .quote-jump-icon {width:38px;height:38px;border-radius:12px}
+  .quote-jump-copy {flex:1;min-width:0;align-self:center;gap:2px;font-size:.9rem}
+  .quote-jump-copy > span {font-size:.78rem}
+  .quote-edit {width:28px;height:28px}
+  .quote-overview-actions {display:grid;gap:12px}
+  .quote-overview-actions p {font-size:.8rem}
+}
+@media (max-width:620px) {
+  .quote-dialog .quote-dialog-heading {padding:19px 17px 14px;font-size:1.14rem}
+  .quote-dialog .quote-dialog-body {padding:5px 17px}
+  .quote-dialog .quote-dialog-actions {padding:14px 17px 18px;gap:7px}
+  .quote-dialog-actions :is(.quote-forward,.quote-back) {min-width:0;padding:10px 13px;font-size:.86rem;gap:6px}
+  .quote-dialog .quote-close {top:15px;inset-inline-end:12px}
+}
+@container (max-width:620px) {
+  .quote-header-copy {width:100%;padding:20px}
+  .quote-header-photo {width:35%;height:100px;inset-block:0 auto;overflow:hidden;border-radius:0 0 0 50%}
+  .quote-header-photo img {width:100%;inset-inline-end:0;bottom:0}
+  .quote-header :is(.quote-kicker,h1) {max-width:66%}
+  .quote-header .quote-kicker {font-size:.63rem;letter-spacing:.07em;margin-bottom:6px}
+  .quote-kicker::before {width:14px}
+  .quote-header h1 {font-size:1.68rem;min-height:58px;display:flex;align-items:center}
+  .quote-header .quote-intro {font-size:.9rem;margin-top:12px}
   .quote-marketplace .quote-product-grid {grid-template-columns:minmax(0,1fr);gap:8px}
-  .quote-marketplace .quote-product-card {grid-template-columns:auto minmax(0,1fr);align-content:center;min-height:62px;padding:9px 12px;padding-inline-end:32px}
-  .quote-marketplace .quote-product-image {width:42px;height:42px}
-  .quote-marketplace .quote-product-copy {gap:1px}
-  .quote-marketplace .quote-fields,.quote-marketplace .quote-fields > [data-enquiry-location] {grid-template-columns:minmax(0,1fr);gap:12px}
-  .quote-marketplace .quote-step legend {margin-bottom:12px}
+  .quote-marketplace .quote-product-card {min-height:70px;padding:12px;padding-inline-end:40px}
+  .quote-marketplace .quote-product-image {width:40px;height:40px}
+  .quote-marketplace .quote-product-copy {gap:2px}
+  .quote-marketplace .quote-fields,.quote-marketplace .quote-fields > [data-enquiry-location] {grid-template-columns:minmax(0,1fr);gap:14px}
   .quote-marketplace .quote-company-actions {width:100%}
-  .quote-marketplace .quote-match-actions,.quote-marketplace .quote-send-actions {align-items:stretch;flex-direction:column;gap:8px}
+  .quote-marketplace .quote-fields .quote-input-box {font-size:1rem}
+}
+@media (prefers-reduced-motion:reduce) {
+  .quote-marketplace :is(.quote-product-card,.quote-expand svg,.quote-input-box,.quote-select-trigger) {transition:none}
+  .quote-marketplace .quote-product-card[data-hover=true] {transform:none}
+}
+
+.quote-marketplace .quote-results .quote-no-match {
+  display:grid;justify-items:center;text-align:center;gap:10px;box-shadow:none;background:transparent;padding:0 6px;
+}
+.quote-empty-art {position:relative;width:min(184px,60%);margin:0 auto;isolation:isolate}
+.quote-empty-art::before {content:"";position:absolute;inset:0 10%;background:var(--quote-wash);border-radius:50%;z-index:-1}
+.quote-empty-art img {width:100%;height:auto}
+.quote-empty-art svg {position:absolute;top:0;right:0;background:var(--dashboard-accent);padding:9px;box-sizing:content-box;border-radius:50%;color:var(--dashboard-action)}
+.quote-marketplace .quote-no-match p {max-width:54ch}
+.quote-marketplace .quote-results:has(.quote-no-match) .quote-selection-review {text-align:center;font-size:.87rem;padding:12px}
+.quote-marketplace .quote-results .quote-company-card {flex-direction:row;box-shadow:none}
+.quote-marketplace .quote-company-actions .purchase-recipient {width:100%;max-width:none;gap:8px}
+.quote-marketplace .quote-company-check {margin:0}
+.quote-marketplace .quote-company-check::before {border:0;background:var(--dashboard-canvas)}
+.quote-marketplace .quote-company-check::after {background:var(--dashboard-action)}
+.quote-marketplace .quote-company-actions .purchase-recipient[data-selected=true] {background:var(--dashboard-accent)}
+.quote-marketplace .quote-company-actions [data-focus-visible=true] {outline:2px solid var(--dashboard-action);outline-offset:2px}
+.quote-marketplace .quote-selection-review p.quote-review-hint {
+  font-size:.86rem;line-height:1.55;
 }

@@ -409,3 +409,202 @@
   .solar-marketplace .sm-category .sm-round-arrow {width: 21px; height: 21px}
   .solar-marketplace .sm-round-arrow .icon {width: 15px; height: 15px}
 }
+
+/* Customer discovery keeps the search and category grid visible between queries. */
+.sm-discovery-hero .sm-query-progress {display:none}
+.customer-desktop-shell .solar-marketplace {
+  container: discovery / inline-size;
+  .sm-discovery-hero {
+    padding:clamp(18px,2.5cqw,32px);
+    grid-template-rows:auto auto auto;
+    grid-template-columns:minmax(0,1fr) min(32%,320px);
+    gap:14px 4%;
+    background:radial-gradient(ellipse at var(--sm-light-origin) 55%,#dff6c9aa,transparent 44%),var(--dashboard-glass);
+    box-shadow:var(--dashboard-glass-shadow);
+    backdrop-filter:var(--dashboard-blur);
+  }
+  .sm-discovery-title {grid-area:title;align-self:end}
+  .sm-discovery-title > span {
+    display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;
+    color:var(--dashboard-action);font-size:.8rem;font-weight:650;
+  }
+  .sm-discovery-title h1 {font-size:clamp(1.75rem,3.5cqw,2.65rem);line-height:1.1;letter-spacing:-.045em}
+  .sm-discovery-art {width:100%;max-width:300px;justify-self:center}
+  .sm-discovery-hero .sm-search {
+    max-width:660px;background:white;box-shadow:0 2px 12px #16371d0b;
+    transition:box-shadow .2s ease;
+  }
+  .sm-discovery-hero #sm-search:has(#sm-search-input:focus) {
+    outline:none;box-shadow:0 0 0 2px var(--dashboard-action),0 4px 16px #123d1c0d;
+  }
+  /* Keep the ring on the whole search field, including the leading icon. */
+  #sm-search #sm-search-input:is(:focus,:focus-visible) {outline:0 solid transparent;box-shadow:none}
+  .sm-discovery-hero .sm-search-submit {padding-inline:20px}
+  .sm-discovery-actions {gap:8px}
+  .sm-discovery-actions :is(.cd-all-products,.sm-clear-search) {min-height:36px;font-size:.82rem}
+  .sm-discovery-actions .sm-clear-search {background:transparent}
+  &:has(.sm-content[aria-busy=true]) .sm-query-progress {display:block;position:absolute;bottom:0;inset-inline:0}
+  .sm-query-indicator {background:var(--dashboard-action)}
+  .sm-content[aria-busy=true] .sm-products {opacity:.55;transition:opacity .18s .14s}
+  .sm-category-title {margin:0 0 12px;font-size:1.2rem;letter-spacing:-.03em;color:var(--dashboard-ink)}
+  .sm-categories {grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .sm-category {
+    display:grid;grid-template-columns:clamp(58px,6cqw,82px) minmax(0,1fr);align-items:center;
+    padding:12px;gap:12px;border-radius:18px;text-decoration:none;
+    background:var(--dashboard-glass);box-shadow:var(--dashboard-glass-shadow);
+  }
+  .sm-category .sm-category-art {width:100%;height:auto;aspect-ratio:1;display:grid;place-items:center;overflow:hidden}
+  .sm-category-art > img {width:100%;height:100%;min-width:0}
+  .sm-category-art svg {min-width:0;min-height:0}
+  .sm-category > div:last-child {grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:0;align-items:center}
+  .sm-category h3 {font-size:.91rem;line-height:1.25}
+  .sm-category p {font-size:.76rem;line-height:1.35}
+  .sm-category .sm-round-arrow {background:transparent;width:18px;height:18px}
+  .sm-category[aria-current=true] {background:var(--dashboard-accent);color:var(--dashboard-action)}
+  .sm-category[aria-current=true] :is(h3,p) {color:inherit}
+  .sm-category:focus-visible {outline:2px solid var(--dashboard-action);outline-offset:2px}
+  .sm-content {margin-top:20px}
+  .sm-content .sm-section-title {gap:10px}
+  #sm-results-title {margin-inline-end:auto;scroll-margin-block-start:110px;overflow-wrap:anywhere}
+  .sm-section-title > span {flex:none;background:var(--dashboard-accent);color:var(--dashboard-action)}
+  .sm-edit-button {color:var(--dashboard-action);background:var(--dashboard-paper)}
+  @container discovery (max-width: 1010px) {
+    .sm-categories {grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @container discovery (max-width: 690px) {
+    .sm-discovery-hero {grid-template:"title art" auto "search search" auto "actions actions" auto / minmax(0,1fr) 32%;gap:14px 6px}
+    .sm-discovery-title {align-self:center}
+    .sm-discovery-title h1 {font-size:clamp(1.3rem,5.8cqw,1.8rem)}
+    .sm-discovery-title > span {margin-bottom:6px}
+    .sm-discovery-hero .sm-search-submit {padding-inline:13px}
+    .sm-category-title {font-size:1.06rem}
+  }
+  @container discovery (max-width: 505px) {
+    .sm-categories {gap:9px}
+    .sm-category {grid-template-columns:minmax(0,1fr);gap:8px;align-content:start;padding:10px;border-radius:16px}
+    .sm-category .sm-category-art {height:72px;aspect-ratio:auto}
+    .sm-category h3 {font-size:.85rem}
+    .sm-category p {display:none}
+    .sm-content .sm-section-title {flex-wrap:wrap}
+    #sm-results-title {font-size:1.12rem;flex:1 0 45%}
+  }
+}
+body.solar-dashboard-screen #app .customer-desktop-shell .sm-discovery-hero .sm-discovery-actions .cd-all-products {
+  background:var(--dashboard-accent);color:var(--dashboard-action);
+}
+body.solar-dashboard-screen #app .customer-desktop-shell .sm-discovery-hero .sm-discovery-actions .cd-all-products[data-hover=true] {background:#a5e362}
+@media (prefers-reduced-motion:reduce) {
+  .customer-desktop-shell .solar-marketplace :is(.sm-search,.sm-products) {transition:none}
+}
+
+.customer-desktop-shell .solar-marketplace {
+  .sm-discovery-title h1 label {display:block;margin:0;color:inherit;font:inherit;letter-spacing:inherit;cursor:text}
+  .sm-discovery-hero:has(.sm-suggestions) {overflow:visible;z-index:5}
+  .sm-discovery-hero .sm-search:has(.sm-suggestions) {z-index:2}
+  .sm-suggestions {
+    position:absolute;inset-inline:0;top:calc(100% + 8px);z-index:3;
+    padding:6px;gap:2px;border-radius:20px;background:var(--dashboard-paper);
+    box-shadow:0 14px 40px #123d1c20,0 2px 6px #123d1c0c;
+  }
+  .sm-suggestion {
+    display:flex;justify-content:start;align-items:center;gap:12px;
+    width:100%;padding:10px 14px;min-height:44px;background:transparent;
+    color:var(--dashboard-action);text-align:start;font:550 .9rem/1.3 var(--dashboard-font);
+  }
+  .sm-suggestion span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sm-suggestion svg {flex:none}
+  .sm-suggestion svg:last-child {margin-inline-start:auto}
+  .sm-suggestion:is([data-hover=true],:focus-visible) {background:var(--dashboard-tile)}
+  #sm-pin {width:180px;max-width:100%}
+  #sm-results-title:focus-visible {outline:2px solid var(--dashboard-action);outline-offset:4px;border-radius:6px}
+  @container discovery (max-width: 345px) {
+    #sm-search-input::placeholder {font-size:.77rem;text-overflow:ellipsis}
+    .sm-discovery-hero .sm-search-submit {padding-inline:10px}
+  }
+}
+
+.customer-desktop-shell [data-customer-products] {
+  position:relative;
+  touch-action:pan-y pinch-zoom;
+  &[data-sliding] {
+    overflow:clip;overflow-clip-margin:4px;overflow-anchor:none;
+    > :is(#marketplace-categories,.sm-results-panel) {will-change:transform}
+  }
+  > [hidden], .sm-location[hidden] {display:none}
+  > [inert] {position:absolute;inset:0 0 auto;pointer-events:none}
+  .sm-results-panel .sm-content {margin-top:0;grid-template-columns:minmax(0,1fr)}
+  [data-edit-search] {margin-bottom:16px}
+  .sm-results-actions {
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  }
+  .sm-results-actions .sm-edit-button {margin-inline-end:auto}
+  .sm-results-actions button {
+    display:inline-flex;gap:7px;align-items:center;padding:10px 15px;min-height:40px;height:auto;
+    font:600 .88rem/1.3 var(--dashboard-font);white-space:normal;
+    background:var(--dashboard-glass);color:var(--dashboard-action);
+  }
+  .sm-results-actions button:is([data-hover=true],[aria-expanded=true]) {background:var(--dashboard-accent)}
+  #sm-product-support {overflow:hidden}
+  #sm-product-support .sm-help {
+    position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    margin-top:12px;background:var(--dashboard-glass);color:var(--dashboard-ink);
+  }
+  #sm-product-support .sm-help > div {min-width:0;padding:18px;border:0}
+  #sm-product-support .sm-help .icon {width:18px;height:18px;margin-bottom:0}
+  #sm-product-support .sm-help > div:first-child > .icon {float:inline-start;margin-inline-end:8px}
+  #sm-product-support .sm-help :is(h2,h3) {font-size:1.05rem;line-height:1.25;margin:0 0 6px}
+  #sm-product-support .sm-help p {color:var(--dashboard-muted)}
+  #sm-product-support .sm-help .btn {width:auto;min-height:40px;border-radius:999px;padding-inline:16px}
+  .sm-results-panel .sm-section-title {margin-block:0 12px}
+  .sm-results-panel .sm-filter-panel {margin-block:12px}
+  .sm-discovery-title h1:focus-visible {outline:2px solid var(--dashboard-action);outline-offset:4px;border-radius:6px}
+  @container discovery (max-width: 650px) {
+    #sm-product-support .sm-help {grid-template-columns:minmax(0,1fr)}
+    .sm-results-actions button {font-size:.79rem;padding:10px 12px}
+    .sm-results-actions .sm-support-toggle {width:40px;min-width:40px;padding:0}
+    .sm-support-toggle span {display:none}
+  }
+  @container discovery (max-width: 345px) {
+    .sm-results-actions .sm-location-toggle {width:40px;min-width:40px;padding:0}
+    .sm-location-toggle span {display:none}
+  }
+}
+
+.solar-marketplace .sm-empty-catalogue {
+  display:flex;align-items:center;flex-direction:column;text-align:center;
+  padding:clamp(20px,3vw,36px) 18px;border-radius:var(--dashboard-panel-radius);
+  background:var(--dashboard-glass);backdrop-filter:var(--dashboard-blur);
+  box-shadow:var(--dashboard-glass-shadow);color:var(--sm-ink);
+}
+.sm-empty-catalogue img {
+  width:min(75%,clamp(190px,20vw,240px));height:auto;
+  background:radial-gradient(ellipse closest-side,var(--sm-accent) 0%,transparent 98%);
+}
+.sm-empty-catalogue h2 {margin:6px 0 8px;color:inherit;font-size:clamp(1.15rem,1.9vw,1.45rem);line-height:1.25;text-wrap:balance}
+.sm-empty-catalogue p {max-width:44ch;margin:0 0 20px;color:var(--sm-muted);font-size:.94rem;line-height:1.5;text-wrap:pretty}
+.customer-desktop-shell .solar-marketplace .sm-empty-catalogue a {
+  min-height:44px;height:auto;max-width:100%;padding:10px 20px;white-space:normal;
+  background:var(--dashboard-action);color:white;text-decoration:none;font-weight:600;
+}
+.sm-empty-catalogue a:focus-visible {outline:2px solid var(--dashboard-action);outline-offset:3px}
+.solar-marketplace .sm-empty-products {
+  padding:clamp(22px,3vw,40px) 16px;
+  background:var(--dashboard-glass,var(--dashboard-paper));
+  box-shadow:var(--dashboard-glass-shadow);
+  color:var(--sm-ink);
+}
+.sm-empty-products .sm-empty-art {
+  position:relative;isolation:isolate;display:grid;place-items:center;
+  width:184px;height:128px;max-width:100%;margin-inline:auto;
+  background:radial-gradient(circle at 77% 23%,var(--sm-accent) 0 17px,transparent 18px),
+    radial-gradient(ellipse at center,var(--sm-tile) 0 62%,transparent 63%);
+}
+.sm-empty-art img {display:block;width:100%;height:126px;object-fit:contain;transform:rotate(-9deg)}
+.sm-empty-art > svg {
+  position:absolute;right:25px;bottom:12px;width:44px;height:44px;padding:10px;
+  box-sizing:border-box;border-radius:50%;background:var(--sm-accent);color:var(--dashboard-action,var(--sm-ink));
+  box-shadow:0 4px 10px #123d1c16;
+}
+.sm-empty-products h3 {margin:14px 0 6px;color:inherit;font-size:1.3rem;letter-spacing:-.025em}
+.sm-empty-products p {margin:0 auto 18px;max-width:46ch;font-size:.91rem;color:var(--sm-muted)}
+.sm-empty-products .btn {border-radius:999px;min-height:42px}

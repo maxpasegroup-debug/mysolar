@@ -71,7 +71,17 @@ window.Account = (() => {
     }
     if(!record) {
       const request={loading:true,endpoint};resources.set(key,request);const epoch=generation;
-      void api(endpoint).then(data=>{if(epoch!==generation||resources.get(key)!==request)return;resources.set(key,{data,endpoint,loadedAt:Date.now()});if(options.mountId&&options.viewHash===routeLocation.hash){const host=document.getElementById(options.mountId);if(host)host.innerHTML=draw(data);}else if(path()===key)render();}).catch(error=>{if(epoch!==generation||resources.get(key)!==request)return;resources.set(key,{error:error.message,endpoint});if(options.mountId&&options.viewHash===routeLocation.hash){const host=document.getElementById(options.mountId);if(host)host.innerHTML=options.error?options.error(error.message):problem(error.message);}else if(path()===key)render();});
+      function settle(result){
+        if(epoch!==generation||resources.get(key)!==request)return;
+        resources.set(key,{...result,endpoint});
+        if(options.mountId&&options.viewHash===routeLocation.hash){
+          const host=document.getElementById(options.mountId);
+          if(host)host.innerHTML=result.data?draw(result.data):options.error?options.error(result.error):problem(result.error);
+        }else if(path()===key){
+          if(!options.onReady?.())render();
+        }
+      }
+      void api(endpoint).then(data=>settle({data,loadedAt:Date.now()}),error=>settle({error:error.message}));
     }
     const placeholder=(key==='/customer/home'||key==='/distributor/dashboard')?loading('dashboard',3):
       key==='/customer/enquiries'?loading('enquiries',4):key==='/customer/quotations'?loading('quotation-results',4):key==='/search'?loading('product',4):loading(options.loadingKind,options.loadingCount);

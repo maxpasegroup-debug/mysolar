@@ -8,8 +8,28 @@ window.SolarMarketplace=(()=>{
  let owner=null,context=null,contextPending=false;
  let translatedSearch, translatedFilters;
  const label=(category,key='name')=>category['localized_'+(key==='name'?'names':'descriptions')]?.[locale]||t(category[key]||'');
- function target(changes={},resetPage=true){const next=q();for(const [key,value] of Object.entries(changes)){if(value)next.set(key,value);else next.delete(key);}if(resetPage)next.delete('page');return '/search'+(next.size?'?'+next:'');}
- const go=(changes={})=>Account.navigate(target(changes));
+ function target(changes={},resetPage=true){const next=q();next.delete('view');for(const [key,value] of Object.entries(changes)){if(value)next.set(key,value);else next.delete(key);}if(resetPage)next.delete('page');return '/search'+(next.size?'?'+next:'');}
+ function resultsSelected(params=q()){
+  if(params.has('view'))return params.get('view')==='results';
+  return params.size>0;
+ }
+ function switchPanel(results){
+  const params=q();
+  params.delete('view');
+  if(results!==resultsSelected(params))params.set('view',results?'results':'search');
+  Account.navigate('/search'+(params.size?'?'+params:''));
+ }
+ function go(changes){
+  let next=target(changes);
+  if(document.querySelector('.customer-desktop-shell .solar-marketplace')){
+   if(next==='/search')next+='?view=results';
+   if(routeLocation.hash==='#'+next){
+    document.getElementById('sm-results-title')?.focus({preventScroll:true});
+    return;
+   }
+  }
+  Account.navigate(next);
+ }
  const a=(url,title,cls='')=>link(url,s(title)+icon('arrow'),cls);
  function image(category){const slots={panels:0,inverters:1,storage:2,heating:3,mounting:4,electrical:5};const slot=slots[category.discovery_key];
   if(slot!==undefined){const [x,width]=[[15,340],[370,320],[710,370],[1080,380],[1470,380],[1850,322]][slot];return `<div class="sm-category-art" aria-hidden="true"><svg viewBox="${x} 105 ${width} 490" focusable="false"><defs><clipPath id="sm-clip-${e(category.id)}"><rect x="${x}" y="105" width="${width}" height="490"/></clipPath></defs><image href="/assets/dashboard-category-illustrations.webp" width="2172" height="724" clip-path="url(#sm-clip-${e(category.id)})"/></svg></div>`;}
@@ -40,8 +60,14 @@ window.SolarMarketplace=(()=>{
     <div class="sm-discovery-actions">${browse}${search?a(target({search:''}),'Clear Search','btn secondary sm-clear-search'):''}</div>
   </div></div>`;
  }
- function categories(data){const featured=data.categories.filter(c=>c.discovery_key&&!c.parent_id).sort((a,b)=>a.display_order-b.display_order);
-  return `<section id="marketplace-categories">${discoveryHero()}<div class="sm-categories">${featured.map(c=>link(target({category:c.id}),`${image(c)}<div><h3>${e(label(c))}</h3><p>${e(label(c,'description'))}</p><span class="sm-round-arrow">${icon('arrow')}</span></div>`,'sm-category'+(q().get('category')===c.id?' is-selected':'' )).replace('<a ',q().get('category')===c.id?'<a aria-current="true" ':'<a ')).join('')}</div>${featured.length?'':`<p class="sm-notice">${s('Product categories are not available yet.')}</p>`}</section>`;
+ function categories(data){const featured=data.categories.filter(c=>c.discovery_key&&!c.parent_id&&c.has_products!==false).sort((a,b)=>a.display_order-b.display_order);
+  if(!featured.length){
+   // The public page already shows the results below. The dashboard separates them into swipe panels.
+   const emptyCatalogue=Account.user&&!data.total&&!data.categories.some(c=>c.kind==='product'&&c.has_products);
+   return `<section id="marketplace-categories">${discoveryHero()}<div data-category-grid>${emptyCatalogue?'<div data-empty-catalogue></div>':''}</div></section>`;
+  }
+  const heading=Account.user ? `<h2 class="sm-category-title">${e(CustomerLocale.text('Explore by category'))}</h2>` : '';
+  return `<section id="marketplace-categories">${discoveryHero()}<div data-category-grid>${heading}<div class="sm-categories">${featured.map(c=>link(target({category:c.id}),`${image(c)}<div><h3>${e(label(c))}</h3><p>${e(label(c,'description'))}</p><span class="sm-round-arrow">${icon('arrow')}</span></div>`,'sm-category'+(q().get('category')===c.id?' is-selected':'' )).replace('<a ',q().get('category')===c.id?'<a aria-current="true" ':'<a ')).join('')}</div></div></section>`;
  }
  function guidedEnquiry(){const params=new URLSearchParams({guided:'1'});for(const key of ['state','district','pin','area'])if(q().get(key))params.set(key,q().get(key));return '/customer/enquiry/new?'+params;}
  function request(url=guidedEnquiry()){return a(url,'Request a Quote','btn primary');}
@@ -52,13 +78,15 @@ window.SolarMarketplace=(()=>{
   translatedFilters=null;
   const values=draft?.values || applied;
   function selectField(name,title,options) {
-   return `<label>${s(title)}<select name="${name}">${options.map(([value,text])=>
-    `<option value="${e(value)}"${values.get(name)===value?' selected':''}>${e(text)}</option>`).join('')}</select></label>`;
+   return `<label>${s(title)}<select name="${name}">${options.map(([value,text,unavailable])=>
+    `<option value="${e(value)}"${unavailable?' data-unavailable':''}${values.get(name)===value?' selected':''}>${e(text)}</option>`).join('')}</select></label>`;
   }
-  return `<div data-product-filters><details class="sm-filters" data-applied-count="${count}" ${(draft?.open ?? count>0)?'open':''}>
+  return `<div data-product-filters><details class="sm-filters" data-applied-count="${count}" ${(draft?.open ?? (!Account.user && count>0))?'open':''}>
    <summary><img src="/assets/app-mark.png" alt="" width="26" height="26">${s('Filters')}</summary>
    <form id="sm-filters">
-    ${selectField('category','Category',[['',t('All categories')],...data.categories.map(c=>[c.id,(c.parent_id?'↳ ':'')+label(c)])])}
+    ${selectField('category','Category',[['',t('All categories')],...data.categories
+      .filter(c=>c.has_products!==false||c.id===values.get('category'))
+      .map(c=>[c.id,(c.parent_id?'↳ ':'')+label(c),c.has_products===false])])}
     <label>${s('Brand')}<input name="brand" maxlength="100" value="${e(values.get('brand')||'')}"></label>
     ${selectField('price','Price information',[['','All prices'],['price_available','Price available'],['request_quote','Ask for a price'],['contact_distributor','Contact distributor']].map(([v,key])=>[v,t(key)]))}
     ${selectField('availability','Availability',[['','Any availability'],['in_stock','In stock — seller supplied'],['on_request','Available on request'],['out_of_stock','Currently unavailable']].map(([v,key])=>[v,t(key)]))}
@@ -113,7 +141,19 @@ window.SolarMarketplace=(()=>{
   </article>`;
  }
  function comparisonTray(){const ids=comparedIds();if(!ids.length)return '';const selection=ids.length===1?`<p>${s('Select one more product to compare specifications and seller offers. You can compare up to three.')}</p>`:`<p>${e(t('{count} products selected. Compare the supplied specifications and published seller offers.').replace('{count}',String(ids.length)))}</p>${a('/products/compare?'+new URLSearchParams({ids:ids.join(','),...Object.fromEntries(['state','district','pin','area'].filter(key=>q().get(key)).map(key=>[key,q().get(key)]))}),'Compare selected products','btn primary')}`;return `<aside class="sm-compare-tray" aria-live="polite">${selection}${a(target({compare:''},false),'Clear selection','text-link')}</aside>`;}
- function empty(data){const params=q(),location=data.locationFiltered,title=location?'No products found for this location':params.get('search')||params.get('brand')?'No matching products found':'No products here yet',message=location?"You can request a quote and we'll help you find an available seller.":params.get('search')||params.get('brand')?'Try a different word or choose another category.':"No published products are available yet. You can still ask us for help.";return `<section class="sm-empty"><span>${icon('search')}</span><h3>${s(title)}</h3><p>${s(message)}</p><div>${params.size?a('/search','Clear Search','btn secondary'):''}${request()}</div></section>`;}
+ function empty(data){
+  const params=q(), location=data.locationFiltered, keyword=params.get('search')||params.get('brand');
+  const title=location?'No products found for this location':keyword?'No matching products found':'No products here yet';
+  const message=location?"You can request a quote and we'll help you find an available seller.":keyword?
+   'Try a different word or choose another category.':"No published products are available yet. You can still ask us for help.";
+  return `<section class="sm-empty sm-empty-products">
+   <span class="sm-empty-art" aria-hidden="true">
+    <img src="/assets/solar-models/panels.webp" alt="" width="660" height="500" loading="lazy">
+   </span>
+   <h3>${s(title)}</h3><p>${s(message)}</p>
+   <div>${params.size?a('/search','Clear Search','btn secondary'):''}${request()}</div>
+  </section>`;
+ }
  function help(){return `<aside class="sm-help"><div>${icon('sun')}<h2>${s('Not sure what you need?')}</h2><p>${s("Tell us what you want to power. We'll help you find the right solar solution.")}</p>${a(guidedEnquiry(),'Help me choose','btn primary')}</div><div><img src="/assets/dashboard-support-agent.webp" alt="" width="82" height="123" loading="lazy"><h3>${s('Talk to our team')}</h3><p>${s('Get help with solar products and enquiries.')}</p>${context?.support?.phone&&/^\+[1-9]\d{7,14}$/.test(context.support.phone)?`<a class="btn secondary sm-help-contact" href="tel:${e(context.support.phone)}">${s('Call Now')}</a>`:`<a class="btn secondary sm-help-contact" href="/support">${s('Contact Us')}</a>`}</div></aside>`;}
  function guide(){return `<section class="sm-guide"><h2>${s('How it works?')}</h2><ol>${[['box','Choose a product','Browse solar products and their supplied specifications.'],['users','Find sellers for your area','Check who serves your selected PIN. Results are not ranked by travel distance.'],['compare','Compare prices','Review separate offers, units and terms.'],['file','Request a quote','Send your needs through your customer account.']].map(([symbol,title,description],i)=>`<li>${icon(symbol)}<div><strong>${i+1}. ${s(title)}</strong><p>${s(description)}</p></div></li>`).join('')}</ol></section>`;}
  function updateContextPanels(){
@@ -130,13 +170,25 @@ window.SolarMarketplace=(()=>{
  }
  document.addEventListener('input',event=>{if(event.target.id==='sm-pin')event.target.dataset.userEdited='true';});
  function loadContext(){const id=Account.user?.id||null;if(owner!==id){owner=id;context=null;contextPending=false;}if(!id||context||contextPending)return;contextPending=true;Account.api('/customer/experience/marketplace-context').then(value=>{if(owner===id&&Account.user?.id===id){context=value;updateContextPanels();}}).catch(()=>{if(owner===id)context={location:null};}).finally(()=>{if(owner===id)contextPending=false;});}
- function page(data){loadContext();const categoriesById=new Map(data.categories.map(c=>[c.id,c]));return `<div class="solar-marketplace">${categories(data)}<div class="sm-content"><div>${locationPanel()}${filters(data)}<section><div class="sm-section-title"><h2 id="sm-results-title" tabindex="-1">${s(data.locationFiltered?'Products from sellers serving your PIN':'Published products')}</h2><span>${e(data.total)} ${s('products')}</span></div>${data.items.length?`<p class="sm-seller-note">${s('Seller-supplied information. Confirm delivery, installation and warranty terms in your quotation.')}</p>`:''}${comparisonTray()}<div class="sm-products">${data.items.map(item=>product(item,categoriesById.get(item.category_id))).join('')}</div>${data.items.length?'':empty(data)}<nav class="sm-pagination" aria-label="${s('Product pages')}">${data.page>1?a(target({page:String(data.page-1)},false),'Previous','btn secondary'):''}${data.page*data.pageSize<data.total?a(target({page:String(data.page+1)},false),'Next','btn secondary'):''}</nav></section></div>${help()}</div>${guide()}</div>`;}
+ function page(data){
+  loadContext();
+  const categoriesById=new Map(data.categories.map(c=>[c.id,c]));
+  const selected=categoriesById.get(q().get('category'));
+  const query=q().get('search');
+  const summary=[selected&&label(selected),query&&'“'+query+'”',q().get('brand')].filter(Boolean).join(' · ');
+  return `<div class="solar-marketplace">${categories(data)}<div class="sm-content"><div>${locationPanel()}${filters(data)}<section><div class="sm-section-title"><h2 id="sm-results-title" tabindex="-1" aria-live="polite">${s(data.locationFiltered?'Products from sellers serving your PIN':'Published products')}${summary?' · '+e(summary):''}</h2><span>${e(data.total)} ${s(data.total===1&&locale==='en'?'product':'products')}</span>${Account.user?'<div data-edit-search></div>':''}</div>${data.items.length?`<p class="sm-seller-note">${s('Seller-supplied information. Confirm delivery, installation and warranty terms in your quotation.')}</p>`:''}${comparisonTray()}<div class="sm-products">${data.items.map(item=>product(item,categoriesById.get(item.category_id))).join('')}</div>${data.items.length?'':empty(data)}<nav class="sm-pagination" aria-label="${s('Product pages')}">${data.page>1?a(target({page:String(data.page-1)},false),'Previous','btn secondary'):''}${data.page*data.pageSize<data.total?a(target({page:String(data.page+1)},false),'Next','btn secondary'):''}</nav></section></div>${help()}</div>${guide()}</div>`;}
  document.addEventListener('click',event=>{
+  const category=event.target.closest('.customer-desktop-shell .sm-category');
+  if(category && !event.defaultPrevented && event.button===0 && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey){
+   event.preventDefault();
+   go({category:new URLSearchParams(category.hash.split('?')[1]).get('category')});
+   return;
+  }
   if(!event.target.closest('[data-browse-products]')||q().size||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
-  const results=document.getElementById('sm-results-title');
-  if(results){event.preventDefault();results.focus({preventScroll:true});results.scrollIntoView({block:'start'});}
+  const title=document.getElementById('sm-results-title');
+  if(title){event.preventDefault();title.focus({preventScroll:true});title.scrollIntoView({block:'start'});}
  });
- document.addEventListener('submit',event=>{const form=event.target;if(!['sm-search','sm-location','sm-filters'].includes(form.id))return;event.preventDefault();const values=Object.fromEntries(new FormData(form));if(form.id==='sm-location')go({...values,state:'',district:'',area:''});else if(form.id==='sm-filters')go({category:'',brand:'',price:'',availability:'',sellers:'',...values});else go(values);});
+ document.addEventListener('submit',event=>{const form=event.target;if(!['sm-search','sm-location','sm-filters'].includes(form.id))return;event.preventDefault();const values=Object.fromEntries(new FormData(form));if(form.id==='sm-location')go({...values,state:'',district:'',area:''});else if(form.id==='sm-filters')go({category:'',brand:'',price:'',availability:'',sellers:'',...values});else go({search:values.search.trim()});});
  function setCompared(id, selected){
   const ids=comparedIds();
   if(ids.includes(id)===selected||selected&&ids.length>=3)return;
@@ -226,5 +278,5 @@ window.SolarMarketplace=(()=>{
   if(active)document.getElementById(active)?.focus({preventScroll:true});
  }
  function error(message){return `<section class="sm-empty" role="alert"><h2>${s('Products could not be loaded.')}</h2><p>${e(message)}</p><button class="btn secondary" type="button" data-account-action="refresh">${s('Try again')}</button></section>`;}
- return {page,updateLanguage,error,setCompared,updateComparison,comparisonKey:()=>comparedIds().join(',')};
+ return {page,resultsSelected,switchPanel,chooseCategory:category=>go({category,search:''}),updateLanguage,error,setCompared,updateComparison,comparisonKey:()=>comparedIds().join(',')};
 })();

@@ -45,8 +45,13 @@ window.CustomerDashboard=(()=>{
   const note=!CustomerLocale.complete(locale)?copy('English fallback'):'';
   return `<label class="cd-language">${svg('globe')}<span class="sr-only">${s('Interface language')}</span><select id="customer-language" aria-label="${s('Interface language')}" aria-describedby="customer-language-status">${options}</select><span id="customer-language-status" class="sr-only">${e(note)}</span></label>`;
  }
+ function activeTab(){
+  if(window.Experience?.isCompanyDiscovery(currentPath))return '/vendors';
+  if(currentPath==='/customer/quotations')return '/customer/enquiries';
+  return currentPath;
+ }
  function menu(items){
-  const activePath=window.Experience?.isCompanyDiscovery(currentPath)?'/vendors':currentPath;
+  const activePath=activeTab();
   return items.filter(([url])=>allowed(url)).map(([url,i,title])=>{
    const external=!url.startsWith('/customer/')&&url.startsWith('/')&&!['/search','/vendors'].includes(url);
    if(url==='/support')return `<a class="nav-item dashboard-rail-help" href="/support">${svg(i)}<span>${s(title)}</span><span class="dashboard-help-action">${s('Contact Us')}${icon('arrow')}</span></a>`;
@@ -66,6 +71,14 @@ window.CustomerDashboard=(()=>{
    `<span class="person" aria-hidden="true">${e(initials)}</span><span><strong>${e(name)}</strong><small>${s('My Profile')}</small></span>${icon('chevron')}`,
    'workspace-person dashboard-profile-link'+(currentPath==='/customer/settings'?' active':'')):'';
   return `<div class="customer-desktop-shell" dir="${locale==='ur'?'rtl':'ltr'}"><header class="cd-header"><div class="cd-brand">${customerBrand()}</div><button class="icon-button mobile-toggle" data-action="menu" aria-label="${s('Open navigation')}" data-open-label="${s('Open navigation')}" data-close-label="${s('Close navigation')}" aria-expanded="${mobileOpen}">${icon('menu')}</button>${currentPath==='/search'?'<span class="cd-search-spacer" aria-hidden="true"></span>':`<form id="customer-dashboard-search" class="cd-search" role="search">${icon('search')}<label class="sr-only" for="customer-search">${s('Search solar products and brands')}</label><input id="customer-search" name="search" type="search" maxlength="100" placeholder="${s('Search solar products and brands')}" value="${e(productSearch)}"><button class="sr-only" type="submit">${s('Explore Products')}</button></form>`}${language()}${allowed('/customer/notifications')?`<a class="cd-bell" href="#/customer/notifications" aria-label="${e(notificationLabel())}">${icon('bell')}<span data-cd-unread>${badge()}</span></a>`:'<span></span>'}<details class="cd-profile" aria-label="${s('Account menu')}"><summary><span class="cd-avatar">${e(initials)}</span><span class="cd-user-name">${e(name)}</span>${icon('chevron')}</summary><div>${L('/customer/settings','My Profile')}${L('/account-security','Account security')}${L('/customer/referrals','Refer a friend')}<button data-account-action="logout">${s('Sign out')}</button></div></details></header>${mobileOpen?`<button class="sidebar-scrim" aria-label="${s('Close navigation')}" data-action="menu"></button>`: ''}<aside class="sidebar cd-sidebar ${mobileOpen?'open':''}"><div class="cd-drawer-heading">${customerBrand()}<button class="sidebar-close icon-button" data-action="menu" aria-label="${s('Close navigation')}">${icon('close')}</button></div><nav aria-label="${s('Workspace navigation')}">${menu(primary)}</nav>${profileLink}</aside><div class="workspace cd-workspace"><main id="main" class="workspace-main cd-main" tabindex="-1">${locale!=='en'?`<p class="cd-translation-note">${s('Some content remains in English. Financial and legal text is shown as supplied.')}</p>`:''}${currentPath==='/customer/home'?homeGreeting():''}${content}</main></div></div>`;
+ }
+ function updateContent(content){
+  const template=document.createElement('template');
+  template.innerHTML=shell(content)+Experience.mobileNavigation('customer');
+  const workspace=document.querySelector('.customer-desktop-shell');
+  workspace.dir=template.content.querySelector('.customer-desktop-shell').dir;
+  workspace.querySelector('.cd-main').replaceChildren(...template.content.querySelector('.cd-main').childNodes);
+  return template.content;
  }
  function loadProducts(page=1){
   const request={page,data:catalogue?.data};
@@ -88,7 +101,7 @@ window.CustomerDashboard=(()=>{
   if(!catalogue.data)return Account.loading('product',8,copy('Loading published products…'));
   const data=catalogue.data;
   if(!data.total)return `<div class="cd-catalogue-empty">${icon('box')}<div><p>${s('No published products are available yet.')}</p>${L('/categories','Browse categories or ask for help choosing solar.','text-link')}</div></div>`;
-  const categories=(data.categories||[]).filter(c=>!c.parent_id&&c.kind!=='service'&&(!('discovery_key' in c)||c.discovery_key));
+  const categories=(data.categories||[]).filter(c=>c.has_products!==false&&!c.parent_id&&c.kind!=='service'&&(!('discovery_key' in c)||c.discovery_key));
   return '<div class="cd-products">'+categories.map((c,i)=>link('/search?category='+encodeURIComponent(c.id),`<span class="cd-product-picture">${productArt(c.slug,i)}</span><strong>${e(c.localized_names?.[locale]||copy(c.name))}</strong>`,'cd-product')).join('')+'</div>';
 
  }
@@ -248,5 +261,5 @@ window.CustomerDashboard=(()=>{
  document.addEventListener('keydown',event=>{if(event.key==='Escape'){const open=document.querySelector('.cd-profile[open]');if(open){open.open=false;open.querySelector('summary').focus();}}});
  function catalogueData(){return catalogue?.data;}
  function rememberPage(data){catalogue={page:data.page,data};}
- return {shell,page,recordMarkup,decorate,sync,primary,translateChrome,translateForm,catalogueData,rememberPage};
+ return {shell,activeTab,updateContent,page,recordMarkup,decorate,sync,primary,translateChrome,translateForm,catalogueData,rememberPage};
 })();

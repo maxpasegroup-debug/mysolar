@@ -1,8 +1,9 @@
 'use client';
 
-import {Button, Checkbox, Form, Input, Select, SelectItem} from '@heroui/react';
-import {SearchIcon} from '@heroui/shared-icons';
+import {Autocomplete, AutocompleteItem, Button, Checkbox, Form, Select, SelectItem} from '@heroui/react';
+import {LayoutGrid, Search} from 'lucide-react';
 import {useReducedMotion} from 'framer-motion';
+import {useEffect, useRef, useState} from 'react';
 
 const dropdownMotion = {
   variants: {
@@ -35,6 +36,78 @@ function FilterSelect({field, reduced}) {
   </Select>;
 }
 
+function CategoryFilter({field, reduced}) {
+  const [selected,setSelected] = useState(field.value);
+  const [all,...options] = Array.from(field.options);
+  const label = labelFor(field);
+  return <>
+    <Autocomplete id="sm-filter-category" label={label} labelPlacement="outside-top"
+      aria-label={label} placeholder={all.textContent} selectedKey={selected||null}
+      onSelectionChange={key=>setSelected(key||'')} isClearable disableAnimation={reduced}
+      variant="flat" radius="md" maxListboxHeight={280} isVirtualized={false}
+      startContent={<LayoutGrid size={16} aria-hidden="true"/>}
+      inputProps={{autoComplete:'off',
+        classNames:{base:'sm-filter-field',label:'sm-filter-label',inputWrapper:'sm-filter-trigger',input:'sm-filter-input'}}}
+      popoverProps={{offset:5,disableAnimation:reduced,motionProps:dropdownMotion,classNames:{content:'sm-filter-popover'}}}>
+      {options.map(option=><AutocompleteItem key={option.value} textValue={option.textContent.replace(/^↳ /,'')}
+        className="sm-filter-option" classNames={{title:'sm-filter-option-label'}}>
+        {option.textContent}
+      </AutocompleteItem>)}
+    </Autocomplete>
+    <input type="hidden" name={field.name} value={selected}/>
+  </>;
+}
+
+function BrandFilter({field, reduced}) {
+  const input = useRef(null);
+  const [value,setValue] = useState(field.value);
+  const [open,setOpen] = useState(false);
+  const [brands,setBrands] = useState([]);
+  const [loading,setLoading] = useState(false);
+  const label = labelFor(field);
+  useEffect(()=>{
+    if (!open) return;
+    const controller = new AbortController();
+    const {signal} = controller;
+    const route = new URLSearchParams((window.SolarNavigation || location).hash.split('?')[1]);
+    const params = new URLSearchParams();
+    for (const key of ['search','kind','state','district','pin','area','service']) {
+      if (route.get(key)) params.set(key,route.get(key));
+    }
+    // Use the live form so newly selected filters also narrow the suggestions.
+    const draft = new FormData(input.current.form);
+    for (const key of ['category','price','availability','sellers']) {
+      if (draft.get(key)) params.set(key,draft.get(key));
+    }
+    if (value.trim()) params.set('brand',value.trim());
+    setBrands([]);
+    setLoading(true);
+    const timer = setTimeout(async()=>{
+      try {
+        const data = await window.Account.api('/public/product-brands?'+params,'GET',undefined,{signal});
+        if (!signal.aborted) setBrands(data.brands ?? []);
+      } catch {
+        // An optional lookup must leave the typed brand available for manual filtering.
+        if (!signal.aborted) setBrands([]);
+      } finally {
+        if (!signal.aborted) setLoading(false);
+      }
+    },180);
+    return ()=>{clearTimeout(timer);controller.abort();};
+  },[open,value]);
+  return <Autocomplete ref={input} id="sm-filter-brand" name={field.name} label={label} labelPlacement="outside-top"
+    aria-label={label} inputValue={value} onInputChange={setValue} onOpenChange={setOpen}
+    allowsCustomValue isClearable isLoading={open && loading} disableAnimation={reduced}
+    items={brands.map(name=>({name}))} variant="flat" radius="md" isVirtualized={false}
+    startContent={<Search size={16} aria-hidden="true"/>}
+    inputProps={{autoComplete:'off',maxLength:field.maxLength,
+      classNames:{base:'sm-filter-field',label:'sm-filter-label',inputWrapper:'sm-filter-trigger',input:'sm-filter-input'}}}
+    popoverProps={{offset:5,disableAnimation:reduced,motionProps:dropdownMotion,classNames:{content:'sm-filter-popover'}}}>
+    {item=><AutocompleteItem key={item.name} textValue={item.name} className="sm-filter-option"
+      classNames={{title:'sm-filter-option-label'}}>{item.name}</AutocompleteItem>}
+  </Autocomplete>;
+}
+
 export function ProductFilterControls({form}) {
   const reduced = Boolean(useReducedMotion());
   const {category, brand, price, availability, sellers} = form.elements;
@@ -50,11 +123,8 @@ export function ProductFilterControls({form}) {
     }
   }
   return <Form id={form.id} className="sm-filter-form" validationBehavior="native">
-    <FilterSelect field={category} reduced={reduced}/>
-    <Input id="sm-filter-brand" name={brand.name} label={labelFor(brand)} labelPlacement="outside-top"
-      type="text" defaultValue={brand.value} maxLength={brand.maxLength} variant="flat" radius="md"
-      startContent={<SearchIcon width={16} height={16} aria-hidden="true"/>}
-      classNames={{base:'sm-filter-field', label:'sm-filter-label', inputWrapper:'sm-filter-trigger', input:'sm-filter-input'}}/>
+    <CategoryFilter field={category} reduced={reduced}/>
+    <BrandFilter field={brand} reduced={reduced}/>
     <FilterSelect field={price} reduced={reduced}/>
     <FilterSelect field={availability} reduced={reduced}/>
     <div className="sm-filter-bottom">

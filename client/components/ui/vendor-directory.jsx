@@ -2,6 +2,7 @@ import {useEffect, useId, useRef, useState} from 'react';
 import Image from 'next/image';
 import {Avatar, Button, Card, CardBody, Chip, Form, Input, Link, Select, SelectItem, Skeleton} from '@heroui/react';
 import {ArrowRightIcon, CloseIcon, SearchIcon} from '@heroui/shared-icons';
+import {MapPin, Search, Store} from 'lucide-react';
 import {motion, useReducedMotion} from 'framer-motion';
 import {companyDirectionsUrl} from '../../lib/company-directions.js';
 import {CataloguePagination} from './catalogue-pagination.jsx';
@@ -205,6 +206,43 @@ function CompanyCard({company,locationQuery}) {
   </Card>;
 }
 
+function EmptyDirectory({filters,location,onClear}) {
+  const t = window.CustomerLocale.text;
+  const nearby = filters.has('nearby');
+  const byArea = locationKeys.some(key=>filters.has(key));
+  const filtered = filters.size>0;
+  const Icon = nearby || byArea ? MapPin : filtered ? Search : Store;
+  let title = 'No companies found';
+  let message = 'Try another search or clear your filters.';
+  if (nearby) {
+    title = location ? 'No companies found near your location' : 'Nearby search is available in India.';
+    message = 'Try a different area or view all companies.';
+  } else if (byArea) {
+    title = 'No companies found in this area';
+    message = 'Try a different area or view all companies.';
+  } else if (!filtered) {
+    title = 'No solar companies listed yet';
+    message = 'Check back soon for new listings.';
+  }
+  return <Card shadow="none" className="cd-company-empty">
+    <CardBody className="cd-company-body">
+      <div className="cd-company-empty-art" aria-hidden="true">
+        {nearby || byArea
+          ? <Image src="/assets/solar-coast-sketch.webp" alt="" width={1672} height={941} sizes="250px"/>
+          : <Image src="/assets/solar-business-storefront.webp" alt="" width={1100} height={733} sizes="200px"/>}
+        <Icon size={21} strokeWidth={1.9}/>
+      </div>
+      <div role="status">
+        <h3>{t(title)}</h3>
+        <p>{t(message)}</p>
+      </div>
+      {filtered && <Button type="button" radius="full" className="cd-company-action" onPress={onClear}>
+        {t('View all companies')}
+      </Button>}
+    </CardBody>
+  </Card>;
+}
+
 export function VendorDirectory() {
   const t = window.CustomerLocale.text;
   const reduced = useReducedMotion();
@@ -343,7 +381,6 @@ export function VendorDirectory() {
   let status = '';
   if(locating)status=t('Finding your location…');
   else if(locationMessage)status=t(locationMessage);
-  else if(nearby && data && !place && !data.total)status=t('Nearby search is available in India.');
   else if(nearby && data?.items?.some(company=>company.matchType==='city'))status=t('Companies are sorted by distance to their listed city.');
   function changePage(page) {
     const next = new URLSearchParams(filterQuery);
@@ -375,10 +412,7 @@ export function VendorDirectory() {
             {data.items.map(company=><CompanyCard key={company.id} company={company} locationQuery={locationQuery}/>)}
           </motion.div>
           <p className="cd-company-note">{t('Service availability is confirmed when you request a quotation.')}</p>
-        </> : <Card shadow="none" className="cd-company-state"><CardBody className="cd-company-body">
-          <SearchIcon aria-hidden="true" width={24}/><h3>{t('No companies found')}</h3>
-          {filterQuery.size>0 && <p>{t('Try another search or clear your filters.')}</p>}
-        </CardBody></Card>}
+        </> : <EmptyDirectory filters={filterQuery} location={place} onClear={clearFilters}/>}
       {data && <CataloguePagination label={t('Companies')} page={data.page} pageSize={data.pageSize} total={data.total} onChange={changePage}/>}
       {nearby && data && <Link href="/assets/location-data.html" target="_blank" rel="noopener noreferrer"
         className="cd-company-credits">GeoNames · geoBoundaries</Link>}

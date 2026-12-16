@@ -218,7 +218,7 @@ body.solar-dashboard-screen .customer-desktop-shell :is(.cd-header,.cd-sidebar) 
 @media(max-width:385px) {
   body.solar-dashboard-screen .customer-desktop-shell .cd-header .cd-brand .ms-logo {width:42px}
   body.solar-dashboard-screen .cd-header .cd-brand-link .site-logo {
-    width:42px;height:36px;object-fit:cover;object-position:left;
+    width:36px;height:40px;object-fit:cover;object-position:left;
   }
 }
 @media(prefers-reduced-motion:reduce) {

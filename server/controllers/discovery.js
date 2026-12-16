@@ -8,6 +8,10 @@ export async function findProducts(req, res) {
   res.json(await discovery.findProducts(req.query));
 }
 
+export async function findProductBrands(req, res) {
+  res.json(await discovery.findProductBrands(req.query));
+}
+
 export async function compareProducts(req, res) {
   res.json(await discovery.compareProducts(req.query));
 }

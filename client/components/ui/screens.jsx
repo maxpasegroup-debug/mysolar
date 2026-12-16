@@ -17,7 +17,7 @@ import {createRoot} from 'react-dom/client';
 import {createPortal, flushSync} from 'react-dom';
 import {animate, cubicBezier, motion, MotionConfig, useReducedMotion} from 'framer-motion';
 import {
-  Badge, Button, Card, Checkbox, Chip, Form, HeroUIProvider, Input, Link, Popover, PopoverTrigger, PopoverContent,
+  Badge, Button, Card, Checkbox, Chip, Form, Progress, HeroUIProvider, Input, Link, Popover, PopoverTrigger, PopoverContent,
   Select, SelectItem,
   Table, TableHeader, TableColumn, TableBody, TableRow, TableCell
 } from '@heroui/react';
@@ -32,6 +32,7 @@ import {ProductGallery, ProductPicture} from './product-gallery.jsx';
 import {useProductComparison} from './product-comparison.js';
 import {VendorDirectory} from './vendor-directory.jsx';
 import {DeliveryPinLookup} from './delivery-pin-lookup.jsx';
+import {createProductPanels} from './product-panels.js';
 import {ProductFilterPanel} from './product-filter-panel.jsx';
 import {ImportHistory} from './import-history.jsx';
 import {OwnerSalesChart} from './owner-sales-chart.jsx';
@@ -41,9 +42,10 @@ import {CataloguePages} from './catalogue-pages.jsx';
 import {CatalogueModal, resetCatalogueModal} from './catalogue-modal.jsx';
 import {Signup} from './signup.jsx';
 import {BusinessEmailSignIn, PasswordResetForm} from './business-email-signin.jsx';
-import {X} from 'lucide-react';
+import {ArrowLeft, ArrowUpRight, Building2, Check, FileText, Headset, LayoutGrid, Lightbulb, MapPin, MapPinOff, Package, ReceiptText, Search, Sun, X} from 'lucide-react';
 import {AccountField} from './auth-input.jsx';
 import {QuoteSelectField, QuoteSendButton, QuoteTextField} from './quotation-controls.jsx';
+import {QuoteHeading, QuoteOptional, QuoteResultRegion, QuoteWorkspace} from './quote-workspace.jsx';
 import {QuoteLocationFields} from './quote-location-fields.jsx';
 export {animateQuoteResultView} from './quotation-controls.jsx';
 import {EnquiryFilterField} from './enquiry-filter-field.jsx';
@@ -255,12 +257,60 @@ function ProductStudioArt({node}) {
   </div>;
 }
 
-function ProductSearchInput({node}) {
+function EmptySolarCatalogue() {
+  const t = window.CustomerLocale.text;
+  return <Card as="section" shadow="none" className="sm-empty-catalogue" aria-labelledby="sm-catalogue-heading">
+    <Image src="/assets/solar-dealer-showroom.webp" alt="" width={990} height={750} sizes="240px"/>
+    <h2 id="sm-catalogue-heading">{t('No solar products listed right now')}</h2>
+    <p>{t('You can still ask a solar company about brands, prices and availability.')}</p>
+    <Button as="a" {...pressEvents} href="#/vendors" radius="full" color="primary"
+      endContent={<ArrowUpRight size={17} aria-hidden="true"/>}>
+      {t('Find Solar Companies')}
+    </Button>
+  </Card>;
+}
+
+function ProductSearchInput({node,choices}) {
   const {value:initialValue,...props} = attributes(node);
   const [value,setValue] = useState(initialValue);
-  return <Input {...props} value={value} onValueChange={setValue} aria-label={labelFor(node)}
-    onFocus={event=>setValue(event.target.value)} radius="full" variant="flat"
-    classNames={{base:'sm-discovery-input',inputWrapper:'sm-discovery-input-wrap'}}/>;
+  const [open,setOpen] = useState(false);
+  useEffect(()=>setValue(initialValue),[initialValue]);
+  const term = value.trim().toLocaleLowerCase();
+  const matches = open ? choices.filter(choice=>choice.title.toLocaleLowerCase().includes(term))
+    .sort((a,b)=>Number(b.title.toLocaleLowerCase().startsWith(term))-Number(a.title.toLocaleLowerCase().startsWith(term)))
+    .slice(0,4) : [];
+  function keyboard(event) {
+    const controls = Array.from(event.currentTarget.querySelectorAll('input, .sm-suggestion'));
+    if (event.key==='Escape' && matches.length) {
+      event.preventDefault();
+      controls[0].focus();
+      setOpen(false);
+    } else if (matches.length && ['ArrowDown','ArrowUp'].includes(event.key)) {
+      event.preventDefault();
+      const step = event.key==='ArrowDown' ? 1 : -1;
+      controls[(controls.indexOf(event.target)+step+controls.length)%controls.length].focus();
+    }
+  }
+  return <div className="sm-discovery-input" onKeyDownCapture={keyboard}
+    onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setOpen(false);}}>
+    <Input {...props} value={value} onValueChange={text=>{setValue(text);setOpen(true);}} aria-label={labelFor(node)}
+      autoComplete="off" onFocus={event=>{setValue(event.target.value);setOpen(true);}}
+      onClick={()=>setOpen(true)} radius="full" variant="flat"
+      classNames={{inputWrapper:'sm-discovery-input-wrap'}}/>
+    {matches.length>0 && <Card className="sm-suggestions" role="group" aria-label={labelFor(node)} shadow="sm">
+      {matches.map(({title,href,category})=><Button key={category||href} type="button" variant="light"
+        className="sm-suggestion" onPress={()=>{
+          setOpen(false);
+          if (category) {
+            setValue('');
+            window.SolarMarketplace.chooseCategory(category);
+          } else window.Account.navigate(href.slice(1));
+        }}>
+        {category?<LayoutGrid size={16} aria-hidden="true"/>:<Package size={16} aria-hidden="true"/>}
+        <span>{title}</span><ArrowUpRight size={16} aria-hidden="true"/>
+      </Button>)}
+    </Card>}
+  </div>;
 }
 
 function ProductCompareChoice({node}) {
@@ -327,6 +377,18 @@ function component(node) {
     return <MoreActiveRecords section={section} initialIds={initialIds} renderRecord={renderRecord}/>;
   }
   if (node.matches('.customer-profile-hero')) return <Card as="header" shadow="none" {...props}>{children(node)}</Card>;
+  if (node.matches('.sm-discovery-hero h1') && node.closest('.customer-desktop-shell, [data-customer-products]')) {
+    return <div className="sm-discovery-title">
+      <span><Sun size={15} aria-hidden="true"/>{window.CustomerLocale.text('Solar Products')}</span>
+      <h1 tabIndex={-1}><label htmlFor="sm-search-input">{node.textContent}</label></h1>
+    </div>;
+  }
+  if (node.hasAttribute('data-empty-catalogue')) return <EmptySolarCatalogue/>;
+  if (node.matches('.sm-category')) return <Card {...props} as="a" shadow="none">{children(node)}</Card>;
+  if (node.matches('.sm-empty-art')) return <span {...props}>{children(node)}
+    <Search size={24} strokeWidth={2.3} aria-hidden="true"/></span>;
+  if (node.matches('.sm-round-arrow')) return <span className="sm-round-arrow"><ArrowUpRight className="icon" size={16} aria-hidden="true"/></span>;
+  if (node.matches('.sm-search > svg')) return <Search className="icon" size={18} aria-hidden="true"/>;
   if (node.matches('.sm-discovery-art')) return <ProductStudioArt node={node}/>;
   if (node.matches('.enquiry-inbox-heading')) return <Card as="header" shadow="none" className="enquiry-inbox-heading">{children(node)}</Card>;
   if (node.matches('.enquiry-row')) return <Card as="a" href={props.href} className={props.className} shadow="none">{children(node)}</Card>;
@@ -378,6 +440,51 @@ function component(node) {
     const field = node.control;
     return <EnquiryFilterField field={field} label={labelFor(field)}/>;
   }
+  if (node.matches('#quote-result-panel,[data-quote-result-pagination]')) {
+    return <QuoteResultRegion attributes={props} renderChildren={children}/>;
+  }
+  if (node.matches('.quote-company-card')) return <Card {...props} as="article" shadow="none">{children(node)}</Card>;
+  if (node.matches('.quote-company-mark')) return <span {...props}><Building2 size={20}/></span>;
+  if (node.matches('.quote-no-match')) {
+    return <Card {...props} as="section" shadow="none">
+      <div className="quote-empty-art" aria-hidden="true">
+        <Image src="/assets/solar-dealer-showroom.webp" width={990} height={750} alt="" sizes="190px"/>
+        <MapPinOff size={24}/>
+      </div>
+      <div>{children(node)}</div>
+    </Card>;
+  }
+  if (node.matches('.quote-company-actions .purchase-recipient')) {
+    const input = node.querySelector('input');
+    return <Checkbox key={input.value+input.checked} name="recipient" value={input.value} defaultSelected={input.checked}
+      ref={element => { if (element) element.dataset.name=input.dataset.name; }}
+      classNames={{base:'purchase-recipient',wrapper:'quote-company-check'}}>
+      {node.querySelector('span').textContent}
+    </Checkbox>;
+  }
+  if (node.matches('.quote-shortcuts a')) {
+    const history = node.matches('.quote-history-link');
+    const Icon = history ? FileText : ReceiptText;
+    const [title,description] = node.querySelectorAll('[data-quote-copy]');
+    return <Button {...props} {...pressEvents} as="a" role="link" radius="lg">
+      <span className="quote-shortcut-icon"><Icon size={18} aria-hidden="true"/></span>
+      <span className="quote-shortcut-copy">
+        <strong>{component(title)}<ArrowUpRight size={17} aria-hidden="true"/></strong>
+        <span>{component(description)}</span>
+      </span>
+      <Image className="quote-shortcut-art" alt="" width={history?990:1152} height={history?750:768}
+        src={history?'/assets/solar-customer-rooftop.webp':'/assets/solar-product-studio.webp'} sizes="(max-width: 760px) 1px, 18vw"/>
+    </Button>;
+  }
+  if (node.matches('.quote-step legend')) return <QuoteHeading title={node.textContent.trim()}/>;
+  if (node.matches('details.quote-optional')) {
+    return <QuoteOptional label={node.querySelector('summary').textContent}>{component(node.querySelector('.quote-fields'))}</QuoteOptional>;
+  }
+  if (node.matches('.quote-choice-check')) return <span {...props}><Check size={14} strokeWidth={3}/></span>;
+  if (node.matches('.quote-help-card .quote-product-image')) return <span {...props}><Lightbulb size={24} aria-hidden="true"/></span>;
+  if (node.matches('.quote-match-actions button')) {
+    return <Button {...props} {...pressEvents} type="submit"><Search size={17} aria-hidden="true"/>{node.textContent.trim()}</Button>;
+  }
   if (node.matches('#purchase-enquiry[data-product-first] [data-enquiry-location]')) {
     return <QuoteLocationFields initialState={node.querySelector('[name=state]').value}
       initialDistrict={node.querySelector('[name=district]').value}/>;
@@ -399,7 +506,15 @@ function component(node) {
   }
   if (tag === 'input') {
     const {value,required,disabled,...inputProps} = props;
-    if (node.id === 'sm-search-input') return <ProductSearchInput node={node}/>;
+    if (node.id === 'sm-search-input') {
+      const source=node.closest('[data-customer-products]');
+      const choices=Array.from(source?.querySelectorAll('#sm-filters select[name=category] option:not([value=""],[data-unavailable]), .sm-listing-copy h3 a') || [],item=>({
+        title:item.textContent.replace(/^↳ /,'').trim(),
+        href:item.getAttribute('href'),
+        category:item.value
+      }));
+      return <ProductSearchInput node={node} choices={choices}/>;
+    }
     if (node.type === 'hidden') return <input {...props} readOnly/>;
     if (['checkbox','radio'].includes(node.type)) return <input {...inputProps} value={value} required={required} disabled={disabled} defaultChecked={node.checked}/>;
     return <Input {...inputProps} className="solar-field" aria-label={labelFor(node)}
@@ -425,7 +540,10 @@ function component(node) {
   if (node.matches('#account-password-code-request,#account-password-code-confirm')) return <PasswordResetForm source={node} pressEvents={pressEvents}/>;
   if (node.id === 'account-login') return <BusinessEmailSignIn source={node} pressEvents={pressEvents}/>;
   if (tag === 'form') return <Form {...props} validationBehavior="native">{children(node)}</Form>;
-  if (node.matches('.sm-discovery-hero')) return <Card {...props} shadow="none">{children(node)}</Card>;
+  if (node.matches('.sm-discovery-hero')) return <Card {...props} shadow="none">{children(node)}
+    <Progress isIndeterminate aria-label={window.CustomerLocale.text('Loading this view. Please wait…')} size="sm"
+      classNames={{base:'sm-query-progress',indicator:'sm-query-indicator'}}/>
+  </Card>;
   if (node.matches(headings)) return <Card {...props} as={tag} shadow="none" className={props.className+' solar-heading'}>{children(node)}</Card>;
   if (node.matches(panels)) return <Card {...props} as={tag} shadow="none" radius="lg" className={props.className+' solar-card'}>{children(node)}</Card>;
   if (tag === 'button' || (tag === 'a' && node.matches('.btn,.cd-next-action,.cd-call,.boss-banner-link,.boss-quick-action,.nav-item,.dashboard-profile-link,.business-bottom-link,.mobile-work-nav a,.cd-profile a,.boss-profile a'))) {
@@ -434,8 +552,8 @@ function component(node) {
     if (node.closest('.sidebar') && node.matches('.nav-item,.dashboard-profile-link')) {
       props.title ||= node.querySelector('span:not(.icon)')?.textContent.trim() || node.textContent.trim();
       if (node.matches('.dashboard-profile-link')) props.title = node.querySelector('small').textContent;
-      if (node.matches('a.active')) props['aria-current'] = 'page';
     }
+    if (node.matches('.sidebar a.active,.mobile-work-nav a.active')) props['aria-current'] = 'page';
     return <Button {...props} {...pressEvents} as={tag} type={tag==='button' ? (node.getAttribute('type') || (node.form ? 'submit' : 'button')) : undefined}
       role={tag==='a'?'link':props.role} isDisabled={node.disabled} isIconOnly={node.matches('.icon-button')} color={primary?'primary':'default'} radius="md"
       variant={primary?'solid':node.matches('.secondary')?'flat':'light'}
@@ -652,7 +770,108 @@ function styleLiveControls(main) {
   return observer;
 }
 
-export function mountScreen(path, closeDrawer, {navigationOnly = false, preserveContent = false} = {}) {
+function ProductToolbar({location,children}) {
+  const [open,setOpen]=useState(false);
+  const [supportOpen,setSupportOpen]=useState(false);
+  const reduced=useReducedMotion();
+  const text=window.CustomerLocale.text;
+  const title=location.querySelector('strong').textContent;
+  const help=text('Help');
+  return <>
+    <div className="sm-results-actions">
+      <Button type="button" radius="full" variant="flat" className="sm-edit-button"
+        onPress={()=>window.SolarMarketplace.switchPanel(false)}
+        startContent={<ArrowLeft size={17} aria-hidden="true"/>}>{text('Back to search')}</Button>
+      <Button type="button" radius="full" variant="flat" className="sm-location-toggle" aria-label={title}
+        aria-expanded={open} aria-controls={location.id}
+        onPress={()=>{location.hidden=open;setOpen(!open);}}
+        startContent={<MapPin size={16} aria-hidden="true"/>}><span>{title}</span></Button>
+      <Button type="button" radius="full" variant="flat" className="sm-support-toggle"
+        aria-label={help} title={help} aria-expanded={supportOpen} aria-controls="sm-product-support"
+        onPress={()=>setSupportOpen(value=>!value)}
+        startContent={<Headset size={18} aria-hidden="true"/>}><span>{help}</span></Button>
+    </div>
+    <motion.div id="sm-product-support" inert={!supportOpen} aria-hidden={!supportOpen}
+      initial={false} animate={supportOpen ? {height:'auto',opacity:1,visibility:'visible'}
+        : {height:0,opacity:0,transitionEnd:{visibility:'hidden'}}}
+      transition={{duration:reduced ? 0 : .24,ease:[.22,.75,.25,1]}}>
+      <Card as="aside" aria-label={help} shadow="none" className="sm-help">{children}</Card>
+    </motion.div>
+  </>;
+}
+
+function productControls(market) {
+  const filters = market.querySelector('[data-product-filters]');
+  const results = market.querySelector('.sm-products');
+  const empty = market.querySelector('.sm-empty-products');
+  const pin = market.querySelector('[data-delivery-pin-control]');
+  const regions = [[filters,<ProductFilterPanel details={filters.querySelector('details')}/>],
+    [pin,<DeliveryPinLookup form={pin.closest('form')}/>]];
+  const edit = market.querySelector('[data-edit-search]');
+  if (edit && market.hasAttribute('data-customer-products')) {
+    const location=market.querySelector('.sm-location');
+    location.id='sm-delivery-location';
+    location.hidden=true;
+    const title=market.querySelector('.sm-section-title');
+    const support=market.querySelector('.sm-help');
+    support.remove();
+    location.before(edit,title);
+    regions.push([edit,<ProductToolbar location={location}>{children(support)}</ProductToolbar>]);
+  }
+  if (results.childElementCount) regions.push([results,children(results)]);
+  if (empty) regions.push([empty,children(empty)]);
+  return regions;
+}
+
+// Keep the discovery portals mounted while the catalogue query changes. In particular,
+// leave the search field, illustration and open catalogue dialog in the same React tree.
+let productRoot, productPanels;
+function mountProductSearch(market, source=market) {
+  const initial = market===source;
+  source.setAttribute('data-customer-products','');
+  const regions = ['[data-product-discovery]', '[data-category-grid]'].map(selector =>
+    [market.querySelector(selector), children(source.querySelector(selector))]);
+  if (!initial) market.querySelector('.sm-content').replaceWith(source.querySelector('.sm-content'));
+  if (initial) productPanels = createProductPanels(market);
+  const controls = productControls(market);
+  for (const [host] of initial ? [...regions,...controls] : controls) host.replaceChildren();
+  productRoot ??= createRoot(document.createElement('div'));
+  const portals = [...regions,...controls].map(([host,content],i)=>createPortal(content,host,String(i)));
+  flushSync(()=>productRoot.render(<ScreenProvider>{portals}</ScreenProvider>));
+  productPanels.show(window.SolarMarketplace.resultsSelected());
+}
+
+export function updateProductSearch(previousHash) {
+  const market = document.querySelector('.customer-desktop-shell .solar-marketplace');
+  if (!market || !productRoot) return false;
+  const before = new URLSearchParams(previousHash.split('?')[1]);
+  const nextQuery = new URLSearchParams(routeLocation.hash.split('?')[1]);
+  before.delete('view');
+  nextQuery.delete('view');
+  if (before.toString()===nextQuery.toString() && !market.querySelector('[aria-busy=true]')) {
+    productPanels.show(window.SolarMarketplace.resultsSelected());
+    return true;
+  }
+  const results = market.querySelector('.sm-content');
+  function refresh() {
+    if (!market.isConnected) return false;
+    const template = document.createElement('template');
+    template.innerHTML = window.Marketplace.searchPage(refresh);
+    const next = template.content.querySelector('.solar-marketplace');
+    if (next) {
+      mountProductSearch(market,next);
+    } else if (template.content.querySelector('[data-solar-loading]')) {
+      results.setAttribute('aria-busy','true');
+    } else {
+      // Keep the regular route error and retry controls.
+      return false;
+    }
+    return true;
+  }
+  return refresh();
+}
+
+export function mountScreen(path, closeDrawer, {navigationOnly = false, preserveContent = false, navigationSource} = {}) {
   if (!navigationOnly) contentPath = path;
   const login = document.querySelector('main .auth-login,main .admin-login');
   const section = login?.querySelector('section');
@@ -670,14 +889,16 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
     document.body.classList.add('solar-dashboard-screen');
     for (const host of document.querySelectorAll('#main,.sidebar,.workspace-header,.cd-header,.business-bottom-nav,.mobile-work-nav,.platform-workspace-navigation,.platform-header')) {
       if (host.id !== 'main') {
+        const selector = ['.cd-sidebar','.cd-header','.mobile-work-nav'].find(value=>host.matches(value));
+        const source = (selector && navigationSource?.querySelector(selector)) || host;
         if (host.matches('.platform-workspace-navigation')) {
           chrome.push([host,<PlatformNavigation nav={host.cloneNode(true)} pressEvents={pressEvents}>{children(host)}</PlatformNavigation>]);
         } else if (host.matches('.sidebar')) {
           host.id ||= 'dashboard-navigation';
           host.toggleAttribute('data-compact',compactNavigation);
-          chrome.push([host,<DashboardRail side={host}>{children(host)}</DashboardRail>]);
+          chrome.push([host,<DashboardRail side={host}>{children(source)}</DashboardRail>]);
         } else {
-          chrome.push([host,children(host)]);
+          chrome.push([host,children(source)]);
         }
       } else if (!navigationOnly) {
         if (preserveContent) {
@@ -719,12 +940,18 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
           if (quotationHeader) {
             regions.push([quotationHeader,<Card shadow="none" className="quote-header-card">
               <div className="quote-header-photo" aria-hidden="true">
-                <Image src="/assets/solar-energy-landscape.svg#still" alt="" width={1440} height={810} loading="eager" unoptimized/>
+                <Image src="/assets/solar-site-planning.webp" alt="" width={1200} height={800} sizes="(max-width: 660px) 150px, (max-width: 1200px) 36vw, 450px" loading="eager"/>
               </div>
               {children(quotationHeader)}
             </Card>]);
           }
           for (const form of host.querySelectorAll('form#purchase-enquiry[data-product-first], form[data-enquiry-filters]')) {
+            if (form.hasAttribute('data-product-first')) {
+              const workspace = document.createElement('div');
+              form.before(workspace);
+              regions.push([form,children(form)],[workspace,<QuoteWorkspace form={form}/>]);
+              continue;
+            }
             regions.push([form,form.hasAttribute('data-customer-enquiry-filters')
               ? <CustomerEnquiryFilters source={form.cloneNode(true)}/> : children(form)]);
           }
@@ -743,13 +970,11 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
       }
     }
     const side = document.querySelector('.sidebar');
-    if (side) {
+    if (side && !navigationSource) {
       document.querySelector('.sidebar-scrim')?.remove();
       const overlay = document.createElement('div');
       overlay.className = 'solar-menu-overlay';
       side.after(overlay);
-      chrome.push([overlay,<Button {...pressEvents} type="button" disableRipple tabIndex={-1}
-        className="sidebar-scrim" aria-label={side.matches('.cd-sidebar') ? side.querySelector('.sidebar-close').getAttribute('aria-label') : 'Close navigation'} data-action="menu"/>]);
       side.id ||= 'dashboard-navigation';
       const limit = side.matches('.cd-sidebar') ? 1099 : document.body.classList.contains('distributor-os') ? 1100 : 760;
       const media = matchMedia('(max-width:'+limit+'px)');
@@ -762,6 +987,11 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
       drawer = {side, overlay, media, resize, path};
       media.addEventListener('change',resize);
     }
+    if (drawer) {
+      drawer.path=path;
+      chrome.push([drawer.overlay,<Button {...pressEvents} type="button" disableRipple tabIndex={-1}
+        className="sidebar-scrim" aria-label={side.matches('.cd-sidebar') ? side.querySelector('.sidebar-close').getAttribute('aria-label') : 'Close navigation'} data-action="menu"/>]);
+    }
   }
   if (!navigationOnly) {
     const inboxResults = document.querySelector('[data-customer-enquiry-results], [data-customer-quotation-results]');
@@ -769,19 +999,18 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
     const discovery = document.querySelector('[data-product-discovery]');
     const inboxHeading = document.querySelector('[data-customer-enquiry-heading]');
     if (inboxHeading) regions.push([inboxHeading,children(inboxHeading)]);
-    if (discovery) regions.push([discovery,children(discovery)]);
-    const filterPanel = document.querySelector('[data-product-filters]');
-    if (filterPanel) regions.push([filterPanel,<ProductFilterPanel details={filterPanel.querySelector('details')}/>]);
-    const results = document.querySelector('.solar-marketplace .sm-products');
-    if (results?.childElementCount) regions.push([results,children(results)]);
-    const deliveryControl = document.querySelector('#sm-location [data-delivery-pin-control]');
-    if (deliveryControl) regions.push([deliveryControl,<DeliveryPinLookup form={deliveryControl.closest('form')}/>]);
+    if (discovery) {
+      const market = discovery.closest('.solar-marketplace');
+      if (market.closest('.customer-desktop-shell')) mountProductSearch(market);
+      else regions.push([discovery,children(discovery)],...productControls(market));
+    }
     contentRoot = mountRegions(regions);
   }
-  navigationRoot = mountRegions(chrome);
+  navigationRoot = mountRegions(chrome,navigationSource ? navigationRoot : null);
   if (drawer) {
     if (!drawer.media.matches) closeDrawer();
-    setDrawerOpen(drawer.side.classList.contains('open'));
+    const nextSide = navigationSource?.querySelector('.cd-sidebar') ?? drawer.side;
+    setDrawerOpen(nextSide.classList.contains('open'));
   }
   if (!navigationOnly) transitionInto(path,login);
 }
@@ -794,12 +1023,12 @@ export function mountSignup(host,props) {
   const root=mountRegions([[host,<Signup {...props}/>]]);
   return ()=>root.unmount();
 }
-function mountRegions(regions) {
+function mountRegions(regions, existingRoot) {
   if(!regions.length)return;
   // Portals keep the provider's overlay container outside the existing grid and flex layouts.
-  const root = createRoot(document.createElement('div'));
+  const root = existingRoot ?? createRoot(document.createElement('div'));
   const portals = regions.map(([host,content],index) => {
-    host.replaceChildren();
+    if (!existingRoot) host.replaceChildren();
     return createPortal(content,host,String(index));
   });
   flushSync(()=>root.render(<ScreenProvider>{portals}</ScreenProvider>));
@@ -815,7 +1044,7 @@ export function cleanupNavigation() {
   navigationRoot?.unmount();
   navigationRoot = undefined;
 }
-export function cleanup() {
+export function cleanup({keepNavigation=false}={}) {
   const nextPath = routeLocation.hash.slice(1).split('?')[0];
   leavePurchaseTabs(nextPath);
   if (customerEntry?.path !== nextPath) customerEntry = undefined;
@@ -825,12 +1054,16 @@ export function cleanup() {
     resetCatalogueModal();
     lastView = undefined;
   }
-  cleanupNavigation();
+  if (!keepNavigation) cleanupNavigation();
   liveControls?.disconnect();
   liveControls = undefined;
   entrance?.cancel();
   entrance = undefined;
+  productPanels?.destroy();
+  productPanels = undefined;
+  productRoot?.unmount();
+  productRoot = undefined;
   contentRoot?.unmount();
   contentRoot = undefined;
-  document.body.classList.remove('solar-login-screen','solar-dashboard-screen');
+  if (!keepNavigation) document.body.classList.remove('solar-login-screen','solar-dashboard-screen');
 }

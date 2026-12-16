@@ -66,6 +66,8 @@ const distributorNav = [['/distributor/partners','users','B2B Partner Network'],
 const customerNav = [['/customer/home','home','Home'],['/customer/service-contracts','tool','My maintenance'],['/customer/equipment','box','My equipment'],['/customer/sia','spark','SIA Purchase Assistant'],['/customer/enquiries','file','My enquiries'],['/customer/quotations','file','My quotations'],['/customer/compare','compare','Compare quotations'],['/customer/orders','box','My orders'],['/customer/invoices','file','My invoices'],['/customer/service','help','Service requests'],['/customer/installation','tool','Installation progress'],['/customer/referrals','gift','Refer a friend'],['/customer/settings','settings','Profile & settings']];
 let currentPath = '/';
 let renderedHash;
+const customerQuoteTabs = new Set(['/customer/enquiry/new','/customer/enquiries','/customer/quotations']);
+let customerFrameUser;
 function brand(distributor=false) {
   if(!distributor||(!Account.activeCompany&&!Account.isDemo()))return PublicHeader.logo();
   const live=distributor&&!Account.isDemo()&&Account.activeCompany;
@@ -269,10 +271,11 @@ function render(focus=false) {
   PublicHeader.cleanup();
   Landing.cleanup();
   if(hash===renderedHash && oldPath==='/customer/quotations') window.Purchase?.rememberQuotationFilters();
-  heroScreens?.cleanup();
   currentPath=(hash.slice(1)||'/').split('?')[0];
   renderedHash=hash;
   if (Account.session.privateDemo && Account.user?.emailVerified && currentPath==='/distributor/dashboard') {
+    heroScreens?.cleanup();
+    customerFrameUser=undefined;
     if (!prepareHeroScreen(true)) return;
     document.body.classList.remove('lp-active','business-workspace-screen','distributor-os','boss-active');
     document.title='Private demo · MY SOLAR';
@@ -299,6 +302,13 @@ function render(focus=false) {
   const skipLink=document.querySelector('.skip-link');
   if(skipLink)skipLink.textContent=channel==='customer'?t('Skip to content'):'Skip to content';
   const customerWorkspace=channel==='customer'&&!Account.isDemo()&&Boolean(window.CustomerDashboard);
+  // The quote form and inboxes load asynchronously. Keep their navigation in
+  // the current workspace for both the loading state and the completed view.
+  const keepNavigation=Boolean(customerWorkspace && heroScreens && Account.user &&
+    customerFrameUser===Account.user.id && customerQuoteTabs.has(currentPath) &&
+    document.querySelector('.customer-desktop-shell .cd-main'));
+  heroScreens?.cleanup({keepNavigation});
+  customerFrameUser=customerWorkspace ? Account.user?.id : undefined;
   const directory=window.Experience?.isCompanyDirectory(currentPath)&&!Account.isDemo();
   if(directory)document.title=t('Find Solar Companies')+' · MY SOLAR';
   if(currentPath==='/customer/home')document.title=t('Home')+' · MY SOLAR';
@@ -313,7 +323,8 @@ function render(focus=false) {
   document.body.classList.toggle('boss-active',currentPath==='/distributor/dashboard'&&Boolean(window.BossDashboard?.enabled()));
   document.body.classList.toggle('lp-active',currentPath==='/');
   document.body.classList.toggle('distributor-os',channel==='distributor'&&!currentPath.startsWith('/platform'));
-  document.getElementById('app').innerHTML=`<div class="offline-banner" ${navigator.onLine?'hidden':''} role="status">${icon('help')} ${escapeHTML(t('You’re offline. Account actions need a server connection.'))}</div>${customerWorkspace?CustomerDashboard.shell(pageContent(currentPath)):channel==='public'?`${publicHeader()}<main id="main" tabindex="-1" class="public-main ${currentPath==='/'?'lp-main':''}">${locale!=='en'?'<p class="translation-note">Navigation and selected form labels are translated. Some instructions remain in English.</p>':''}${publicOrBusinessContent()}</main>${footer()}`:`${mobileOpen?'<button class="sidebar-scrim" aria-label="Close navigation" data-action="menu"></button>':''}${sidebar(channel)}<div class="workspace">${workspaceHeader(channel)}<main id="main" tabindex="-1" class="workspace-main">${locale!=='en'?'<p class="translation-note">Navigation language preview · Full content translations will follow.</p>':''}${publicOrBusinessContent()}</main>${channel==='distributor'?Workspace.mobileNavigation(currentPath):''}<footer class="workspace-footer"><span>MY SOLAR · Business made brighter.</span><span>Technology by AIRA Labs · Phase 9</span></footer></div>`}`;
+  const navigationSource=keepNavigation ? CustomerDashboard.updateContent(pageContent(currentPath)) : null;
+  if(!keepNavigation)document.getElementById('app').innerHTML=`<div class="offline-banner" ${navigator.onLine?'hidden':''} role="status">${icon('help')} ${escapeHTML(t('You’re offline. Account actions need a server connection.'))}</div>${customerWorkspace?CustomerDashboard.shell(pageContent(currentPath)):channel==='public'?`${publicHeader()}<main id="main" tabindex="-1" class="public-main ${currentPath==='/'?'lp-main':''}">${locale!=='en'?'<p class="translation-note">Navigation and selected form labels are translated. Some instructions remain in English.</p>':''}${publicOrBusinessContent()}</main>${footer()}`:`${mobileOpen?'<button class="sidebar-scrim" aria-label="Close navigation" data-action="menu"></button>':''}${sidebar(channel)}<div class="workspace">${workspaceHeader(channel)}<main id="main" tabindex="-1" class="workspace-main">${locale!=='en'?'<p class="translation-note">Navigation language preview · Full content translations will follow.</p>':''}${publicOrBusinessContent()}</main>${channel==='distributor'?Workspace.mobileNavigation(currentPath):''}<footer class="workspace-footer"><span>MY SOLAR · Business made brighter.</span><span>Technology by AIRA Labs · Phase 9</span></footer></div>`}`;
   const orb = document.querySelector('main:not(.lp-main) [data-sia-orb]');
   if (window.SiaOrb && orb) {
     orb.closest('main').insertAdjacentHTML('beforeend', '<div class="sia-motion-controls">' + SiaOrb.control() + '</div>');
@@ -321,7 +332,7 @@ function render(focus=false) {
   arrangePlatformNavigation();
   addPlatformNavigation(channel);
   if(window.Experience)Experience.decorate(channel);
-  if(heroScreens && enhanced)heroScreens.mountScreen(currentPath,()=>{mobileOpen=false;},{preserveContent:!fullHeroScreen});
+  if(heroScreens && enhanced)heroScreens.mountScreen(currentPath,()=>{mobileOpen=false;},{preserveContent:!fullHeroScreen,navigationSource});
   else if(heroScreens && hasLoaders)heroScreens.mountLoadingRegions();
   if(window.CustomerDashboard)CustomerDashboard.decorate();
   if(window.CompanyLocation)CompanyLocation.mount();
@@ -374,6 +385,11 @@ window.addEventListener('hashchange',event=>{
   }
   if(nextPath==='/search'&&currentPath===nextPath&&window.SolarMarketplace?.updateComparison(renderedHash,event)){
     renderedHash=workspaceRoute.hash;
+    return;
+  }
+  if(nextPath==='/search' && currentPath===nextPath && !Account.isDemo() && heroScreens?.updateProductSearch(renderedHash)){
+    renderedHash=workspaceRoute.hash;
+    if(mobileOpen){mobileOpen=false;heroScreens.setDrawerOpen(false);}
     return;
   }
   if (currentPath==='/' && (!workspaceRoute.hash || workspaceRoute.hash==='#/' || workspaceRoute.hash.startsWith('#/?section='))) {

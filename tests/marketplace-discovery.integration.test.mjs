@@ -10,18 +10,78 @@ test('discovery migration upgrades taxonomy without changing category IDs or act
  const before=(await db.query('SELECT id,slug,revision FROM catalogue_categories ORDER BY id')).rows;
  await db.query("UPDATE catalogue_categories SET active=false WHERE slug='inverters'");
  await env.applyMigrations(db);const allIds=(await db.query('SELECT id,slug FROM catalogue_categories ORDER BY slug')).rows;const sql=await readFile(new URL('../server/db/migrations/022_marketplace_discovery.sql',import.meta.url),'utf8');
- await db.query(sql);await env.applyMigrations(db);
+ await db.query(sql);
+ await db.query(await readFile(new URL('../server/db/migrations/063_solar_product_subcategories.sql',import.meta.url),'utf8'));
+ await env.applyMigrations(db);
  const categories=(await db.query('SELECT * FROM catalogue_categories')).rows;
  assert.deepEqual((await db.query('SELECT id,slug FROM catalogue_categories ORDER BY slug')).rows,allIds);
  assert.equal(categories.filter(c=>c.discovery_key).length,8);assert.equal(new Set(categories.map(c=>c.slug)).size,categories.length);
  for(const old of before){const actual=categories.find(c=>c.id===old.id);assert.equal(actual.slug,old.slug);assert.equal(actual.revision,old.revision);}
  assert.equal(categories.find(c=>c.slug==='inverters').active,false);
+ const children=categories.filter(c=>c.parent_id);
+ assert.equal(children.length,128);
+ assert.equal(new Set(children.map(c=>c.parent_id)).size,8);
+ for(const child of children){
+  const parent=categories.find(c=>c.id===child.parent_id);
+  assert.ok(parent.discovery_key);
+  assert.equal(child.kind,'product');
+  assert.deepEqual(child.attribute_schema,parent.attribute_schema);
+ }
  assert.equal(categories.find(c=>c.slug==='solar-lighting').discovery_category_id,categories.find(c=>c.discovery_key==='lighting-pumps').id);
  assert.equal((await db.query('SELECT count(*)::int AS n FROM catalogue_products')).rows[0].n,0);
 });
 
 test('marketplace discovery uses eligible offers, real prices and customer-owned location',{skip:!process.env.TEST_DATABASE_URL,timeout:120000},async t=>{
  const {db,a,b,customer,stranger,companyA,companyB,product,base}=await connectedFixture(t,{strangerAccountType:'customer'});
+ await t.test('catalogue presets stay available to editors, while customer filters follow publication',async()=>{
+  const all=(await customer.request('/public/categories')).data.categories;
+  assert.equal(all.filter(c=>c.parent_id).length,128);
+  const leaf=all.find(c=>c.slug==='microinverters');
+  const root=all.find(c=>c.id===leaf.parent_id);
+  assert.equal(root.discovery_key,'inverters');
+  assert.equal(leaf.has_products,false);
+  const id=randomUUID();
+  const visible=async()=>{
+   const {categories}= (await customer.request('/public/products?search=nomatchxyz')).data;
+   return categories.filter(c=>c.has_products && [leaf.id,root.id].includes(c.id)).map(c=>c.id);
+  };
+  try{
+   await db.query(`INSERT INTO catalogue_products(id,category_id,subcategory_id,name,unit,schema_revision,created_by,published_by,published_at,status,public_visible)
+    VALUES($1,$2,$3,'[TEST] Microinverter','unit',1,$4,$4,now(),'published',false)`,[id,root.id,leaf.id,a.user.id]);
+   assert.deepEqual(await visible(),[]);
+   await db.query('UPDATE catalogue_products SET public_visible=true WHERE id=$1',[id]);
+   assert.deepEqual(await visible(),[root.id,leaf.id]);
+   assert.deepEqual((await customer.request('/public/products?category='+leaf.id)).data.items.map(p=>p.id),[id]);
+   await db.query("UPDATE catalogue_products SET status='inactive' WHERE id=$1",[id]);
+   assert.deepEqual(await visible(),[]);
+   assert.equal((await customer.request('/public/products?category='+leaf.id)).data.total,0);
+  }finally{await db.query('DELETE FROM catalogue_products WHERE id=$1',[id]);}
+ });
+ await t.test('brand suggestions match partial names across pages and exclude unpublished or filtered products',async()=>{
+  const ids=[];
+  const brands=['Sunrise','SUNRISE','Pure Sun','Sun Hidden',...Array.from({length:22},(_,i)=>'Helio '+i)];
+  try {
+   for(const [index,brand] of brands.entries()){
+    const id=randomUUID();
+    ids.push(id);
+    await db.query(`INSERT INTO catalogue_products(id,category_id,name,brand,unit,schema_revision,created_by,published_by,published_at,status,public_visible)
+      VALUES($1,'10000000-0000-4000-8000-000000000001',$2,$3,'unit',1,$4,$4,now(),'published',$5)`,
+      [id,'Fixture module '+index,brand,a.user.id,index!==3]);
+   }
+   const suggestions=async query=>{
+    const r=await customer.request('/public/product-brands?'+query);
+    assert.equal(r.status,200);
+    return r.data.brands;
+   };
+   assert.deepEqual((await suggestions('brand=sUn')).map(b=>b.toLowerCase()),['sunrise','pure sun']);
+   assert.deepEqual(await suggestions('brand=SUN&search=Pure'),['Pure Sun']);
+   assert.deepEqual(await suggestions('brand=sun&sellers=available'),[]);
+   assert.deepEqual(await suggestions('brand=%25'),[]);
+   assert.equal((await suggestions('brand=hel')).length,8);
+  } finally {
+   await db.query('DELETE FROM catalogue_products WHERE id=ANY($1::uuid[])',[ids]);
+  }
+ });
  await t.test('all eight category selections return only products in the selected category',async()=>{
   const categories=(await customer.request('/public/categories')).data.categories.filter(c=>c.discovery_key),ids=[];
   for(const category of categories){const id=randomUUID();ids.push(id);await db.query("INSERT INTO catalogue_products(id,category_id,name,brand,model,unit,schema_revision,created_by,published_by,published_at,status,public_visible) VALUES($1,$2,$3,'[TEST] ReviewBrand',$4,'unit',1,$5,$5,now(),'published',true)",[id,category.id,'[TEST] Review '+category.discovery_key,'ReviewModel-'+category.discovery_key,a.user.id]);}

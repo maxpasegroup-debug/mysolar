@@ -1,18 +1,18 @@
-// Run with Node after replacing the original 2172 × 724 MY SOLAR logo.
+// Generate the website and app assets from the original MY SOLAR SOLUTIONS artwork.
 import sharp from 'sharp';
 import {writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 
 const asset=name=>fileURLToPath(new URL('../client/public/assets/'+name,import.meta.url));
 const source=sharp(asset('my-solar-solutions-logo.png'));
-await source.clone().resize(648).webp({quality:94}).toFile(asset('my-solar-logo.webp'));
+// Trim only the outer margins to fit the shared 3:1 logo slot.
+await source.clone().extract({left:137,top:80,width:1848,height:616})
+  .resize(648).webp({quality:94}).toFile(asset('my-solar-logo.webp'));
 
-// The first 850 pixels contain the house and sun, before the lettering.
-// Keep a clear margin around this symbol on square app icons.
-const symbol=source.clone().extract({left:0,top:0,width:850,height:724});
-const transparent={r:0,g:0,b:0,alpha:0};
+// The square emblem sits to the left of the wordmark.
+const symbol=source.clone().extract({left:173,top:147,width:480,height:480});
 function square(size){
-  return symbol.clone().resize(size,size,{fit:'contain',background:transparent});
+  return symbol.clone().resize(size,size);
 }
 await square(192).png().toFile(asset('app-mark.png'));
 for(const [size,filename] of [[180,'apple-touch-icon.png'],[192,'app-192.png'],[512,'app-512.png']]){

@@ -195,7 +195,7 @@ window.Purchase=(()=>{
  function chooseSolar(){return heading('LETâ€™S START SIMPLY','What is solar for?','Choose one. You can describe your needs before sending a request.')+'<div class="customer-home-actions">'+[['home','home','For my home','Help with solar for your home.'],['business','box','For my business','Help with solar for a shop, office or business.'],['unsure','help','I am not sure','Ask a distributor to help you understand the options.']].map(([choice,symbol,title,description])=>{const q=new URLSearchParams(params());q.set('guided',choice);return link('/customer/enquiry/new?'+q,'<span class="customer-action-icon" aria-hidden="true">'+icon(symbol)+'</span><span><strong>'+title+'</strong><span>'+description+'</span></span><span class="customer-action-arrow" aria-hidden="true">'+icon('arrow')+'</span>','panel customer-home-action');}).join('')+'</div><p class="fine-print">Nothing is sent by choosing an option. A distributor must assess your needs before recommending equipment or system size.</p>'+link('/customer/home',t('Home'),'text-link');}
  function newEnquiry(p){if(params().get('guided')==='1')return chooseSolar();const query=new URLSearchParams();for(const key of ['productId','companyId','offerId'])if(params().get(key))query.set(key,params().get(key));return A().resource(p,'/customer/enquiry-options?'+query,data=>{
   const product=data.product,vendor=data.vendor,guidance={home:{title:'Help choosing solar for my home',type:'rooftop_home'},business:{title:'Help choosing solar for my business',type:'commercial'},unsure:{title:'Help understanding solar options',type:'advice'}},guided=Object.hasOwn(guidance,params().get('guided'))?guidance[params().get('guided')]:null;preview=null;selected.clear();
-  return `${heading('ASK FOR WHAT YOU NEED','Request a quotation.','Tell us what you need and where. You do not need to know solar equipment or system size.')}${nav()}<section class="panel purchase-editor">${vendor?`<p class="purchase-callout">Requesting a quotation from <strong>${e(vendor.name)}</strong>. Enter the installation location below, then review whether this distributor serves it.</p>`:''}${form('purchase-enquiry',hidden('submissionKey',data.submissionKey)+hidden('productId',product?.id||'')+hidden('offerId',params().get('offerId')||'')+hidden('targetCompanyId',vendor?.id||'')+(guided?hidden('title',guided.title)+field('What would you like help with? *','requestedItem',guided.title,'required maxlength="200"')+hidden('categoryId','')+hidden('service','energy_consultation')+hidden('projectType',guided.type):field('What would you like help with? *','requestedItem',product?.name||'','required maxlength="200"')+select('Product category · if you know it','categoryId',[['','I am not sure'],...data.categories.map(c=>[c.id,c.name])],product?.subcategory_id||product?.category_id||'')+select('Service needed · optional','service',[['energy_consultation','Help me choose a solar solution'],['rooftop_installation','Rooftop installation'],['maintenance','Maintenance'],['solar_panels','Solar panels'],['inverters','Inverters'],['batteries','Batteries']])+select('What is this for? *','projectType',[['rooftop_home','My home'],['commercial','My business or organization'],['product_only','Buying a product'],['service','Repair or service'],['advice','Help me choose'],['other','Something else']]))+`<fieldset><legend>Where do you need help? *</legend><div class="purchase-grid">${CompanyLocation.enquiryFields({state:params().get('state'),district:params().get('district')})}${field('Six-digit PIN code *','pin',params().get('pin')||'','required pattern="[1-9][0-9]{5}" inputmode="numeric" maxlength="6"')}${CompanyLocation.localityField(params().get('locality')||'')}${field('Street address · optional','address','','maxlength="300" autocomplete="street-address"')}</div><p class="fine-print">We use the PIN and distributors’ recorded service areas to find eligible sellers. Exact distance and live availability are not inferred.</p></fieldset>`+select('How would you like to be contacted? *','contactMethod',[['in_app','Keep replies in MY SOLAR'],['email','Share my registered email with selected recipients'],...(data.profile?.phone?[['phone','Share my saved profile phone with selected recipients']]:[])])+select('Who should receive this request? *','mode',vendor?[['direct','This distributor only']]:[['multiple','I will choose from eligible distributors'],['matching','Show eligible distributors for my location']],guided?'matching':'')+`<details><summary>Add optional details</summary><div class="purchase-grid">${field('Quantity, if known','quantity','','inputmode="decimal"')}${select('Unit · leave blank if unknown','unit',[['','Unknown'],...units.map(u=>[u,u])])}${field('When do you need it?','timeframe','','maxlength="150"')}</div>${area('Anything else the seller should know?','requirements')}<p class="fine-print">You can leave these blank. File attachments are not available yet.</p></details><button type="submit" class="btn secondary" data-operation="match">${icon('search')} Find eligible distributors</button><div id="purchase-recipients" aria-live="polite"></div><p class="fine-print">Review the named recipients and information shared before submitting. Nothing is sent until you submit.</p><button type="submit" class="btn primary" data-operation="send" disabled>Send request ${icon('arrow')}</button>`,null,`data-customer-name="${e(A().user.name)}" data-customer-email="${e(A().user.email)}" data-profile-phone="${e(data.profile?.phone||'')}"`)}</section>`;
+  return `${heading('ASK FOR WHAT YOU NEED','Request a quotation.','Tell us what you need and where. You do not need to know solar equipment or system size.')}${nav()}<section class="panel purchase-editor">${vendor?`<p class="purchase-callout">Requesting a quotation from <strong>${e(vendor.name)}</strong>. Enter the installation location below, then review whether this distributor serves it.</p>`:''}${form('purchase-enquiry',hidden('submissionKey',data.submissionKey)+hidden('productId',product?.id||'')+hidden('offerId',params().get('offerId')||'')+hidden('targetCompanyId',vendor?.id||'')+(guided?hidden('title',guided.title)+field('What would you like help with? *','requestedItem',guided.title,'required maxlength="200"')+hidden('categoryId','')+hidden('service','energy_consultation')+hidden('projectType',guided.type):field('What would you like help with? *','requestedItem',product?.name||'','required maxlength="200"')+select('Product category · if you know it','categoryId',[['','I am not sure'],...data.categories.map(c=>[c.id,c.name])],product?.subcategory_id||product?.category_id||'')+select('Service needed · optional','service',[['energy_consultation','Help me choose a solar solution'],['rooftop_installation','Rooftop installation'],['maintenance','Maintenance'],['solar_panels','Solar panels'],['inverters','Inverters'],['batteries','Batteries']])+select('What is this for? *','projectType',[['rooftop_home','My home'],['commercial','My business or organization'],['product_only','Buying a product'],['service','Repair or service'],['advice','Help me choose'],['other','Something else']]))+`<fieldset><legend>Where do you need help? *</legend><div class="purchase-grid">${CompanyLocation.enquiryFields({state:params().get('state'),district:params().get('district')})}${field('Six-digit PIN code *','pin',params().get('pin')||'','required pattern="[1-9][0-9]{5}" inputmode="numeric" maxlength="6"')}${CompanyLocation.localityField(params().get('locality')||'')}${field('Street address · optional','address','','maxlength="300" autocomplete="street-address"')}</div><p class="fine-print">We use the PIN and distributors’ recorded service areas to find eligible sellers. Exact distance and live availability are not inferred.</p></fieldset>`+select('How would you like to be contacted? *','contactMethod',[['in_app','Keep replies in MY SOLAR'],['email','Share my registered email with selected recipients'],...(data.profile?.phone?[['phone','Share my saved profile phone with selected recipients']]:[])])+select('Who should receive this request? *','mode',vendor?[['direct','This distributor only']]:[['multiple','I will choose from eligible distributors'],['matching','Show eligible distributors for my location']],guided?'matching':'')+`<details><summary>Add optional details</summary><div class="purchase-grid">${field('Quantity, if known','quantity','','inputmode="decimal"')}${select('Unit · leave blank if unknown','unit',[['','Unknown'],...units.map(u=>[u,u])])}${field('When do you need it?','timeframe','','maxlength="150"')}</div>${area('Anything else the seller should know?','requirements')}<p class="fine-print">You can leave these blank. File attachments are not available yet.</p></details><button type="submit" class="btn secondary" data-operation="match">${icon('search')} Find eligible distributors</button><div id="purchase-recipients" aria-live="polite"></div><p class="fine-print">Review the named recipients and information shared before submitting. Nothing is sent until you submit.</p><button type="submit" class="btn primary" data-operation="send" disabled>Send request ${icon('arrow')}</button>`,null,`data-customer-name="${e(A().user.name)}" data-customer-email="${e(A().user.email)}" data-profile-phone="${e(data.profile?.phone||'')}"`)}</section>${quotationLinks()}`;
  });}
  function productCard(product,current){
   const chosen=product.id===current?.id,image=product.image_urls?.[0],offers=Number(product.offer_count||0);
@@ -214,18 +214,20 @@ window.Purchase=(()=>{
    ${more.length?`<button type="button" class="quote-product-toggle" data-quote-toggle-products aria-expanded="false" aria-controls="quote-extra-products">More products</button><div class="quote-product-grid quote-extra-products" id="quote-extra-products" hidden>${more.map(item=>productCard(item,current)).join('')}</div>`:''}
    <p class="quote-product-choice" data-quote-choice-status role="status">Selected: ${e(current?.name||help.title)}</p>`;
  }
+ const quoteCopy=key=>`<span data-quote-copy="${e(key)}">${e(window.CustomerLocale?.text(key)||key)}</span>`;
  function quotationHeader(){
-  const copy=key=>`<span data-quote-copy="${e(key)}">${e(window.CustomerLocale?.text(key)||key)}</span>`;
   return `<header class="quote-header" aria-labelledby="quote-page-title">
    <div class="quote-header-copy">
-    <p class="quote-kicker">${copy('Find Solar Companies')}</p>
-    <h1 id="quote-page-title">${copy('Request a quotation')}</h1>
-    <p class="quote-intro">${copy('Choose what you need and where it will be installed. Then pick the companies you’d like to hear from.')}</p>
-    <nav class="quote-header-links" aria-label="Enquiry and quotation navigation">
-     ${link('/customer/enquiries',icon('file')+copy('My requests'),'btn quote-history-link')}
-     ${link('/customer/quotations',copy('My Quotes')+icon('arrow'),'btn quote-quotes-link')}
-    </nav>
+    <p class="quote-kicker">${quoteCopy('Find Solar Companies')}</p>
+    <h1 id="quote-page-title">${quoteCopy('Request a quotation')}</h1>
+    <p class="quote-intro">${quoteCopy('Choose what you need and where it will be installed. Then pick the companies you’d like to hear from.')}</p>
    </div></header>`;
+ }
+ function quotationLinks(){
+  return `<nav class="quote-shortcuts" aria-label="Enquiry and quotation navigation">
+   ${link('/customer/enquiries',quoteCopy('My requests')+quoteCopy('Track progress and read replies from companies.'),'btn quote-history-link')}
+   ${link('/customer/quotations',quoteCopy('My Quotes')+quoteCopy('Compare prices, equipment and installation terms.'),'btn quote-quotes-link')}
+  </nav>`;
  }
  function productFirstEnquiry(p){const query=new URLSearchParams();for(const key of ['productId','companyId','offerId'])if(params().get(key))query.set(key,params().get(key));return A().resource(p,'/customer/enquiry-options?'+query,data=>{
   const product=data.product||data.discoverableProducts.find(item=>item.id===params().get('productId'))||null,vendor=data.vendor,guidance={home:{title:'Help choosing solar for my home',type:'rooftop_home'},business:{title:'Help choosing solar for my business',type:'commercial'},unsure:{title:'Help understanding solar options',type:'advice'}},guided=Object.hasOwn(guidance,params().get('guided'))?guidance[params().get('guided')]:null,help=guided||{title:'Help me choose a solar solution',type:'advice'};preview=null;selected.clear();discoveryView='list';
@@ -241,14 +243,14 @@ window.Purchase=(()=>{
   const locationFields=`<section class="quote-step quote-location-step"><fieldset><legend>2. Confirm the installation location *</legend>
    <div class="purchase-grid quote-fields">${CompanyLocation.enquiryFields({state:params().get('state'),district:params().get('district')})}
    <div class="quote-field-wide">${field('Installation locality · optional','locality',params().get('locality')||'','maxlength="100" autocomplete="address-level3" placeholder="Enter your locality"')}</div></div>
-   <p class="fine-print quote-step-note">Only companies that have been approved to serve the entire selected district can receive this request. Your locality is shared as installation information and does not change eligibility.</p>
+   <p class="quote-step-note">Only companies that have been approved to serve the entire selected district can receive this request. Your locality is shared as installation information and does not change eligibility.</p>
    <details class="quote-optional"><summary>Installation address (optional)</summary><div class="purchase-grid quote-fields">
    ${field('PIN code (optional)','pin',params().get('pin')||'','pattern="[1-9][0-9]{5}" inputmode="numeric" maxlength="6" autocomplete="postal-code"')}
    ${field('Street address · optional','address','','maxlength="300" autocomplete="street-address"')}</div></details></fieldset></section>`;
   const reviewFields=`<fieldset class="quote-step quote-review-step"><legend class="quote-step-heading">3. Choose your companies</legend>
    <div class="purchase-grid quote-fields">${select('How would you like to be contacted? *','contactMethod',[['in_app','Keep replies in MY SOLAR'],['email','Share my registered email with selected recipients'],...(data.profile?.phone?[['phone','Share my saved profile phone with selected recipients']]:[])])}
    ${select('Who should receive this request? *','mode',vendor?[['direct','This distributor only']]:[['multiple','I will choose from eligible companies']],vendor?'direct':'multiple')}</div>
-   <div class="quote-match-actions"><button type="submit" class="btn primary" data-operation="match">${icon('search')} Find eligible companies</button><p data-quote-copy class="fine-print quote-step-note">Review who will receive your details before you send.</p></div>
+   <div class="quote-match-actions"><button type="submit" class="btn primary" data-operation="match">${icon('search')} Find eligible companies</button><p data-quote-copy class="quote-step-note">Review who will receive your details before you send.</p></div>
    <div id="purchase-recipients" aria-live="polite" hidden><div data-quote-result-message></div>
     <section class="quote-results"><div class="quote-results-heading"><div data-quote-result-summary></div>
      <div class="quote-view-toggle" role="group" aria-label="Result view">
@@ -259,8 +261,8 @@ window.Purchase=(()=>{
     </section></div>
    <div class="quote-send-actions"><button type="submit" class="btn primary" data-operation="send" disabled>Send quotation request ${icon('arrow')}</button></div></fieldset>`;
   const identifiers=hidden('submissionKey',data.submissionKey)+hidden('productId',product?.id||'')+hidden('categoryId',category)+hidden('offerId',params().get('offerId')||'')+hidden('targetCompanyId',vendor?.id||'');
-  return `${quotationHeader()}${A().feedback()}<section class="panel purchase-editor quote-marketplace">${vendor?`<p class="purchase-callout">Requesting a quotation from <strong>${e(vendor.name)}</strong>. We’ll check its coverage for your installation location.</p>`:''}
-   ${form('purchase-enquiry',identifiers+productFields+locationFields+reviewFields,null,`data-product-first="true" data-customer-name="${e(A().user.name)}" data-customer-email="${e(A().user.email)}" data-profile-phone="${e(data.profile?.phone||'')}"`)}</section>`;
+  return `${quotationHeader()}${A().feedback()}<section class="purchase-editor quote-marketplace">${vendor?`<p class="purchase-callout">Requesting a quotation from <strong>${e(vendor.name)}</strong>. We’ll check its coverage for your installation location.</p>`:''}
+   ${form('purchase-enquiry',identifiers+productFields+locationFields+reviewFields,null,`data-product-first="true" data-customer-name="${e(A().user.name)}" data-customer-email="${e(A().user.email)}" data-profile-phone="${e(data.profile?.phone||'')}"`)}</section>${quotationLinks()}`;
  });}
  const eligibilityFields=['categoryId','productId','offerId','projectType','state','district','mode','service','helpMeChoose'];
  const eligibilityKey=(data,target='')=>JSON.stringify([target,...eligibilityFields.map(key=>String(data[key]??'').normalize('NFKC').trim().replace(/\s+/gu,' ').toLowerCase())]);
@@ -275,15 +277,21 @@ window.Purchase=(()=>{
    <div class="quote-company-actions">${link(storefrontForRequest(v.id,f),'View profile & contact','btn secondary')}<label class="purchase-recipient"><input type="checkbox" name="recipient" value="${e(v.id)}" data-name="${e(v.name)}" ${selected.has(v.id)?'checked':''}><span>Select for request</span></label></div></article>`;
  }
  function marketplaceNearby(data,f){const nearby=data.nearby;if(!nearby)return '';return `<section class="quote-nearby"><h3>Other companies declaring coverage in this district</h3><p>There are no verified coordinates for these public profiles, so MY SOLAR cannot calculate the configured ${e(nearby.nearbyRadiusKm)} km nearby radius, show map pins, or show distances. These companies are not eligible for this request unless a new eligibility check confirms it.</p>${nearby.items.length?`<div class="quote-nearby-list">${nearby.items.map(v=>`<article><strong>${e(v.name)}</strong><small>${e(v.city||'Published city not supplied')} · ${e(v.service_areas?.join(', ')||'Published coverage details available on profile')}</small>${link(storefrontForRequest(v.id,f),'View profile & contact','text-link')}</article>`).join('')}</div>`:'<p class="muted">No other published companies have a declared service area in this district.</p>'}</section>`;}
+ function setQuoteContent(host,html){
+  if(host.dispatchEvent(new CustomEvent('quote-content',{detail:html,cancelable:true})))host.innerHTML=html;
+ }
  function renderMarketplaceResults(f,switchView=false){
   const result=preview.result,target=f.elements.targetCompanyId.value;
   const visible=target?result.items.filter(v=>v.id===target):result.items;
+  if(!visible.length)discoveryView='list';
   const host=f.querySelector('#purchase-recipients'),panel=host.querySelector('#quote-result-panel');
+  let content;
   if(discoveryView==='map'){
-   panel.innerHTML=`<section class="quote-map-fallback" role="status"><span class="round-icon">${icon('pin')}</span><div><h3>Map view is unavailable</h3><p>${e(result.discovery?.reason||'Verified company coordinates are not available for map discovery.')}</p></div></section>`;
+   content=`<section class="quote-map-fallback" role="status"><span class="round-icon">${icon('pin')}</span><div><h3>Map view is unavailable</h3><p>${e(result.discovery?.reason||'Verified company coordinates are not available for map discovery.')}</p></div></section>`;
   }else{
-   panel.innerHTML=visible.length?`<div class="quote-company-list">${visible.map(v=>marketplaceCompany(v,f)).join('')}</div>`:`<section class="quote-no-match"><h3>We could not confirm an eligible company</h3><p>${e(marketplaceReason(result))}</p></section>`;
+   content=visible.length?`<div class="quote-company-list">${visible.map(v=>marketplaceCompany(v,f)).join('')}</div>`:`<section class="quote-no-match"><h3>${e(window.CustomerLocale.text('No eligible companies in {district}',{district:f.elements.district.value}))}</h3><p>${e(marketplaceReason(result))}</p></section>`;
   }
+  setQuoteContent(panel,content);
   for(const button of host.querySelectorAll('[data-quote-view]')){
    const active=button.dataset.quoteView===discoveryView;
    button.setAttribute('aria-pressed',String(active));
@@ -296,7 +304,7 @@ window.Purchase=(()=>{
    const next=preview.page*result.pageSize<result.total?action('Next companies','match-page','',preview.page+1):'';
    host.querySelector('[data-quote-result-summary]').innerHTML=`<h2>${result.total} eligible compan${result.total===1?'y':'ies'}</h2>
     ${visible.length?`<p data-quote-copy>${target?'Review this company before sending.':'Select up to 10 companies to receive your request.'}</p>`:''}`;
-   host.querySelector('[data-quote-result-pagination]').innerHTML=previous||next?`<div class="purchase-nav">${previous}${next}</div>`:'';
+   setQuoteContent(host.querySelector('[data-quote-result-pagination]'),previous||next?`<div class="purchase-nav">${previous}${next}</div>`:'');
    host.querySelector('[data-quote-result-message]').textContent='';
    host.querySelector('.quote-results').hidden=false;
    host.hidden=false;
@@ -306,14 +314,42 @@ window.Purchase=(()=>{
  function invalidateRecipients(f,message){
   const host=document.getElementById('purchase-recipients');
   if(f.dataset.productFirst!=='true'){host.textContent=message;return;}
+  f.dispatchEvent(new CustomEvent('quote-review',{detail:null}));
   host.querySelector('.quote-results').hidden=true;
-  for(const content of host.querySelectorAll('[data-quote-result-summary],#quote-result-panel,[data-quote-result-pagination],#purchase-selected')){
+  for(const region of host.querySelectorAll('#quote-result-panel,[data-quote-result-pagination]'))setQuoteContent(region,'');
+  for(const content of host.querySelectorAll('[data-quote-result-summary],#purchase-selected')){
    content.replaceChildren();
   }
   host.hidden=false;
   host.querySelector('[data-quote-result-message]').textContent=message;
  }
- async function marketplaceMatch(f,page=1){const data=enquiryData(f),target=f.elements.targetCompanyId.value;if(!data.productId&&!data.categoryId&&!data.service&&data.helpMeChoose!=='true')throw new Error('Choose a published product or service, or select “I am not sure yet”.');if(!f.reportValidity())return;const result=await A().api('/customer/enquiry-matches','POST',{enquiry:data,page,...(target?{companyId:target}:{})});if(!f.isConnected)return;if(eligibilityKey(enquiryData(f),f.elements.targetCompanyId.value)!==eligibilityKey(data,target)){preview=null;selected.clear();f.querySelector('[data-operation="send"]').disabled=true;invalidateRecipients(f,'Your request changed during the eligibility check. Find eligible companies again.');return;}preview={data:eligibilityKey(data,target),result,page,user:A().user?.id};const visible=target?result.items.filter(v=>v.id===target):result.items;if(target&&visible.length===1)selected.set(visible[0].id,visible[0].name);renderMarketplaceResults(f);if(target&&visible.length===1)f.querySelector('[name="recipient"]')?.setAttribute('checked','');updateSelection(f);}
+ async function marketplaceMatch(f,page=1){
+  const data=enquiryData(f),target=f.elements.targetCompanyId.value;
+  if(!data.productId&&!data.categoryId&&!data.service&&data.helpMeChoose!=='true')throw new Error('Choose a published product or service, or select “I am not sure yet”.');
+  if(!f.reportValidity())return;
+  const notify=detail=>f.dispatchEvent(new CustomEvent('quote-search',{detail}));
+  f.querySelector('.purchase-feedback').textContent='';
+  notify('pending');
+  try{
+   const result=await A().api('/customer/enquiry-matches','POST',{enquiry:data,page,...(target?{companyId:target}:{})});
+   if(!f.isConnected)return;
+   if(eligibilityKey(enquiryData(f),f.elements.targetCompanyId.value)!==eligibilityKey(data,target)){
+    preview=null;selected.clear();f.querySelector('[data-operation="send"]').disabled=true;
+    invalidateRecipients(f,'Your request changed during the eligibility check. Find eligible companies again.');
+    notify('error');return;
+   }
+   preview={data:eligibilityKey(data,target),result,page,user:A().user?.id};
+   const visible=target?result.items.filter(v=>v.id===target):result.items;
+   if(target&&visible.length===1)selected.set(visible[0].id,visible[0].name);
+   renderMarketplaceResults(f);
+   if(target&&visible.length===1)f.querySelector('[name="recipient"]')?.setAttribute('checked','');
+   updateSelection(f);
+   notify('ready');
+  }catch(error){
+   if(f.isConnected)notify('error');
+   throw error;
+  }
+ }
  async function match(f,page=1){if(f.dataset.productFirst==='true')return marketplaceMatch(f,page);const data=enquiryData(f),target=f.elements.targetCompanyId.value;const result=await A().api('/customer/enquiry-matches','POST',{enquiry:data,page,...(target?{companyId:target}:{})});if(!f.isConnected)return;if(eligibilityKey(enquiryData(f),f.elements.targetCompanyId.value)!==eligibilityKey(data,target)){preview=null;selected.clear();f.querySelector('[data-operation="send"]').disabled=true;document.getElementById('purchase-recipients').textContent='Location, service or product changed during the check. Select Find eligible distributors again.';return;}preview={data:eligibilityKey(data,target),result,page,user:A().user?.id};const visible=target?result.items.filter(v=>v.id===target):result.items;
  document.getElementById('purchase-recipients').innerHTML=`<fieldset><legend>Review recipients · ${result.total} match${result.total===1?'':'es'}</legend><p class="fine-print">Matches use published eligibility, declared service/category and recorded area coverage. There is no quality ranking. Choose up to ten.</p>${visible.map(v=>`<label class="purchase-recipient"><input type="checkbox" name="recipient" value="${e(v.id)}" data-name="${e(v.name)}" ${selected.has(v.id)?'checked':''}><span><strong>${e(v.name)}</strong><small>${e(v.city)} · ${e(v.service_areas.join(', '))}</small></span></label>`).join('')||`<p>${e(result.mismatch?.message||'No matching distributor was found. You can save this enquiry privately; it will not be sent.')}</p>`}<div class="purchase-nav">${page>1?action('Previous matches','match-page','',page-1):''}${page*result.pageSize<result.total?action('Next matches','match-page','',page+1):''}</div><p id="purchase-selected"></p></fieldset>`;
  if(target&&visible.length===1){selected.set(visible[0].id,visible[0].name);f.querySelector('[name="recipient"]').checked=true;}
@@ -321,9 +357,12 @@ window.Purchase=(()=>{
  }
  function updateSelection(f){const target=document.getElementById('purchase-selected'),d=enquiryData(f),place=[d.address,d.locality,d.district,d.state,d.pin].filter(Boolean).join(', '),contact=d.contactMethod==='email'?'registered email: '+(f.dataset.customerEmail||'your account email'):d.contactMethod==='phone'?'saved profile mobile: '+(f.dataset.profilePhone||'your saved phone number'):'private messages in MY SOLAR',optional=[d.quantity?`quantity ${d.quantity} ${d.unit}`:'',d.timeframe?`timeframe ${d.timeframe}`:'',d.requirements?`notes: ${d.requirements}`:''].filter(Boolean).join('; ');
   const privateSave=preview?.result.total===0;
-  if(target)target.innerHTML=`<strong>Review before sending</strong><p><b>Recipients:</b> ${selected.size?[...selected.values()].map(e).join(', '):(privateSave?'None. You can save this request privately.':'Choose a company from the list.')}</p>${selected.size?`<p><b>Information shared:</b> ${e(f.dataset.customerName||'your account name')}, ${e(d.requestedItem)}, ${e(d.projectType.replaceAll('_',' '))}, project location ${e(place||'not entered')}${optional?`, and ${e(optional)}`:''}. Contact method: ${e(contact)}.</p>`:'<p>No request details or contact information will be shared with a distributor unless you select one.</p>'}<p class="fine-print">Nothing is shared until you select Submit. You can change the recipients or contact method first.</p>`;const button=f.querySelector('[data-operation="send"]');if(button){
+  if(target&&privateSave&&f.dataset.productFirst==='true'){
+   target.textContent=window.CustomerLocale.text('Save this request for later. No details will be sent to a company.');
+  }else if(target)target.innerHTML=`<strong>Review before sending</strong><p><b>Recipients:</b> ${selected.size?[...selected.values()].map(e).join(', '):(privateSave?'None. You can save this request privately.':'Choose a company from the list.')}</p>${selected.size?`<p><b>Information shared:</b> ${e(f.dataset.customerName||'your account name')}, ${e(d.requestedItem)}, ${e(d.projectType.replaceAll('_',' '))}, project location ${e(place||'not entered')}${optional?`, and ${e(optional)}`:''}. Contact method: ${e(contact)}.</p>`:'<p>No request details or contact information will be shared with a distributor unless you select one.</p>'}<p class="quote-review-hint">You can change the recipients or contact method before sending.</p>`;const button=f.querySelector('[data-operation="send"]');if(button){
    button.disabled=!preview||(!selected.size&&!privateSave);
    if(f.dataset.productFirst==='true'){
+    f.dispatchEvent(new CustomEvent('quote-review',{detail:{names:[...selected.values()],privateSave}}));
     const label=privateSave?'Save privately':'Send quotation request';
     button.textContent=window.CustomerLocale?.text(label)||label;
    }else{

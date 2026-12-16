@@ -1,3 +1,4 @@
+import {ResendError} from './mail/resend.js';
 import {inlineArtwork} from './mail/account-email.js';
 import {recoveryEmailEligibleSQL} from './auth/account-type.js';
 import {randomUUID} from 'node:crypto';
@@ -10,9 +11,10 @@ export async function enqueueMail(db,{kind,userId=null,companyId=null,email,refe
  if(!mailTransport)throw Error('MAIL_UNAVAILABLE');
  const id=randomUUID();await db.query('INSERT INTO mail_jobs(id,kind,user_id,company_id,recipient,reference_hash,payload,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[id,kind,userId,companyId,email,referenceHash,seal({subject,text,...(html?{html}:{})}),expiresAt]);return id;
 }
-// Store fixed categories, never raw SMTP responses, addresses, credentials or OTP content.
+// Store fixed categories, never raw provider responses, addresses, credentials or OTP content.
 export function mailFailureCode(error,stage='send'){
  if(stage==='decrypt')return 'MAIL_PAYLOAD_UNREADABLE';
+ if(error instanceof ResendError)return error.code;
  if(error?.code==='EAUTH'||error?.responseCode===535)return 'SMTP_AUTH_REJECTED';
  if(['ETIMEDOUT','ESOCKETTIMEDOUT'].includes(error?.code))return 'SMTP_TIMEOUT';
  if(['ECONNECTION','ECONNREFUSED','EDNS','ENOTFOUND','ECONNRESET'].includes(error?.code))return 'SMTP_CONNECTION_FAILED';
@@ -48,10 +50,17 @@ export async function mailTick(){
   return (await db.query("UPDATE mail_jobs SET status='running',attempts=attempts+1,claim_token=$1,lease_until=now()+interval '2 minutes' WHERE id=$2 RETURNING *",[randomUUID(),j.id])).rows[0];
  });
  if(!job){await transaction(db=>db.query("INSERT INTO process_heartbeats(name,last_at,last_status) VALUES('mail',now(),'idle') ON CONFLICT(name) DO UPDATE SET last_at=now(),last_status='idle'"));return {state:'idle'};}let accepted=false,failureCode='DELIVERY_FAILED',stage='decrypt';
- try{const body=unseal(job.payload);stage='send';await mailTransport.sendMail({from:config.mailFrom,to:job.recipient,...body,...inlineArtwork(body.html),messageId:'<'+job.id+'@mysolar.solutions>'});accepted=true;}catch(error){failureCode=mailFailureCode(error,stage);}
+ try{
+  const body=unseal(job.payload);
+  stage='send';
+  const artwork=config.mailTransport==='smtp'?inlineArtwork(body.html):{};
+  await mailTransport.sendMail({from:config.mailFrom,to:job.recipient,...body,...artwork,messageId:'<'+job.id+'@mysolar.solutions>'});
+  accepted=true;
+ }catch(error){failureCode=mailFailureCode(error,stage);}
+ const code=accepted?(config.mailTransport==='resend'?'RESEND_ACCEPTED':'SMTP_ACCEPTED'):failureCode;
  await transaction(async db=>{const j=(await db.query("SELECT * FROM mail_jobs WHERE id=$1 AND status='running' AND claim_token=$2 FOR UPDATE",[job.id,job.claim_token])).rows[0];if(!j)return;
-  const state=accepted?'accepted':j.attempts>=5?'dead':'retry';await db.query("UPDATE mail_jobs SET status=$1,payload=CASE WHEN $1 IN ('accepted','dead') THEN NULL ELSE payload END,last_code=$2,claim_token=NULL,lease_until=NULL,available_at=now()+($3::int*interval '1 second'),finished_at=CASE WHEN $1 IN ('accepted','dead') THEN now() END WHERE id=$4",[state,accepted?'SMTP_ACCEPTED':failureCode,Math.min(3600,30*2**(j.attempts-1)),j.id]);await db.query('INSERT INTO mail_attempts(job_id,attempt,outcome) VALUES($1,$2,$3)',[j.id,j.attempts,state]);
+  const state=accepted?'accepted':j.attempts>=5?'dead':'retry';await db.query("UPDATE mail_jobs SET status=$1,payload=CASE WHEN $1 IN ('accepted','dead') THEN NULL ELSE payload END,last_code=$2,claim_token=NULL,lease_until=NULL,available_at=now()+($3::int*interval '1 second'),finished_at=CASE WHEN $1 IN ('accepted','dead') THEN now() END WHERE id=$4",[state,code,Math.min(3600,30*2**(j.attempts-1)),j.id]);await db.query('INSERT INTO mail_attempts(job_id,attempt,outcome) VALUES($1,$2,$3)',[j.id,j.attempts,state]);
  });
  await transaction(db=>db.query("INSERT INTO process_heartbeats(name,last_at,last_status) VALUES('mail',now(),$1) ON CONFLICT(name) DO UPDATE SET last_at=now(),last_status=excluded.last_status",[accepted?'accepted':'failure']));
- return {state:accepted?'accepted':job.attempts>=5?'dead':'retry',receipt:'SMTP acceptance is not inbox receipt; external delivery is at-least-once.'};
+ return {state:accepted?'accepted':job.attempts>=5?'dead':'retry',code,receipt:'Provider acceptance does not confirm inbox delivery.'};
 }

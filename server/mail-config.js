@@ -15,5 +15,7 @@ export function mailSettings(env=process.env){
  if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid SMTP_PORT');
  const from=env.MAIL_FROM||'';
  if(/[\r\n]/.test(from))throw Error('Invalid MAIL_FROM');
- return {enabled:Boolean(host&&user&&password&&from),invalidResendKey,from,smtp:{host,port,secure,requireTLS:!secure,auth:{user,pass:password},connectionTimeout:10000,socketTimeout:15000,greetingTimeout:10000,logger:false,debug:false}};
+ // Railway restricts outbound SMTP on some plans. Preserve explicitly configured SMTP.
+ const transport=env.RESEND_USE_HTTPS==='true'&&resend&&!env.SMTP_HOST&&!env.SMTP_PASSWORD?'resend':'smtp';
+ return {enabled:Boolean(host&&user&&password&&from),invalidResendKey,from,transport,smtp:{host,port,secure,requireTLS:!secure,auth:{user,pass:password},connectionTimeout:10000,socketTimeout:15000,greetingTimeout:10000,logger:false,debug:false}};
 }

@@ -73,7 +73,7 @@ export async function getAutomation(req, res) {
         channel: 'in_app',
         timezone: 'Asia/Kolkata',
         deliveryMeaning:
-          'Delivered means stored in MY SOLAR, not read by the recipient. Email is separately queued only for approved rules and opted-in verified recipients; SMTP acceptance does not confirm inbox receipt. SMS and WhatsApp are unavailable.'
+          'Delivered means stored in MY SOLAR, not read by the recipient. Email is separately queued only for approved rules and opted-in verified recipients; provider acceptance does not confirm inbox receipt. SMS and WhatsApp are unavailable.'
       };
     })
   );

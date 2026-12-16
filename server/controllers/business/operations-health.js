@@ -17,7 +17,7 @@ export async function getMail(req, res) {
         )
       ).rows,
       notice:
-        'No addresses, tokens or mail content are exposed. Accepted means SMTP acceptance, not recipient receipt.'
+        'No addresses, tokens or mail content are exposed. Provider acceptance does not confirm inbox delivery.'
     }))
   );
 }

@@ -1,4 +1,7 @@
 import nodemailer from 'nodemailer';
 import { config } from './config.js';
-// Shared SMTP transport. Never enable transport logging or persist raw invitation/reset links.
-export const mailTransport=config.mailEnabled?nodemailer.createTransport(config.smtp):null;
+import {createResendTransport} from './mail/resend.js';
+
+export const mailTransport = !config.mailEnabled ? null
+  : config.mailTransport === 'resend' ? createResendTransport(config.smtp.auth.pass)
+  : nodemailer.createTransport(config.smtp);

@@ -62,8 +62,12 @@ const server=app.listen(config.port,process.env.API_HOST || (config.production?'
     ? `MY SOLAR listening on port ${config.port}`
     : `MY SOLAR (Express) ready at http://localhost:${config.port}`);
   if(withMail&&config.mailEnabled&&config.dataEncryptionKey){
-    console.log('MY SOLAR mail worker started');
+    console.log('MY SOLAR mail worker started ('+config.mailTransport+')');
     mailWorker=runMailWorker({signal:controller.signal,quiet:true});
+  }else if(withMail){
+    console.warn('MY SOLAR mail worker disabled. Check mail settings and DATA_ENCRYPTION_KEY.');
+  }else if(config.mailEnabled){
+    console.log('MY SOLAR mail delivery requires a separate worker or --with-mail.');
   }
 });
 server.requestTimeout=30000;

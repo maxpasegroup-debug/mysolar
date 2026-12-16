@@ -50,6 +50,7 @@ export const config = Object.freeze({
   cookieName: production ? '__Host-mysolar_session' : 'mysolar_session',
   logoHosts:Object.freeze(logoHosts), productImageHosts:Object.freeze(productImageHosts), invitationDelivery,
   mailEnabled: mail.enabled,
+  mailTransport: mail.transport,
   smtp: mail.smtp,
   mailFrom: mail.from
 });

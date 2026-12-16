@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {SiteLogo} from '../site-logo.jsx';
 import {Button,Card,Checkbox,Form,Progress,Select,SelectItem,Skeleton,Textarea} from '@heroui/react';
 import {ArrowLeft,ArrowRight,Check,CheckCircle2,Save,X} from 'lucide-react';
 import {motion} from 'framer-motion';
@@ -149,7 +150,7 @@ export function CompanyRegistration({saved,navigate,setBusy}){
     });
   }
   return <Card shadow="none" className="signup-card cr-card" data-company-registration={done?'complete':step}>
-    <div className="signup-banner"><span>MY SOLAR</span>
+    <div className="signup-banner"><SiteLogo/>
       <Button type="button" variant="flat" radius="full" size="sm" isIconOnly isDisabled={pending}
         aria-label={done?'Close':'Save and close'} data-company-close="" onPress={later}><X size={19}/></Button>
     </div>

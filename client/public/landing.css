@@ -85,7 +85,6 @@ html:has(> body.lp-active)::-webkit-scrollbar {display: none}
   background: transparent;
   color: var(--lp-ink);
   box-shadow: none;
-  --lp-logo-word: var(--lp-ink);
 }
 .lp-active .ph-header .ph-inner {
   position: relative;
@@ -115,13 +114,9 @@ html:has(> body.lp-active)::-webkit-scrollbar {display: none}
 }
 .lp-active .ph-header .ph-brand {min-height: 44px; border-radius: 8px}
 .lp-active .ph-header .ph-brand .ms-logo {
-  display: flex; width: clamp(140px, 11vw, 310px); height: auto; padding: 0;
+  display: flex; width: clamp(96px, 7.5vw, 114px); height: auto; padding: 0;
   background: transparent; box-shadow: none; border: 0; border-radius: 0;
 }
-.lp-active .ph-brand .ms-logo > svg {mix-blend-mode: normal; flex-shrink: 0; width: 100%}
-.lp-active .ph-brand .ms-logo > svg > g {stroke: var(--lp-blue)}
-.lp-active .ph-brand .ms-logo > svg > text {fill: var(--lp-ink)}
-.lp-active .ph-brand .ms-logo-gloss {display: none}
 .lp-active .ph-header :is(a,button):focus-visible {outline: 2px solid var(--lp-blue); outline-offset: 3px}
 
 @media (min-width: 1000px) {
@@ -144,7 +139,7 @@ html:has(> body.lp-active)::-webkit-scrollbar {display: none}
 @media (max-width: 999px) {
   .lp-active .ph-header .ph-inner {justify-content: flex-start; gap: clamp(5px, 1.65vw, 12px)}
   .lp-active .ph-header .ph-brand {
-    flex: 0 1 clamp(112px, 34vw, 168px); min-width: 0; margin-inline-end: auto;
+    flex: 0 1 clamp(84px, 23vw, 96px); min-width: 0; margin-inline-end: auto;
   }
   .lp-active .ph-header .ph-brand .ms-logo {width: 100%; min-width: 0; flex-shrink: 1}
   .lp-active .ph-header :is(.ph-compact-login,.ph-menu-toggle) {
@@ -396,11 +391,6 @@ html:has(> body.lp-active)::-webkit-scrollbar {display: none}
   .lp-storefront-copy {order:-1;text-align:center;padding:0 0 10px}
   .lp-storefront-art {width:min(100%,24rem)}
 }
-.lp-footer .ms-logo {
-  --lp-logo-word: #f8fcf7; background: transparent; border: 0; box-shadow: none; height: auto; width: clamp(98px, 10vw, 280px);
-}
-.lp-footer .ms-logo > svg {mix-blend-mode: normal}
-.lp-footer .ms-logo-gloss {display: none}
 .lp-discovery {background: #fffcf5}
 .lp-sia {background: white}
 .lp-discovery-entry {
@@ -805,7 +795,7 @@ html:has(> body.lp-active)::-webkit-scrollbar {display: none}
 }
 .lp-footer-directory,.lp-footer-bottom {width:min(90%,86rem);margin-inline:auto}
 .lp-footer-brand .brand {width: fit-content; margin-inline-start: -.3em; border-radius: 4px}
-.lp-footer .lp-footer-brand .ms-logo {width: clamp(124px, 10.75vw, 300px); height: auto}
+.lp-footer .lp-footer-brand .ms-logo {width:clamp(156px,13vw,260px);height:auto;padding-inline:12px;background:#fffffff5;border-radius:14px}
 .lp-footer .lp-footer-statement {
   max-width: 14ch; margin: .52em 0 .4em;
   font-size: clamp(38px, 4.2vw, 80px); font-weight: 700; letter-spacing: -.045em;

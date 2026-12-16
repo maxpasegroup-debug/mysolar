@@ -56,7 +56,7 @@ window.SolarMarketplace=(()=>{
     `<option value="${e(value)}"${values.get(name)===value?' selected':''}>${e(text)}</option>`).join('')}</select></label>`;
   }
   return `<div data-product-filters><details class="sm-filters" data-applied-count="${count}" ${(draft?.open ?? count>0)?'open':''}>
-   <summary><img src="/assets/app-mark.svg" alt="" width="26" height="26">${s('Filters')}</summary>
+   <summary><img src="/assets/app-mark.png" alt="" width="26" height="26">${s('Filters')}</summary>
    <form id="sm-filters">
     ${selectField('category','Category',[['',t('All categories')],...data.categories.map(c=>[c.id,(c.parent_id?'↳ ':'')+label(c)])])}
     <label>${s('Brand')}<input name="brand" maxlength="100" value="${e(values.get('brand')||'')}"></label>

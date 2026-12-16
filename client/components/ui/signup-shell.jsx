@@ -1,3 +1,4 @@
+import {SiteLogo} from '../site-logo.jsx';
 import {Button, Skeleton} from '@heroui/react';
 import {X} from 'lucide-react';
 import {flushSync} from 'react-dom';
@@ -5,7 +6,7 @@ import {createRoot} from 'react-dom/client';
 
 export function SignupBanner({close,pending=false}){
   return <div className="signup-banner">
-    <span>MY SOLAR</span>
+    <SiteLogo/>
     <Button type="button" variant="flat" radius="full" size="sm" isIconOnly aria-label="Close" isDisabled={pending} onPress={close}>
       <X size={19} aria-hidden="true"/>
     </Button>

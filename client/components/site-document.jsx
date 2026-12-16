@@ -7,7 +7,7 @@ export const metadata = {
   description: 'Explore solar products, find distributors and compare quotations. MY SOLAR connects your solar journey with the tools to run a solar business.',
   manifest: '/manifest.webmanifest',
   icons: {
-    icon: [{ url: '/favicon.ico', sizes: '16x16 32x32 48x48' }, { url: '/assets/app-mark.svg', type: 'image/svg+xml', sizes: 'any' }],
+    icon: [{ url: '/favicon.ico', sizes: '16x16 32x32 48x48' }, { url: '/assets/app-mark.png', type: 'image/png', sizes: '192x192' }],
     apple: [{ url: '/assets/apple-touch-icon.png', sizes: '180x180' }]
   },
   appleWebApp: { capable: true, title: 'MY SOLAR', statusBarStyle: 'default' }

@@ -3,6 +3,7 @@ import {
   ListingLink,
   MarketplaceProvider,
 } from "../../components/marketplace/controls";
+import { SiteLogo } from "../../components/site-logo";
 import { SiteDocument } from "../../components/site-document";
 import "../../styles/marketplace.css";
 
@@ -19,8 +20,7 @@ export default function MarketplaceLayout({ children }) {
         </a>
         <header className="mp-header">
           <ListingLink href="/" className="mp-brand">
-            <span className="energy-brand-mark" aria-hidden="true" />
-            MY SOLAR
+            <SiteLogo />
           </ListingLink>
           <nav aria-label="Main navigation">
             <ListingLink href="/catalogue">Products</ListingLink>

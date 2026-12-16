@@ -5,7 +5,8 @@ import {Button, Card, CardBody, Chip, Input, Modal, ModalBody, ModalContent, Mod
   ModalHeader, Pagination, Progress, Select, SelectItem, Skeleton} from '@heroui/react';
 import {Activity, Bell, Boxes, BriefcaseBusiness, Building2, ChevronRight, CircleUserRound,
   ClipboardList, CreditCard, FileText, FolderKanban, House, LogOut, MessagesSquare, Package,
-  Receipt, Search, ShieldCheck, ShoppingBag, Sun, Users, Wrench} from 'lucide-react';
+  Receipt, Search, ShieldCheck, ShoppingBag, Users, Wrench} from 'lucide-react';
+import {SiteLogo} from '../site-logo.jsx';
 import {motion} from 'framer-motion';
 
 const views = [
@@ -64,7 +65,7 @@ export function PrivateDemo() {
   const label = sections.find(item=>item.id===active)?.label;
   return <div className="private-demo" data-demo-view={view}>
     <header className="pd-glass pd-top">
-      <div className="pd-brand"><span><Sun size={23}/></span>MY SOLAR</div>
+      <div className="pd-brand"><SiteLogo/></div>
       <nav aria-label="Dashboard preview">
         {views.map(({id,label,icon:Icon})=><Button key={id} radius="full" aria-pressed={view===id}
           data-demo-role={id} onPress={()=>{if(view!==id)change(id);}}><Icon size={17}/>{label}</Button>)}

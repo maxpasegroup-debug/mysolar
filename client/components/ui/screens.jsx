@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import {SiteLogo} from '../site-logo.jsx';
 import {PrivateDemo} from './private-demo.jsx';
 import {CompanyDecisionForm} from './company-decision-form.jsx';
 import {AdminPageResults, AdminPageCards, useAdminPageLoading, pageSkeletonRows} from './admin-page-results.jsx';
@@ -444,6 +445,7 @@ function component(node) {
   if (node.matches('.chip,.status,.status-chip,.nav-lock,.boss-tool-status,.cd-record-kind')) {
     return <Chip {...props} variant="flat" size="sm" color="primary">{children(node)}</Chip>;
   }
+  if (node.matches('img.site-logo')) return <SiteLogo/>;
   if (tag === 'img' && props.src?.startsWith('/assets/') && props.width && props.height && !props.srcSet) {
     return <Image {...props} alt={props.alt || ''}/>;
   }
@@ -458,7 +460,7 @@ function LoginSurface({section,admin,business}) {
     <div className="solar-login-photo">
       <Image className="solar-signin-landscape" src="/assets/solar-energy-landscape.svg#still"
         width={1440} height={810} loading="eager" unoptimized alt=""/>
-      <span className="solar-photo-brand"><Image src="/assets/app-mark.svg" width={36} height={36} alt=""/>MY SOLAR</span>
+      <span className="solar-photo-brand"><SiteLogo/></span>
       <strong>{admin?'Platform administration':business?'Business workspace':'Customer workspace'}</strong>
     </div>
     <div className="solar-login-fields">

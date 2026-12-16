@@ -46,25 +46,8 @@
   line-height:1.55;
   text-wrap:pretty;
 }
-.energy-brand-mark {
-  position:relative;
-  display:inline-grid;
-  place-items:center;
-  flex:none;
-  width:2.05rem;
-  aspect-ratio:1;
-  color:var(--cd-accent,#f4e7a0);
-  border:1.7px solid currentColor;
-  border-radius:50%;
-}
-.energy-brand-mark::before {
-  content:"";
-  width:50%;
-  height:50%;
-  border:1px solid currentColor;
-  border-radius:50%;
-  background:repeating-conic-gradient(currentColor 0deg 8deg,transparent 8deg 45deg);
-  mask:radial-gradient(circle,black 0 28%,transparent 30% 51%,black 53% 100%);
+.doc-brand .site-logo,.mp-brand .site-logo {
+  display:block;box-sizing:border-box;width:150px;height:auto;padding-inline:9px;border-radius:11px;background:#fffffff5;
 }
 
 .solar-public-document {

@@ -67,11 +67,12 @@ const customerNav = [['/customer/home','home','Home'],['/customer/service-contra
 let currentPath = '/';
 let renderedHash;
 function brand(distributor=false) {
-  if(!distributor)return PublicHeader.logo();
+  if(!distributor||(!Account.activeCompany&&!Account.isDemo()))return PublicHeader.logo();
   const live=distributor&&!Account.isDemo()&&Account.activeCompany;
   const logoUrl=live?live.brand?.logo_url:Account.isDemo()?theme.logo:'';
   const name=live?live.name:Account.isDemo()?theme.name:'MY SOLAR';
-  return `<span class="brand-mark">${logoUrl?`<img class="tenant-logo" src="${escapeHTML(logoUrl)}" alt="" referrerpolicy="no-referrer"><span class="logo-fallback">${icon('sun')}</span>`:icon('sun')}</span><span class="brand-text">${escapeHTML(name)}<small>${distributor ? 'BUSINESS WORKSPACE' : 'A BRIGHTER EVERYDAY'}</small></span>`;
+  const fallback='<img class="tenant-default" src="/assets/app-mark.png" width="32" height="32" alt="">';
+  return `<span class="brand-mark">${logoUrl?`<img class="tenant-logo" src="${escapeHTML(logoUrl)}" alt="" referrerpolicy="no-referrer"><span class="logo-fallback">${fallback}</span>`:fallback}</span><span class="brand-text">${escapeHTML(name)}<small>${distributor ? 'BUSINESS WORKSPACE' : 'A BRIGHTER EVERYDAY'}</small></span>`;
 }
 function avatar(size='') { return SIA.avatar(size); }
 function status(label, tone='neutral') { return `<span class="status ${tone}">${label}</span>`; }
@@ -83,7 +84,7 @@ function publicHeader() {
   const initials = name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
   return `<header class="platform-header">
     <div class="platform-header-brand">
-      <a class="platform-home" href="#/" aria-label="MY SOLAR home">${icon('sun')}<span>MY SOLAR</span></a>
+      <a class="platform-home" href="#/" aria-label="MY SOLAR home">${PublicHeader.logo()}</a>
       <span class="platform-header-title">${escapeHTML(t('Platform administration'))}</span>
     </div>
     <div class="platform-header-tools">
@@ -97,7 +98,7 @@ function publicHeader() {
 function languageSelect() { const choices=window.CustomerLocale?CustomerLocale.languages:[['en','English','English'],['ml','മലയാളം','Malayalam'],['ta','தமிழ்','Tamil']];return `<label class="language"><span class="sr-only">${t('Interface language')}</span><select id="language" aria-label="${escapeHTML(t('Interface language'))}">${choices.map(([code,native,name])=>`<option value="${code}" ${locale===code?'selected':''}>${escapeHTML(native)}${native===name?'':' · '+escapeHTML(name)}</option>`).join('')}</select></label>`; }
 function sidebarBrand(distributor=false) {
   if(distributor)return brand(true);
-  return '<span class="brand-mark">'+icon('sun')+'</span><span class="brand-text">MY SOLAR</span>';
+  return PublicHeader.logo();
 }
 function homeCompanyMenu() {
   const wantsCompany = new URLSearchParams(renderedHash.split('?')[1] || '').get('companies') === '1';

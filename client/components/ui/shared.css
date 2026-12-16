@@ -120,8 +120,8 @@ body.solar-dashboard-screen .cd-header .cd-search:focus-within {border-color:var
 .solar-login-photo {position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;min-height:380px;padding:28px;color:white}
 .solar-login-photo::before {content:"";position:absolute;inset:0;z-index:-1;filter:grayscale(1);background:linear-gradient(180deg,#18181b8a 0%,#18181b35 35%,#18181bf3 100%),url('/assets/landing-solar-960.webp') center / cover}
 .solar-login-photo strong {font-size:clamp(24px,3.5vw,42px);line-height:1.05;letter-spacing:-.045em;font-weight:550}
-.solar-photo-brand {display:flex;align-items:center;gap:8px;font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.13em}
-.solar-photo-brand img {width:24px;height:24px}
+.solar-photo-brand {display:flex;align-self:flex-start;padding-inline:9px;border-radius:11px;background:#fffffff5}
+.solar-photo-brand .site-logo {display:block;width:clamp(110px,15vw,138px);height:auto}
 .solar-login-fields {padding:46px clamp(20px,3.4vw,42px) 32px;min-width:0}
 .solar-login-fields .solar-close {position:absolute;inset-block-start:10px;inset-inline-end:10px;background:#f4f4f5;color:#27272a;font:24px/1 system-ui;min-height:36px;height:36px;width:36px;min-width:36px;border:0;z-index:1}
 .solar-login-screen .solar-login-fields h1 {font:620 clamp(24px,3vw,36px)/1.1 Inter,system-ui,sans-serif;letter-spacing:-.045em;color:var(--ink);margin:0 0 10px}

@@ -56,7 +56,7 @@ window.CustomerDashboard=(()=>{
   }).join('');
  }
  function customerBrand(){
-  return link('/customer/home','<span class="cd-brand-mark" aria-hidden="true"><img src="/assets/app-mark.svg" width="48" height="48" alt=""></span><span class="cd-wordmark" dir="ltr">MY SOLAR</span>','brand cd-brand-link');
+  return link('/customer/home',PublicHeader.logo(),'brand cd-brand-link');
  }
  function shell(content){
   syncIdentity();

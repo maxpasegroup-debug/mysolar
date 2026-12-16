@@ -16,7 +16,7 @@ window.LoginDialog=(()=>{
   dialog.id='signin-dialog';dialog.className='auth-signin-dialog';dialog.setAttribute('aria-labelledby','signin-title');dialog.setAttribute('aria-describedby','signin-intro');
   const background=document.createElement('div');background.className='auth-signin-background';background.setAttribute('aria-hidden','true');
   login.before(background,dialog);dialog.append(login);
-  if(!login.querySelector('[data-signin-close]'))login.insertAdjacentHTML('afterbegin',`<div class="auth-dialog-top"><span class="auth-dialog-brand">MY SOLAR SOLUTIONS</span><button type="button" class="ob-close" data-signin-close aria-label="Close">${icon('close')}</button></div>`);
+  if(!login.querySelector('[data-signin-close]'))login.insertAdjacentHTML('afterbegin',`<div class="auth-dialog-top"><span class="auth-dialog-brand">${PublicHeader.logo()}</span><button type="button" class="ob-close" data-signin-close aria-label="Close">${icon('close')}</button></div>`);
   login.querySelector('h1').id='signin-title';
   if(!login.querySelector('#signin-intro'))login.querySelector('h1').insertAdjacentHTML('afterend',`<p id="signin-intro" class="auth-signin-intro">Welcome back. Your solar journey continues here.</p>`);
   function dismiss(){

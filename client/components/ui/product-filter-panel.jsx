@@ -17,7 +17,7 @@ export function ProductFilterPanel({details}) {
     <Button type="button" variant="light" className="sm-filter-toggle" disableRipple
       data-product-filters-toggle="" aria-expanded={open} aria-controls="sm-filter-options"
       onPress={()=>setOpen(value=>!value)}>
-      <Image src="/assets/app-mark.svg" alt="" width={28} height={28} unoptimized/>
+      <Image src="/assets/app-mark.png" alt="" width={28} height={28} unoptimized/>
       <span id="sm-filter-title">{title}</span>
       {count>0 && <span className="sm-filter-count">{new Intl.NumberFormat(document.documentElement.lang).format(count)}</span>}
       <motion.span className="sm-filter-chevron" aria-hidden="true"

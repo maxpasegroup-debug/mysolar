@@ -25,8 +25,7 @@ body.solar-dashboard-screen:has(.private-demo) {
   display: flex; align-items: center; gap: 10px;
 }
 .pd-top { padding: 14px 18px; justify-content: space-between; flex-wrap: wrap; }
-.pd-brand { font-weight: 800; letter-spacing: .04em; }
-.pd-brand span { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 50%; background: var(--dashboard-accent); }
+.pd-brand .site-logo {display:block;width:clamp(112px,14vw,144px);height:auto}
 .pd-top nav { background: var(--dashboard-tile); border-radius: 30px; gap: 4px; padding: 4px; }
 .private-demo nav button { background: transparent; font-size: 14px; color: var(--dashboard-ink); }
 .private-demo nav button[aria-pressed=true], .private-demo .pd-count, .private-demo .pd-stats button[aria-pressed=true] {

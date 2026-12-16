@@ -292,7 +292,7 @@ body.solar-dashboard-screen.business-workspace-screen .platform-workspace-naviga
   display: flex; align-items: center; gap: clamp(8px,1.2vw,18px); min-width: 0;
 }
 .platform-header .platform-home {gap: 8px; color: inherit; font-weight: 750; letter-spacing: .04em; text-decoration: none}
-.platform-home .icon {width: 36px; height: 36px; padding: 8px; border-radius: 12px; background: var(--dashboard-ink); color: var(--dashboard-accent); box-sizing: border-box}
+.platform-header .platform-home .ms-logo {width:135px}
 .platform-header-title {border-inline-start: 1px solid var(--dashboard-line); padding-inline-start: clamp(8px,1.2vw,18px); font-weight: 600; line-height: 1.2}
 .platform-header .cd-language-select {width: clamp(94px,10vw,148px)}
 .platform-header .cd-language-trigger,.platform-header .platform-account {
@@ -304,7 +304,9 @@ body.solar-dashboard-screen.business-workspace-screen .platform-workspace-naviga
 .platform-header :is(a,button):is(:focus-visible,[data-focus-visible=true]) {outline: 2px solid var(--dashboard-ink); outline-offset: 2px}
 @media (max-width: 620px) {
   .platform-header {margin-inline: 8px; padding: 4px 8px; gap: 6px}
-  .platform-home span,.platform-account-name {display: none}
+  .platform-account-name {display:none}
+  .platform-header .platform-home .ms-logo {width:42px}
+  .platform-header .platform-home .site-logo {width:42px;height:36px;object-fit:cover;object-position:left}
   .platform-header .platform-home {min-width: 36px}
   .platform-header-title {border: 0; padding: 0; font-size: .9rem}
   .platform-header .platform-account {min-width: 44px; padding: 4px}

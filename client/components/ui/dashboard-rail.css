@@ -33,12 +33,12 @@ body.solar-dashboard-screen .sidebar :is(.sidebar-brand,.cd-drawer-heading) {
   padding: 0 2px;
   border: 0;
 }
-body.solar-dashboard-screen .cd-header .cd-brand-link { color: var(--dashboard-ink); }
-body.solar-dashboard-screen .cd-header .cd-brand-mark {
-  border-radius: 50%;
-  background: var(--dashboard-accent);
+body.solar-dashboard-screen .sidebar .ms-logo {width:140px;max-width:100%;overflow:hidden}
+body.solar-dashboard-screen .sidebar .ms-logo .site-logo {width:100%;height:auto}
+body.solar-dashboard-screen .sidebar[data-compact]:not([data-drawer]) .ms-logo {width:42px}
+body.solar-dashboard-screen .sidebar[data-compact]:not([data-drawer]) .ms-logo .site-logo {
+  width:42px;height:36px;object-fit:cover;object-position:left;
 }
-body.solar-dashboard-screen .cd-header .cd-brand-mark img { filter: grayscale(1) contrast(4); }
 body.solar-dashboard-screen .sidebar :is(.cd-brand-link,.brand) {
   display: inline-flex;
   align-items: center;
@@ -50,7 +50,7 @@ body.solar-dashboard-screen .sidebar :is(.cd-brand-link,.brand) {
   background: transparent;
   color: var(--dashboard-ink);
 }
-body.solar-dashboard-screen .sidebar :is(.cd-brand-mark,.brand-mark) {
+body.solar-dashboard-screen .sidebar .brand-mark {
   display: grid;
   flex: none;
   place-items: center;
@@ -63,16 +63,10 @@ body.solar-dashboard-screen .sidebar :is(.cd-brand-mark,.brand-mark) {
   background: var(--dashboard-ink);
   color: var(--dashboard-accent);
 }
-body.solar-dashboard-screen .sidebar .cd-brand-mark { background: var(--dashboard-accent); }
-body.solar-dashboard-screen .sidebar .cd-brand-mark img {
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  filter: grayscale(1) contrast(4);
-  mix-blend-mode: multiply;
-}
+body.solar-dashboard-screen .sidebar .brand-mark:has(.tenant-default) {background:transparent;border-radius:0}
+body.solar-dashboard-screen .sidebar .tenant-default {width:32px;height:32px;object-fit:contain}
 body.solar-dashboard-screen .sidebar .brand-mark .icon { width: 19px; height: 19px; }
-body.solar-dashboard-screen .sidebar :is(.cd-wordmark,.brand-text) {
+body.solar-dashboard-screen .sidebar .brand-text {
   overflow: hidden;
   color: var(--dashboard-ink);
   font-size: 15px;
@@ -269,7 +263,7 @@ body.solar-dashboard-screen:has(.sidebar:not([data-drawer])) :is(.workspace,.cd-
 }
 body.solar-dashboard-screen:has(.cd-sidebar:not([data-drawer])) .cd-header > .cd-brand { display: none; }
 body.solar-dashboard-screen .sidebar:not([data-drawer])[data-compact] :is(.sidebar-brand,.cd-drawer-heading) { flex-direction: column; gap: 5px; }
-body.solar-dashboard-screen .sidebar:not([data-drawer])[data-compact] :is(.brand-text,.cd-wordmark,.nav-item > span,.solar-menu-trigger > span,.workspace-person > span:nth-child(2)) {
+body.solar-dashboard-screen .sidebar:not([data-drawer])[data-compact] :is(.brand-text,.nav-item > span,.solar-menu-trigger > span,.workspace-person > span:nth-child(2)) {
   position: absolute;
   width: 1px;
   height: 1px;

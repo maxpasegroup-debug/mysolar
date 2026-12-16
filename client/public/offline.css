@@ -14,8 +14,7 @@ main::before {
   content:"";display:block;height:clamp(7rem,12vw,11rem);margin-bottom:1.5rem;border-radius:.9rem;
   background:#125050 url("/assets/solar-energy-landscape.svg#still") center 60%/cover no-repeat;
 }
-img {display:block;width:3.5rem;height:3.5rem}
-img + p {font-size:.8rem;color:#cce1d9;letter-spacing:.09em;font-weight:700}
+.site-logo {display:block;width:min(100%,10rem);height:auto;padding-inline:10px;border-radius:12px;background:white}
 h1 {margin:1rem 0;font-size:clamp(2.25rem,4.8vw,4rem);letter-spacing:-.055em;line-height:1.03;color:#f6e7a1;text-wrap:balance}
 a {display:inline-flex;align-items:center;min-height:48px;background:#f6e7a1;color:#05262d;border-radius:999px;padding:.65rem 1.35rem;font-weight:650;text-decoration:none}
 a:focus-visible {outline:3px solid #41d4ee;outline-offset:4px}

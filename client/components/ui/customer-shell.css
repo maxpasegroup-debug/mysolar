@@ -14,36 +14,15 @@ body.solar-dashboard-screen .customer-desktop-shell .cd-header {
   align-items:center;
   gap:10px;
   width:fit-content;
+  max-width:100%;
   min-height:44px;
   color:#f6f8f3;
   text-decoration:none;
 }
-.cd-brand-link .cd-brand-mark {
-  display:grid;
-  flex:none;
-  place-content:center;
-  width:33px;
-  height:33px;
-  overflow:hidden;
-  isolation:isolate;
-  border-radius:9px;
-  background:var(--cd-accent);
+body.solar-dashboard-screen .customer-desktop-shell .cd-header .cd-brand .ms-logo {
+  width:clamp(96px,26vw,138px);height:auto;min-height:0;max-width:100%;padding:0;
 }
-.customer-desktop-shell .cd-brand-mark img {
-  display:block;
-  width:48px;
-  min-width:48px;
-  height:48px;
-  max-height:none;
-  filter:grayscale(1) contrast(260%) invert(1);
-  mix-blend-mode:multiply;
-}
-.cd-brand-link .cd-wordmark {
-  color:inherit;
-  white-space:nowrap;
-  font:750 16px/1 var(--cd-font);
-  letter-spacing:.065em;
-}
+body.solar-dashboard-screen .cd-header .cd-brand-link .site-logo {display:block;width:100%;height:auto;max-width:100%}
 body.solar-dashboard-screen .customer-desktop-shell .cd-sidebar {
   bottom:0;
   border:0;
@@ -199,9 +178,6 @@ body.solar-dashboard-screen .customer-desktop-shell :is(.cd-header,.cd-sidebar) 
 @media(max-width:600px) {
   body.solar-dashboard-screen .customer-desktop-shell .cd-header {gap:4px;padding-inline:8px}
   .customer-desktop-shell .cd-brand-link {gap:6px}
-  .cd-brand-link .cd-wordmark {font-size:13px;letter-spacing:.025em}
-  .cd-brand-link .cd-brand-mark {width:27px;height:27px;border-radius:7px}
-  .customer-desktop-shell .cd-brand-mark img {width:40px;height:40px;min-width:40px}
   .customer-desktop-shell .cd-header .cd-language-select {width:98px}
 }
 @media(max-width:760px) {
@@ -240,7 +216,10 @@ body.solar-dashboard-screen .customer-desktop-shell :is(.cd-header,.cd-sidebar) 
   .customer-desktop-shell ~ .mobile-work-nav .solar-button[data-focus-visible=true] {outline:2px solid var(--cd-accent);outline-offset:1px}
 }
 @media(max-width:385px) {
-  .cd-header .cd-wordmark {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  body.solar-dashboard-screen .customer-desktop-shell .cd-header .cd-brand .ms-logo {width:42px}
+  body.solar-dashboard-screen .cd-header .cd-brand-link .site-logo {
+    width:42px;height:36px;object-fit:cover;object-position:left;
+  }
 }
 @media(prefers-reduced-motion:reduce) {
   body.solar-dashboard-screen .customer-desktop-shell .cd-sidebar .nav-item {transition:none}

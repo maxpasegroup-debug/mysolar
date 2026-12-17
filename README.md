@@ -51,13 +51,23 @@ Apply migration `061_google_identity.sql` through `npm run db:migrate` before en
 
 Before switching an existing deployment, confirm that former PIN users have a verified, reachable recovery email. They can use Forgot password to set a password. Accounts without a verified address need identity verification by support. Keep the existing user records and historical credentials intact. Never infer identity from a contact phone.
 
+## Platform admin setup
+
+Register a Business account with an email you control and complete email verification. Use a separate password for each environment. For an existing account use its current password.
+
+1. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` temporarily in the local ignored `.env` or in the private environment of a one-off server job. Keep both out of client variables and source control.
+2. Run `npm run admin:setup` against the intended database. It verifies the current password and checks that the Business account is active, email-verified and outside the private demo. A new grant revokes existing sessions and records an audit event. Repeating setup leaves an existing grant and sessions unchanged.
+3. Clear both variables after setup. Sign in through Admin Login with the verified account and complete MFA if enrolled.
+
+Setting variables alone has no effect on login. Setup never creates accounts or changes passwords. The existing operator command `npm run admin:revoke` accepts a JSON object with `email` and `reason` on stdin.
+
 ## Private sample workspace
 
-Set the API variable `PRIVATE_DEMO_EMAIL` to a single dedicated Business account email. Leave it empty to disable the preview. Keep this value on the server. Apply the pending migrations through `npm run db:migrate` before starting the new API. Migration `062_private_demo.sql` creates an empty table for sample records. It does not create accounts, companies, credentials or permission grants.
+Verified customer and Business accounts can open the sample workspace at `/account/preview` from Account security. **Return to workspace** opens their regular dashboard. Each role preview shows read-only fictional records. Opening a preview preserves the account’s company memberships and permissions.
 
-Register through the usual Business signup and complete email verification in that environment. An existing unverified Business login opens Account security for verification. Sign in at `/distributor/login`. The first verified session prepares 108 sample records per section across seven customer, eight owner and six platform admin sections. The three views are read-only. GraphQL reads use the same session checks as the REST resource at `/api/auth/private-demo?view=owner&section=leads`. Changing the view never changes the authentication role.
+On first use of each role preview, the API stores 108 sample records per section for the signed-in user. There are seven customer sections, eight Business owner sections and six platform admin sections. GraphQL and REST reads share authorization and data isolation at `/api/auth/private-demo?view=owner&section=leads`. The snapshots use the existing `062_private_demo.sql` migration.
 
-Development and production keep separate accounts and verification state. Do not use an address that needs live access. Removing the variable and restarting the API restores the underlying account's ordinary access. The sample rows remain isolated by user ID. A code rollback can leave the additive migration in place.
+An existing `PRIVATE_DEMO_EMAIL` setting restricts the matching Business account to samples. Use an empty value for normal account behavior. Clearing an existing value and restarting the API restores that account’s ordinary workspace according to its existing permissions. Development and production keep separate verification and account state.
 
 After building, run the following check with local PostgreSQL, Chromium and a matching ChromeDriver installed. It starts a disposable cluster and uses a test mailbox.
 

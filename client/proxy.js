@@ -17,7 +17,7 @@ function pagePolicy(nonce) {
     ["img-src", "'self'", 'data:', 'blob:', ...imageOrigins].join(' '),
     "font-src 'self'", "media-src 'self' blob:", "connect-src 'self'",
     "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'none'",
-    "form-action 'self'", "frame-ancestors 'none'", "frame-src 'self' blob:"
+    "form-action 'self'", "frame-ancestors 'none'", "frame-src 'self' blob: https://www.openstreetmap.org"
   ].join('; ');
 }
 

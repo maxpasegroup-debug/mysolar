@@ -13,6 +13,7 @@ try {
     await db.query("DELETE FROM mail_jobs WHERE created_at<now()-interval '30 days' AND status IN ('accepted','cancelled','dead')");
     await db.query("DELETE FROM import_batches WHERE status='preview' AND expires_at<now()-interval '1 day'");
     await db.query("DELETE FROM operational_events WHERE created_at<now()-interval '30 days'");
+    await db.query("DELETE FROM sia_requests WHERE conversation_id IS NOT NULL AND created_at < now()-interval '30 days'");
   });
   console.log('Expired authentication records removed. Audit events retained.');
 } finally { await pool.end(); }

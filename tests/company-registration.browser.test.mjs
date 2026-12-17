@@ -22,6 +22,26 @@ test('Business signup submits exactly one company per owner, in place or from a 
     assert.ok(await js('const d=document.querySelector("#onboarding-dialog");return d.scrollWidth<=d.clientWidth+1 && document.documentElement.scrollWidth<=innerWidth+1'));
   };
   const choose=async(label,item)=>{await click('.cr-select button[aria-label="'+label+'"]');await option(item);};
+  const selectLanguage=async(label,viewport)=>{
+    const trigger='.cr-select button[aria-label="Preferred language"]';
+    await click(trigger);
+    await waitFor(()=>js(`
+      const button=document.querySelector(arguments[0]);
+      const list=document.querySelector('#onboarding-dialog [role="listbox"]');
+      if(!list) return false;
+      const bounds=list.getBoundingClientRect();
+      return bounds.height>0 && bounds.top>=0 && bounds.bottom<=button.getBoundingClientRect().top+1;
+    `,trigger),'language options above the field');
+    await shot('language-menu-'+viewport);
+    assert.deepEqual(await js(`
+      const card=document.querySelector('.cr-card');
+      return [card,...card.querySelectorAll('.signup-body,.cr-form,.cr-fields')]
+        .filter(el=>el.scrollHeight>el.clientHeight+1 && getComputedStyle(el).overflowY!=='visible')
+        .map(el=>el.className);
+    `),[],'The company card should fit its fields without an internal scrollbar');
+    await option(label);
+    assert.ok(await js('return document.querySelector(arguments[0]).textContent.includes(arguments[1])',trigger,label));
+  };
   const next=async index=>{await click('.cr-actions button[type=submit]');await step(index);};
   for(const resume of [true,false]){
    try{
@@ -41,11 +61,25 @@ test('Business signup submits exactly one company per owner, in place or from a 
     await fill('otp',code);
     await step(0);
     await find('[name=emergencyContact]');
+    const viewport=resume?{width:390,height:844}:{width:1366,height:768};
+    await wd('POST','/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{...viewport,deviceScaleFactor:1,mobile:resume}});
+    if(!resume){
+      const layout=await js(`
+        const dialog=document.querySelector('#onboarding-dialog');
+        const button=dialog.querySelector('.cr-actions button[type=submit]').getBoundingClientRect();
+        return {overflow:dialog.scrollHeight-dialog.clientHeight,scrollTop:dialog.scrollTop,
+          continueVisible:button.height>0 && button.top>=0 && button.bottom<=innerHeight};
+      `);
+      assert.ok(layout.overflow<=1,'Desktop company dialog overflows by '+layout.overflow+'px');
+      assert.equal(layout.scrollTop,0,'The desktop dialog should start at the top');
+      assert.ok(layout.continueVisible,'Continue should be fully visible without scrolling');
+    }
     assert.equal(await js('return location.pathname'),'/distributor/login');
     assert.equal(await js('return document.querySelector(".cr-form [name=name]").value'),companyName);
     await shot('business');
     await choose('Business type','Installer / EPC');
     await fill('emergencyContact','0000000000');
+    await selectLanguage(resume?'Malayalam':'Tamil',resume?'mobile':'desktop');
     await next(1);
     await fill('address','Sample Street, Kochi');
     await choose('State / Union territory','Kerala');
@@ -58,7 +92,6 @@ test('Business signup submits exactly one company per owner, in place or from a 
       await go('/distributor/setup');
       await step(1);
       assert.equal(await js('return document.querySelector(".cr-form [name=pin]").value'),'682001');
-      await wd('POST','/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{width:390,height:844,deviceScaleFactor:1,mobile:true}});
     }
     await next(2);
     await fill('listingDescription','Solar installation and maintenance.');
@@ -78,13 +111,13 @@ test('Business signup submits exactly one company per owner, in place or from a 
     if(!resume)assert.equal(await js('return location.pathname'),'/distributor/login');
     await shot(resume?'review-mobile':'review-desktop');
     await next('complete');
-    const result=await app.db.query(`SELECT c.lifecycle,c.marketplace_status,c.storefront_published,m.role_id,p.pin_code,p.business_preset,b.public_email,w.plan
+    const result=await app.db.query(`SELECT c.lifecycle,c.marketplace_status,c.storefront_published,m.role_id,p.pin_code,p.language,p.business_preset,b.public_email,w.plan
       FROM companies c JOIN company_profiles p ON p.company_id=c.id JOIN company_memberships m ON m.company_id=c.id
       JOIN company_branding b ON b.company_id=c.id JOIN company_workspace_plans w ON w.company_id=c.id WHERE c.business_email=$1`,[email]);
     assert.equal(result.rowCount,1);
     const {plan,...company}=result.rows[0];
     assert.deepEqual(company,{lifecycle:'pending_review',marketplace_status:resume?'not_requested':'pending',storefront_published:false,
-      role_id:'owner',pin_code:'682001',business_preset:'installer',public_email:email});
+      role_id:'owner',pin_code:'682001',language:resume?'ml':'ta',business_preset:'installer',public_email:email});
     assert.equal(plan.products.length,1);
     assert.equal(plan.team.length,1);
     await press('Open business Home');

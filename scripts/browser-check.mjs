@@ -901,7 +901,7 @@ try{
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<768});await evaluate('Account.invalidate();render()');await navigate('/distributor/dashboard');await wait('!!document.querySelector(".boss-dashboard")');
   check('Boss dashboard brand and white sidebar '+width+'x'+height,await evaluate('document.querySelector(".boss-sidebar img.site-logo")?.alt==="MY SOLAR" && getComputedStyle(document.querySelector(".boss-sidebar")).backgroundColor==="rgb(255, 255, 255)"'));
   check('Boss dashboard readable layout fits '+width+'x'+height,await evaluate('document.documentElement.scrollWidth<=innerWidth+2'+(width>1100?' && document.documentElement.scrollHeight<=innerHeight+2':'')));
-  check('Boss real fixture metrics and unavailable channels labelled '+width,await evaluate('document.querySelectorAll(".boss-kpi").length===4 && document.querySelector(".boss-team").textContent.includes("3") && document.querySelector(".boss-tools").textContent.includes("Not connected") && document.querySelector(".boss-sales").textContent.includes("not cash received")'));
+  check('Boss real fixture metrics and assistant action '+width,await evaluate('document.querySelectorAll(".boss-kpi").length===4 && document.querySelector(".boss-team").textContent.includes("3") && document.querySelector(".boss-welcome").textContent.includes("Ask Ummukulusu") && document.querySelector(".boss-sales").textContent.includes("not cash received")'));
   check('Boss panels do not clip content '+width,await evaluate('[...document.querySelectorAll(".boss-panel")].every(n=>n.scrollHeight<=n.clientHeight+2 && n.scrollWidth<=n.clientWidth+2)'));
   if(width===1366){
    await evaluate(`document.querySelector('.solar-menu-trigger').focus()`);

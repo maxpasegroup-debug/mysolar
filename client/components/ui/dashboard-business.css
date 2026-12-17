@@ -693,3 +693,12 @@ body.solar-dashboard-screen.business-workspace-screen .platform-workspace-naviga
   border-radius: 1rem;
   background-color: var(--dashboard-tile);
 }
+
+body.solar-dashboard-screen.boss-active .boss-home .boss-welcome {padding-block:8px;align-items:center}
+.boss-home .boss-middle {align-items:stretch}
+.boss-home .boss-tools {min-height:0}
+.boss-home .boss-bottom {grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))}
+.boss-home .boss-tool-links {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:6px}
+.boss-home .boss-tool-link {display:flex;justify-content:space-between;gap:8px;text-align:start;white-space:normal;height:auto;min-height:44px;padding:9px 12px;border:0;border-radius:var(--dashboard-tile-radius);background:var(--dashboard-tile);color:var(--dashboard-ink);font-weight:600}
+.boss-home .boss-tool-link svg {flex:none;color:var(--dashboard-action)}
+.boss-home .boss-tool-link:focus-visible {outline:2px solid var(--dashboard-action);outline-offset:2px}

@@ -1,8 +1,8 @@
 import {osGate} from './os-access.js';
 import { HttpError } from '../errors.js';
 import {requirePro,PART_TIME_ROLE} from './growth.js';
-export const features=Object.freeze({storefront:'Public storefront',catalogue:'Catalogue and offers',crm:'CRM and enquiries',quotations:'Quotations',orders:'Orders',team:'Team members',inventory:'Inventory and procurement',projects:'Projects and field work',finance:'Finance records',service:'Customer service',white_label:'White-label customization',sia_ceo:'SIA Virtual CEO',custom_domain:'Future custom-domain capability'});
-export const limitNames=Object.freeze({team:'Active members + pending invitations',publishedOffers:'Published offers',siaDaily:'Daily external SIA attempts',siaMonthly:'Monthly external SIA attempts'});
+export const features=Object.freeze({storefront:'Public storefront',catalogue:'Catalogue and offers',crm:'CRM and enquiries',quotations:'Quotations',orders:'Orders',team:'Team members',inventory:'Inventory and procurement',projects:'Projects and field work',finance:'Finance records',service:'Customer service',white_label:'White-label customization',sia_ceo:'Ummukulsu Virtual CEO',custom_domain:'Future custom-domain capability'});
+export const limitNames=Object.freeze({team:'Active members + pending invitations',publishedOffers:'Published offers',siaDaily:'Daily external Ummukulsu attempts',siaMonthly:'Monthly external Ummukulsu attempts'});
 export const policy=async(db,companyId)=>(await db.query('SELECT commercial_policy($1::uuid) AS policy',[companyId])).rows[0].policy;
 export function enabled(p,feature){return p?.writable===true&&p.features?.[feature]===true;}
 export function requireFeature(p,feature){if(!enabled(p,feature))throw new HttpError(403,'ENTITLEMENT_REQUIRED',`${features[feature]||'This action'} is not enabled for new actions under the current access policy. Existing authorized records remain readable. Contact the platform administrator.`);}

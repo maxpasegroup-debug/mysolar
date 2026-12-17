@@ -25,6 +25,7 @@
     "db:seed:owner": "npm run db:seed:owner --workspace @my-solar/server --",
     "db:migrate": "npm run db:migrate --workspace @my-solar/server --",
     "db:cleanup": "npm run db:cleanup --workspace @my-solar/server --",
+    "admin:setup": "npm run admin:setup --workspace @my-solar/server",
     "admin:grant": "npm run admin:grant --workspace @my-solar/server --",
     "admin:revoke": "npm run admin:revoke --workspace @my-solar/server --",
     "worker:reminders": "npm run worker:reminders --workspace @my-solar/server --",

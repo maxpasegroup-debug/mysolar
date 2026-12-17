@@ -20,9 +20,9 @@ test('HeroUI controls and the native fallback share the same pause state', () =>
  const observed = [];
  const unsubscribe = motion.subscribe(() => observed.push([motion.isPaused(), motion.motionLabel()]));
  motion.toggle();
- assert.match(motion.control(), /Resume SIA animation/);
+ assert.match(motion.control(), /Resume Ummukulsu animation/);
  motion.toggle();
  unsubscribe();
  motion.toggle();
- assert.deepEqual(observed, [[true, 'Resume SIA animation'], [false, 'Pause SIA animation']]);
+ assert.deepEqual(observed, [[true, 'Resume Ummukulsu animation'], [false, 'Pause Ummukulsu animation']]);
 });

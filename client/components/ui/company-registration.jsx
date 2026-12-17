@@ -4,6 +4,7 @@ import {Button,Card,Checkbox,Form,Progress,Select,SelectItem,Skeleton,Textarea} 
 import {ArrowLeft,ArrowRight,Check,CheckCircle2,Save,X} from 'lucide-react';
 import {motion} from 'framer-motion';
 import {AuthInput} from './auth-input.jsx';
+import {LocationPreview} from './location-preview.jsx';
 import {steps,areas,initialDraft,checkStep,submitRegistration} from './company-registration.js';
 
 export function RegistrationProgress({index}){
@@ -25,7 +26,10 @@ function Choice({label,name,value,options,change,disabled}){
     labelPlacement="outside-top" isRequired disallowEmptySelection selectedKeys={value?[value]:[]}
     onSelectionChange={keys=>{const next=[...keys][0];if(next&&next!==value)change(next);}}
     classNames={{label:'business-signin-label',trigger:'business-signin-control',base:'cr-select'}}
-    popoverProps={{portalContainer:document.getElementById('onboarding-dialog')}}>
+    popoverProps={{
+      portalContainer:document.getElementById('onboarding-dialog'),
+      ...(name==='language'&&{placement:'top-start',shouldFlip:false})
+    }}>
     {options.map(([id,text])=><SelectItem key={id}>{text}</SelectItem>)}
   </Select>;
 }
@@ -178,6 +182,7 @@ export function CompanyRegistration({saved,navigate,setBusy}){
             {step===1&&<>
               <p className="cr-note">Enter your registered business address in India.</p>
               {field('address','Street address and city',{maxLength:300,autoComplete:'street-address'})}
+              <LocationPreview/>
               <div className="cr-pair">{choice('state','State / Union territory',choices(Object.keys(window.IndiaGeography)))}
                 {choice('district','District',[...choices(window.IndiaGeography[fields.state]||[]),['__other__','Other district']])}</div>
               {fields.district==='__other__'&&field('districtOther','District name')}

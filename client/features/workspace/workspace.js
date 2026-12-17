@@ -6,31 +6,36 @@ window.Workspace=(()=>{
   installer:{label:'Installer / EPC',description:'Survey sites, prepare quotations and manage installations.',services:['rooftop_installation','maintenance'],rooftop:true},
   both:{label:'Combined sales & installation',description:'Sell solar equipment and deliver installation work.',services:['solar_panels','inverters','batteries','rooftop_installation','maintenance'],rooftop:true}
  };
- const groups=[
-  ['Customers','users',[
-   ['/distributor/customers','All customers'],['/distributor/crm','Follow-ups'],['/distributor/leads','New enquiries'],['/distributor/marketplace-leads','MY SOLAR enquiries'],['/distributor/import','Import customers']
-  ]],
-  ['Sales','file',[
-    ['/distributor/quotation/new','Create quotation'],['/distributor/quotations','All quotations'],['/distributor/templates','Quotation templates'],['/distributor/orders','Orders'],['/distributor/sales-booster','Sales Booster']
-  ]],
-  ['Stock & purchases','box',[
-   ['/distributor/inventory','Available stock'],['/distributor/catalogue','Products & items'],['/distributor/offers','Product offers'],['/distributor/procurement','Purchases'],['/distributor/suppliers','Suppliers']
-  ]],
-  ['My work','tool',[
-   ['/distributor/tasks','My tasks'],['/distributor/employment','My employment'],['/distributor/field','Field work'],['/distributor/work-reports','Work updates'],['/distributor/projects','Installations'],['/distributor/equipment','Equipment records'],['/distributor/service','Service requests'],['/distributor/service-contracts','Maintenance plans'],['/distributor/automation','Reminders']
-  ]],
-  ['More','settings',[
-   ['/distributor/team','Team Management'],['/distributor/setup','Company setup'],['/distributor/settings','Profile & settings'],['/distributor/public-profile','Public company profile'],['/distributor/service-areas','Service areas'],['/distributor/accounts','Invoices & money to collect'],['/distributor/payables','Supplier bills'],['/distributor/reports','Business performance'],['/distributor/audit','Activity history'],['/distributor/partners','Business partners'],['/distributor/funding','Loans & subsidies'],['/distributor/branding','Brand identity'],['/distributor/website','Branded website'],['/distributor/white-label','Own the Automation'],['/distributor/subscription','Plan & access'],['/distributor/activate','Choose a plan'],['/distributor/notifications','Notifications'],['/account-security','Account security'],['/sia','SIA assistant']
-  ]]
- ];
-  const setupPaths=new Set(['/distributor/marketplace-leads','/distributor/activate','/distributor/public-profile','/distributor/white-label','/distributor/sales-booster','/distributor/dashboard','/distributor/setup','/distributor/branding','/distributor/team','/distributor/employment','/distributor/settings','/distributor/subscription','/distributor/service-areas','/companies','/account-security']);
+  const groups=[
+   ['Customers','users',[
+    ['/distributor/customers','All customers'],['/distributor/crm','Follow-ups'],['/distributor/leads','New enquiries'],['/distributor/marketplace-leads','MY SOLAR enquiries'],['/distributor/import','Import customers']
+   ]],
+   ['Sales','file',[
+     ['/distributor/quotation/new','Create quotation'],['/distributor/quotations','All quotations'],['/distributor/templates','Quotation templates'],['/distributor/orders','Orders'],['/distributor/sales-booster','Sales Booster']
+   ]],
+   ['Stock & purchases','box',[
+    ['/distributor/inventory','Available stock'],['/distributor/catalogue','Products & items'],['/distributor/offers','Product offers'],['/distributor/procurement','Purchases'],['/distributor/suppliers','Suppliers']
+   ]],
+   ['My work','tool',[
+    ['/distributor/tasks','My tasks'],['/distributor/employment','My employment'],['/distributor/field','Field work'],['/distributor/work-reports','Work updates'],['/distributor/projects','Installations'],['/distributor/equipment','Equipment records'],['/distributor/service','Service requests'],['/distributor/service-contracts','Maintenance plans'],['/distributor/automation','Reminders']
+   ]],
+   ['More','settings',[
+    ['/distributor/team','Team Management'],['/distributor/setup','Company setup'],['/distributor/settings','Profile & settings'],['/distributor/public-profile','Public company profile'],['/distributor/service-areas','Service areas'],['/distributor/accounts','Invoices & money to collect'],['/distributor/payables','Supplier bills'],['/distributor/reports','Business performance'],['/distributor/audit','Activity history'],['/distributor/partners','Business partners'],['/distributor/funding','Loans & subsidies'],['/distributor/branding','Brand identity'],['/distributor/website','Branded website'],['/distributor/white-label','Own the Automation'],['/distributor/subscription','Plan & access'],['/distributor/activate','Choose a plan'],['/distributor/notifications','Notifications'],['/account-security','Account security'],['/sia','Ummukulsu assistant']
+   ]],
+   ['V-CEO','spark',[
+    ['/distributor/vceo','Virtual CEO']
+   ]]
+  ];
+  const setupPaths=new Set(['/distributor/marketplace-leads','/distributor/activate','/distributor/public-profile','/distributor/white-label','/distributor/sales-booster','/distributor/dashboard','/distributor/setup','/distributor/branding','/distributor/team','/distributor/employment','/distributor/settings','/distributor/subscription','/distributor/service-areas','/distributor/vceo','/companies','/account-security']);
   function navigation(allowed,current,active=true,preview=false){return groups.map(([title,symbol,items])=>({title,symbol,items:items.filter(([url])=>allowed(url)&&(active||preview||setupPaths.has(url))),open:items.some(([url])=>url===current)})).filter(group=>group.items.length);}
- function navigationMarkup(current){
-  const demo=Account.isDemo(),company=Account.activeCompany,preview=!demo&&(!company||company.lifecycle!=='active'||window.BusinessAccess?.locked()),active=!preview,preset=currentPreset(),allowed=url=>preview?Account.navPreviewAllowed(url):Account.navAllowed(url);
-  const item=(url,label,symbol)=>{const locked=preview&&!setupPaths.has(url);return link(url,icon(symbol)+'<span>'+t(preset==='installer'&&url==='/distributor/projects'?'Installations':label)+'</span>'+(locked?'<small class="nav-lock" aria-label="Preview; setup and plan required">Preview</small>':''), 'nav-item '+(current===url?'active':'')+(locked?' nav-item-preview':'')+(url==='/distributor/quotation/new'?' nav-item-action':''));};
-  return item('/distributor/dashboard','Home','home')+groups.map(([title,symbol,items])=>{const visible=items.filter(([url])=>allowed(url));if(!visible.length)return '';const open=visible.some(([url])=>url===current)||title==='More'&&current==='/account-security';return '<details class="workspace-nav-group" '+(open?'open':'')+'><summary>'+icon(symbol)+'<span>'+t(title)+'</span></summary><div>'+visible.map(([url,label])=>item(url,label,url==='/distributor/quotation/new'?'spark':symbol)).join('')+'</div></details>';}).join('');
- }
+  function navigationMarkup(current){
+   const demo=Account.isDemo(),company=Account.activeCompany,preview=!demo&&(!company||company.lifecycle!=='active'||window.BusinessAccess?.locked()),active=!preview,preset=currentPreset(),allowed=url=>preview?Account.navPreviewAllowed(url):Account.navAllowed(url);
+   const item=(url,label,symbol)=>{const locked=preview&&!setupPaths.has(url);return link(url,icon(symbol)+'<span>'+t(preset==='installer'&&url==='/distributor/projects'?'Installations':label)+'</span>'+(locked?'<small class="nav-lock" aria-label="Preview; setup and plan required">Preview</small>':''), 'nav-item '+(current===url?'active':'')+(locked?' nav-item-preview':'')+(url==='/distributor/quotation/new'?' nav-item-action':''));};
+   const groupMarkup=groups.map(([title,symbol,items])=>{const visible=items.filter(([url])=>allowed(url));if(!visible.length)return '';if(title==='V-CEO')return link('/distributor/vceo','<i data-vceo-bot></i><span>Ummukulsu · V-CEO</span>','nav-item');const open=visible.some(([url])=>url===current)||title==='More'&&current==='/account-security';return '<details class="workspace-nav-group" '+(open?'open':'')+'><summary>'+icon(symbol)+'<span>'+t(title)+'</span></summary><div>'+visible.map(([url,label])=>item(url,label,url==='/distributor/quotation/new'?'spark':symbol)).join('')+'</div></details>';}).join('');
+   return item('/distributor/dashboard','Home','home')+groupMarkup;
+  }
   function mobileNavigation(currentPath='/distributor/dashboard'){
+  if(currentPath==='/distributor/vceo' && BossDashboard.vceoEligible())return '';
   const preview=!Account.isDemo()&&(!Account.activeCompany||Account.activeCompany.lifecycle!=='active'||window.BusinessAccess?.locked()),allowed=url=>preview?Account.navPreviewAllowed(url):Account.navAllowed(url);
   const work=allowed('/distributor/tasks')?'/distributor/tasks':allowed('/distributor/projects')?'/distributor/projects':'/distributor/field';
   const choices=[['/distributor/dashboard','Home','home'],['/distributor/customers','Customers','users'],[allowed('/distributor/quotation/new')?'/distributor/quotation/new':'/distributor/quotations','Sales','file'],[work,'My work','tool']];

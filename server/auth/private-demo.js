@@ -56,30 +56,27 @@ function snapshot(view, key, definition, now) {
   return {view_name:view,section:key,records};
 }
 
-// Called under the existing user lock. Repeated sessions keep the original snapshots.
-export async function ensurePrivateDemo(db,userId) {
-  const {rows} = await db.query('SELECT view_name,section FROM private_demo_sections WHERE user_id=$1',[userId]);
-  const existing = new Set(rows.map(row=>row.view_name+'/'+row.section));
-  const missing = [], now = Date.now();
-  for (const [view,sections] of Object.entries(catalogue)) {
-    for (const [key,definition] of Object.entries(sections)) {
-      if (!existing.has(view+'/'+key)) missing.push(snapshot(view,key,definition,now));
-    }
-  }
-  if (missing.length) await db.query(`INSERT INTO private_demo_sections(user_id,view_name,section,records)
-    SELECT $1,view_name,section,records FROM jsonb_to_recordset($2::jsonb)
-    AS r(view_name text,section text,records jsonb) ON CONFLICT DO NOTHING`,[userId,JSON.stringify(missing)]);
-}
-
 export async function readPrivateDemo(db,user,query) {
-  if (!user.email_verified_at) throw new HttpError(403,'VERIFY_EMAIL','Verify your email to open your private demo.');
+  if (!user.email_verified_at) throw new HttpError(403,'VERIFY_EMAIL','Verify your email to open the sample workspace.');
   const view = choice(query.view,Object.keys(catalogue),'dashboard');
   const definitions = catalogue[view];
   const keys = Object.keys(definitions);
   const section = choice(query.section ?? keys[0],keys,'section');
-  const {rows} = await db.query(`SELECT section,jsonb_array_length(records) AS count,
+  const readSections = async () => (await db.query(`SELECT section,jsonb_array_length(records) AS count,
     CASE WHEN section=$3 THEN records END AS items FROM private_demo_sections
-    WHERE user_id=$1 AND view_name=$2`, [user.id,view,section]);
+    WHERE user_id=$1 AND view_name=$2`, [user.id,view,section])).rows;
+  let rows = await readSections();
+  // The route holds the signed-in user's row lock throughout this transaction.
+  const existing = new Set(rows.map(row => row.section));
+  const missing = keys.filter(key => !existing.has(key));
+  if (missing.length) {
+    const now = Date.now();
+    const snapshots = missing.map(key => snapshot(view,key,definitions[key],now));
+    await db.query(`INSERT INTO private_demo_sections(user_id,view_name,section,records)
+      SELECT $1,view_name,section,records FROM jsonb_to_recordset($2::jsonb)
+      AS r(view_name text,section text,records jsonb) ON CONFLICT DO NOTHING`, [user.id,JSON.stringify(snapshots)]);
+    rows = await readSections();
+  }
   const items = rows.find(row=>row.section===section)?.items;
   if (!items) throw new HttpError(409,'DEMO_REFRESH','Refresh the page to prepare your private demo.');
   return {view,section,items,sections:keys.map(id=>({id,label:definitions[id].label,count:rows.find(row=>row.section===id)?.count ?? 0}))};

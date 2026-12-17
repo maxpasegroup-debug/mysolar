@@ -9,6 +9,10 @@ import { HttpError, badInput } from '../../errors.js';
 import { settings, providerAvailable } from '../../sia/config.js';
 import { definitions, available, validate, gather, customerPermissions } from '../../sia/tools.js';
 import { selectEvidence } from '../../sia/provider.js';
+import {
+  canSaveChat, chatPage, checkConversation, companyReply, conversationScope,
+  listConversations, protectReply, readConversation, removeConversation
+} from '../../sia/conversations.js';
 import { reserveSia, policy, enabled } from '../../commercial/policy.js';
 
 const canonical = (value) =>
@@ -29,7 +33,7 @@ const unavailable = () =>
   new HttpError(
     403,
     'SIA_UNAVAILABLE',
-    'SIA is unavailable for this account or company. Existing business screens remain available.'
+    'Ummukulsu is unavailable for this account or company. Existing business screens remain available.'
   );
 function authorize(req, company, work) {
   if (!settings.enabled) throw unavailable();
@@ -132,7 +136,7 @@ export function siaControllers(company) {
     getStatus: async (req, res) => {
       v.body(req.query, []);
       if (!settings.enabled)
-        return res.json({ enabled: false, providerAvailable: false, tools: [], history: [], limits: null });
+        return res.json({ enabled: false, providerAvailable: false, provider: null, tools: [], history: [], limits: null });
       res.json(
         await authorize(req, company, async (db, ctx) => {
           const access = await policy(db, ctx.companyId || null),
@@ -145,9 +149,12 @@ export function siaControllers(company) {
               ['user:' + ctx.userId]
             )
           ).rows[0];
+          const canUseProvider = commercialAllowed && providerAvailable();
           return {
             enabled: true,
-            providerAvailable: providerAvailable() && commercialAllowed,
+            providerAvailable: canUseProvider,
+            provider: canUseProvider ? settings.adapter : null,
+            savedChats: canSaveChat(ctx),
             commercialAccess: {
               status: access.status,
               externalAllowed: commercialAllowed,
@@ -169,11 +176,23 @@ export function siaControllers(company) {
               companyDaily: company ? settings.companyDaily : null,
               providerAttemptsToday: usage?.requests || 0
             },
-            retention:
-              'Prompts and request metadata remain until you clear this scope history or an operator applies a documented retention policy. Business facts and generated response snapshots are not saved in chat history. Action and usage audit records are retained separately.'
+            retention: (canSaveChat(ctx) ? 'Virtual CEO saves questions and encrypted replies for 30 days. ' : '') +
+              'Other briefing tools keep prompts and request metadata until cleared or removed under retention policy. Action and usage audit records are retained separately.'
           };
         })
       );
+    },
+
+    getChats: async (req,res) => {
+      v.body(req.query,['page','search'],[]);
+      const search = v.text(req.query.search ?? '', 'search', 100, 0);
+      res.json(await authorize(req,company,(db,ctx) => listConversations(db,ctx,chatPage(req.query.page),search)));
+    },
+
+    getChat: async (req,res) => {
+      v.body(req.query,['before'],[]);
+      const before = req.query.before ? v.uuid(req.query.before) : null;
+      res.json(await authorize(req,company,(db,ctx) => readConversation(db,ctx,v.uuid(req.params.id),before)));
     },
 
     getHistory: async (req, res) => {
@@ -182,16 +201,19 @@ export function siaControllers(company) {
       if (!Number.isSafeInteger(page) || page < 1 || page > 10000) throw badInput('Invalid history page.');
       res.json(
         await authorize(req, company, async (db, ctx) => {
-          const values = [ctx.userId, key(ctx)];
+          const values = [ctx.userId, key(ctx), conversationScope(ctx)];
+          const scope = `user_id=$1 AND access_key=$2 AND (conversation_id IS NULL OR
+            (conversation_scope=$3 AND created_at >= now()-interval '30 days'))`;
           const total = (
             await db.query(
-              'SELECT count(*)::int AS total FROM sia_requests WHERE user_id=$1 AND access_key=$2',
+              'SELECT count(*)::int AS total FROM sia_requests WHERE '+scope,
               values
             )
           ).rows[0].total;
           const rows = (
             await db.query(
-              'SELECT id,prompt,tool,status,mode,input_tokens,output_tokens,created_at FROM sia_requests WHERE user_id=$1 AND access_key=$2 ORDER BY created_at DESC,id LIMIT 8 OFFSET $3',
+              `SELECT id,prompt,tool,status,mode,input_tokens,output_tokens,created_at FROM sia_requests
+                WHERE ${scope} ORDER BY created_at DESC,id LIMIT 8 OFFSET $4`,
               [...values, (page - 1) * 8]
             )
           ).rows;
@@ -201,13 +223,20 @@ export function siaControllers(company) {
     },
 
     deleteHistory: async (req, res) => {
-      v.body(req.body, ['confirm']);
+      v.body(req.body, company ? ['confirm','conversationId'] : ['confirm'], ['confirm']);
       if (req.body.confirm !== true) throw badInput('Confirm clearing your history.');
       res.json(
         await authorize(req, company, async (db, ctx) => {
-          await db.query('DELETE FROM sia_requests WHERE user_id=$1 AND access_key=$2', [
+          if (req.body.conversationId !== undefined) {
+            const id = v.uuid(req.body.conversationId);
+            await removeConversation(db,ctx,id);
+            await event(db,ctx,id,'conversation_deleted');
+            return {message:'Chat deleted.'};
+          }
+          await db.query('DELETE FROM sia_requests WHERE user_id=$1 AND access_key=$2 AND (conversation_id IS NULL OR conversation_scope=$3)', [
             ctx.userId,
-            key(ctx)
+            key(ctx),
+            conversationScope(ctx)
           ]);
           if (company)
             await db.query(
@@ -224,23 +253,34 @@ export function siaControllers(company) {
     },
 
     postMessages: async (req, res) => {
-      v.body(req.body, ['requestId', 'prompt', 'tool', 'input', 'useProvider']);
+      const required = ['requestId', 'prompt', 'tool', 'input', 'useProvider'];
+      v.body(req.body, [...required, 'expectedProvider', 'conversationId'], required);
+      const conversationId = req.body.conversationId === undefined ? null : v.uuid(req.body.conversationId);
+      if (conversationId && (!company || req.body.tool !== 'business')) throw badInput();
+      const dashboardOnly = conversationId && !req.body.useProvider;
       const id = v.uuid(req.body.requestId),
         prompt = paragraph(req.body.prompt, 'question'),
         tool = v.choice(req.body.tool, Object.keys(definitions), 'assistance'),
         input = validate(tool, req.body.input, company ? 'company' : 'customer');
       if (!prompt || prompt.length > 1200) throw badInput('Write a question of up to 1200 characters.');
       if (typeof req.body.useProvider !== 'boolean') throw badInput('Choose whether to request external AI.');
+      // A question addressed to one provider must never be forwarded to a different one.
+      if (req.body.expectedProvider !== undefined &&
+          (!req.body.useProvider || req.body.expectedProvider !== settings.adapter)) {
+        throw new HttpError(409, 'PROVIDER_CHANGED', 'The AI provider changed. Reopen the chat and try again.');
+      }
       try {
         await limit(req, 'sia-user', req.session.user_id, settings.perMinute, 60);
       } catch (error) {
         await authorize(req, company, (db, ctx) => event(db, ctx, id, 'rate_limit_reached'));
         throw error;
       }
-      const fingerprint = hash({ prompt, tool, input, useProvider: req.body.useProvider });
+      const fingerprint = hash({ prompt, tool, input, useProvider: req.body.useProvider, ...(conversationId ? {conversationId} : {}),
+        ...(req.body.expectedProvider === undefined ? {} : {expectedProvider:req.body.expectedProvider}) });
       const prepared = await authorize(req, company, async (db, ctx) => {
         // Tool reads check module permissions/ownership before a request can be claimed.
-        const context = await gather(db, ctx, tool, input),
+        const scope = conversationId ? await checkConversation(db,ctx,conversationId,id) : null;
+        const context = dashboardOnly ? {} : await gather(db, ctx, tool, input),
           access = key(ctx);
         const existing = (
           await db.query('SELECT user_id,access_key,fingerprint,status FROM sia_requests WHERE id=$1', [id])
@@ -255,8 +295,8 @@ export function siaControllers(company) {
           return { duplicate: true, status: existing.status, context, access };
         }
         await db.query(
-          'INSERT INTO sia_requests(id,user_id,company_id,access_key,fingerprint,tool,input,prompt) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
-          [id, ctx.userId, ctx.companyId, access, fingerprint, tool, input, prompt]
+          'INSERT INTO sia_requests(id,user_id,company_id,access_key,fingerprint,tool,input,prompt,conversation_id,conversation_scope) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+          [id, ctx.userId, ctx.companyId, access, fingerprint, tool, input, prompt, conversationId, scope]
         );
         req.siaClaimedId = id;
         await event(db, ctx, id, 'request_initiated');
@@ -264,7 +304,7 @@ export function siaControllers(company) {
         const providerRequested = req.body.useProvider && providerAvailable(),
           allowed = !providerRequested || (await budget(db, ctx));
         if (!allowed) await event(db, ctx, id, 'usage_limit_reached');
-        return { context, access, allowed };
+        return { context, access, allowed, scope };
       });
       if (prepared.duplicate)
         return res.json({
@@ -286,15 +326,15 @@ export function siaControllers(company) {
           };
       res.json(
         await authorize(req, company, async (db, ctx) => {
-          if (key(ctx) !== prepared.access) throw unavailable();
+          if (key(ctx) !== prepared.access || (conversationId && conversationScope(ctx) !== prepared.scope)) throw unavailable();
           // Revalidate source access and refresh values after any provider latency. Model IDs refer to the original snapshot only.
-          const current = await gather(db, ctx, tool, input);
+          const current = dashboardOnly ? {} : await gather(db, ctx, tool, input);
           await event(db, ctx, id, 'tool_revalidated_' + tool);
           let responseContext = prepared.context;
-          if (
+          if (!dashboardOnly && (
             hash(current.facts) !== hash(prepared.context.facts) ||
             hash(current.questions) !== hash(prepared.context.questions)
-          ) {
+          )) {
             responseContext = current;
             selection.mode = 'rules';
             selection.reason =
@@ -302,15 +342,26 @@ export function siaControllers(company) {
             selection.factIds = [];
             selection.questionIds = [];
           }
+          let reply;
+          if (conversationId) {
+            if (selection.mode === 'ai_selection') {
+              const facts = selection.factIds.map(factId => current.facts.find(fact => fact.id === factId));
+              reply = {provider:settings.adapter, facts, text:facts.length ? '' : 'No matching company records.'};
+            } else {
+              reply = await companyReply(db,ctx,prompt);
+              if (!dashboardOnly) reply.text = selection.reason + ' ' + reply.text;
+            }
+          }
           const updated = await db.query(
-            "UPDATE sia_requests SET status='completed',mode=$1,input_tokens=$2,output_tokens=$3,completed_at=now() WHERE id=$4 AND user_id=$5 AND access_key=$6 RETURNING id",
+            "UPDATE sia_requests SET status='completed',mode=$1,input_tokens=$2,output_tokens=$3,completed_at=now(),reply_sealed=$7 WHERE id=$4 AND user_id=$5 AND access_key=$6 RETURNING id,created_at",
             [
               selection.mode,
               selection.usage?.input_tokens ?? null,
               selection.usage?.output_tokens ?? null,
               id,
               ctx.userId,
-              key(ctx)
+              key(ctx),
+              reply ? protectReply(prepared.scope,conversationId,id,reply) : null
             ]
           );
           if (!updated.rowCount)
@@ -321,9 +372,11 @@ export function siaControllers(company) {
             );
           if (selection.event) await event(db, ctx, id, selection.event);
           await event(db, ctx, id, 'request_completed');
+          if (reply) return {requestId:id, conversationId, createdAt:updated.rows[0].created_at, reply};
           return {
             ...responseContext,
             mode: selection.mode,
+            provider: selection.mode === 'ai_selection' ? settings.adapter : null,
             reason: selection.reason,
             usage: selection.usage || null,
             selectedFactIds: selection.factIds || [],

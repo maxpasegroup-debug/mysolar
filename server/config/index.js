@@ -27,10 +27,16 @@ const productImageHosts=(process.env.PRODUCT_IMAGE_ALLOWED_HOSTS||'').split(',')
 if(logoHosts.some(host=>! /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/.test(host)))throw new Error('LOGO_ALLOWED_HOSTS must contain exact DNS hostnames');
 if(productImageHosts.some(host=>! /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/.test(host)))throw new Error('PRODUCT_IMAGE_ALLOWED_HOSTS must contain exact DNS hostnames');
 const invitationDelivery=process.env.INVITATION_DELIVERY||'email';
+const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
+const localAdminRetries = process.env.LOCAL_ADMIN_RETRIES === 'true'
+  && process.env.NODE_ENV === 'development'
+  && loopbackHosts.has(origin.hostname)
+  && loopbackHosts.has(database.hostname);
 const mail=mailSettings();
 if(mail.invalidResendKey)console.warn('Email disabled. Set the full Resend sending key starting with re_ in the server environment. Key IDs and masked exports cannot send email.');
 if(!['email','manual'].includes(invitationDelivery)||(production&&invitationDelivery==='manual'))throw new Error('Manual invitations are restricted to development');
 export const config = Object.freeze({
+  localRetryAdminEmail: localAdminRetries ? process.env.ADMIN_EMAIL?.trim().toLowerCase() || null : null,
   privateDemoEmail: process.env.PRIVATE_DEMO_EMAIL?.trim().toLowerCase() || null,
   googleClientId:process.env.GOOGLE_CLIENT_ID, googleClientSecret:process.env.GOOGLE_CLIENT_SECRET,
   production, origin: origin.origin, secret, dataEncryptionKey:encryptionKey,

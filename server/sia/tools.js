@@ -35,7 +35,11 @@ export function validate(tool,input,channel){if(!definitions[tool]||!available(c
  fields(input,['kind','search']);return {kind:v.choice(input.kind,['leads','orders','projects','tasks','service','inventory','purchases','invoices'],'record type'),search:v.text(input.search,'search',100,0)};
 }
 export async function gather(db,ctx,tool,input){
- const facts=[],questions=[];const add=(text,label='Application record',href=null)=>facts.push({id:'f'+(facts.length+1),text:clean(text),label,href}),ask=text=>questions.push({id:'q'+(questions.length+1),text:clean(text)});
+ const facts=[],questions=[];
+ const add=(text,label='Application record',href=null,report)=>facts.push({
+  id:'f'+(facts.length+1),text:clean(text),label,href,...(report ? {report} : {})
+ });
+ const ask=text=>questions.push({id:'q'+(questions.length+1),text:clean(text)});
  const permit=p=>{if(!ctx.permissions.includes(p))throw denied();};
  const reference=(kind,id)=>ctx.channel==='customer'?(kind==='enquiries'?'/customer/enquiry?id='+id:kind==='quotations'?'/customer/quotation?id='+id:'/customer/business-record?kind='+kind+'&id='+id):'/distributor/record?kind='+kind+'&id='+id;
  if(tool==='categories'){
@@ -70,7 +74,17 @@ export async function gather(db,ctx,tool,input){
   if(input.kind==='invoices'){const b=await invoiceBalance(db,r.company_id,r.id),collected=b.settled;add(`Stored invoice total ${money(r.total_paise)}; net recorded collections ${money(collected)}; outstanding recorded balance ${money(b.outstanding)}. Entries are not bank or provider confirmations.`,'Application financial record',reference(input.kind,r.id));}
   ask('Which recorded updates or supporting references should the distributor clarify? Project, order and payment statuses remain separate.');
   }else if(tool==='business'){
-  for(const report of availableReports(ctx).filter(x=>['delays','workload','service','sales'].includes(x.id)).slice(0,4)){const data=await managementReport(db,ctx,reportQuery({report:report.id}));add(data.title+' (activity '+data.period.from+' to '+data.period.to+' India time; operational snapshot '+data.asOf+'): '+data.summary.map(x=>x.label+': '+(x.format==='money'?money(x.value):x.value)).join('; ')+'. '+data.notice,'Server-calculated management report','/distributor/reports?report='+report.id);for(const row of data.records.items.slice(0,2))add(row.label+': '+row.status+'; recorded due date '+(row.due||'not recorded')+(row.blocker_reason?'; recorded blocker: '+row.blocker_reason:'')+'. Review this record before taking action.','Current authorised workflow record',reference(row.kind,row.id));}
+  for(const report of availableReports(ctx).filter(x=>['delays','workload','service','sales'].includes(x.id)).slice(0,4)){
+   const data=await managementReport(db,ctx,reportQuery({report:report.id}));
+   // The response carries asOf separately. Retrieval times change on every read,
+   // even when the underlying report and permissions are identical.
+   const metrics=data.summary.map(x=>({label:x.label,value:x.format==='money'?money(x.value):x.value}));
+   const summary=metrics.map(x=>x.label+': '+x.value).join('; ');
+   add(data.title+' (activity '+data.period.from+' to '+data.period.to+' India time): '+summary+'. '+data.notice,
+    'Server-calculated management report','/distributor/reports?report='+report.id,
+    {title:data.title,period:data.period,metrics,notice:data.notice});
+   for(const row of data.records.items.slice(0,2))add(row.label+': '+row.status+'; recorded due date '+(row.due||'not recorded')+(row.blocker_reason?'; recorded blocker: '+row.blocker_reason:'')+'. Review this record before taking action.','Current authorised workflow record',reference(row.kind,row.id));
+  }
   ask('Which overdue milestone, blocked task or unconfirmed repair needs a human review? Open its authorised workflow. Suggestions do not change records or approve actions.');
   if(ctx.permissions.includes('automation.read')){const reminders=(await db.query("SELECT count(*) FILTER(WHERE status='dead')::int AS failed,count(*) FILTER(WHERE status IN ('pending','retry','running'))::int AS waiting FROM automation_jobs WHERE company_id=$1",[ctx.companyId])).rows[0];add('Automated reminders: '+reminders.waiting+' waiting; '+reminders.failed+' exhausted deliveries. Review and explicitly approve any retry or rule change.','Authorized reminder delivery records','/distributor/automation');ask('Which failed reminders need review, and which existing records need a human follow-up?');}
   for(const group of await priorityWork(db,ctx))for(const r of group.items.slice(0,2))add(group.title+': '+r.label+'; recorded due date '+(r.due_date||'not supplied')+'. Open the existing workflow to review before acting.','Current permission-scoped exception',reference(group.kind,r.id));

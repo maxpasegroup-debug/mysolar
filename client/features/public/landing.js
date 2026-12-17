@@ -25,7 +25,7 @@ const Landing = (() => {
       ]],
       ['Your next step', 'Your account footer', [
         ['/register', 'Create an account'], ['/customer/login', 'Customer sign in'], ['/admin/login', 'Admin Login'],
-        ['/customer/sia', 'Meet SIA'], ['/app-info', 'App & offline information']
+        ['/customer/sia', 'Meet Ummukulsu'], ['/app-info', 'App & offline information']
       ]]
     ];
     return `<footer class="lp-footer">
@@ -176,7 +176,7 @@ const Landing = (() => {
               ${[
                 ['file', 'Know what’s included.', 'Compare supplied specifications and quotation terms. Ask for the information that’s missing.', 'discovery'],
                 ['users', 'Keep your people connected.', 'A shared workspace for the owner, the sales team and the people doing the work.', 'platform'],
-                ['check', 'Stay in control.', 'Permission-aware access and explicit human approval for supported SIA actions.', 'sia']
+                ['check', 'Stay in control.', 'Permission-aware access and explicit human approval for supported Ummukulsu actions.', 'sia']
               ].map(([symbol, title, text, section], index) => `<a href="#/?section=${section}" data-lp-scroll="${section}" class="lp-feature" data-feature="${index}">
                 <span class="lp-feature-icon">${icon(symbol)}</span><h3>${title}</h3><p>${text}</p>${arrow()}</a>`).join('')}
             </div>

@@ -9,6 +9,10 @@ import {GoogleLogin} from './google-access.jsx';
 const fieldProps = {labelPlacement: 'outside-top', variant: 'flat', radius: 'md'};
 export function BusinessEmailSignIn({source, pressEvents}) {
   const {email, password, accountType, purpose} = source.elements;
+  const isAdmin = purpose?.value === 'platform';
+  const [address, setAddress] = useState('');
+  const [confirmedAddress, setConfirmedAddress] = useState(null);
+  const correctionButton = useRef(null);
   const fields = useRef(null);
   const [verify, setVerify] = useState(false);
   const code = useRef(null);
@@ -40,15 +44,41 @@ export function BusinessEmailSignIn({source, pressEvents}) {
     setVerify(false);
   }
 
+  const needsSpellingCheck = value => isAdmin && /^[^@\s]+@gamail\.com$/i.test(value) && value !== confirmedAddress;
+
+  function checkEmail(event) {
+    const value = event.currentTarget.elements.email.value;
+    if (!needsSpellingCheck(value)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setAddress(value);
+    correctionButton.current?.focus();
+  }
+
   return <>
     {!verify && <GoogleLogin role={accountType?.value||purpose.value}/>}
     <Form id={source.id} className="account-form business-signin-form"
-    data-business-email-form="" validationBehavior="native">
+    data-business-email-form="" validationBehavior="native" onSubmitCapture={isAdmin ? checkEmail : undefined}>
     <div ref={fields} className="business-signin-credentials" hidden={verify}>
       <AuthInput type="email" name={email.name} label={email.closest('label').textContent.trim()}
         autoComplete={email.autocomplete} maxLength={email.maxLength} isRequired={email.required}
+        {...(isAdmin && {value: address, onValueChange: value => {
+          setAddress(value);
+          setConfirmedAddress(null);
+        }})}
         errorMessage={({validationDetails}) =>
           validationDetails.valueMissing ? 'Enter your email address.' : 'Enter a valid email address.'}/>
+      {needsSpellingCheck(address) && <div>
+        <p className="auth-field-hint" role="status">Did you mean gmail.com?</p>
+        <Button ref={correctionButton} type="button" size="sm" variant="flat" onPress={() => {
+          setAddress(address.replace(/@gamail\.com$/i, '@gmail.com'));
+          passwordInput.current?.focus();
+        }}>Use gmail.com</Button>
+        <Button type="button" size="sm" variant="light" onPress={() => {
+          setConfirmedAddress(address);
+          passwordInput.current?.focus();
+        }}>Keep gamail.com</Button>
+      </div>}
       <AuthInput ref={passwordInput} type="password" name={password.name}
         label={password.closest('label').textContent.trim()} autoComplete={password.autocomplete}
         maxLength={password.maxLength} isRequired={password.required}

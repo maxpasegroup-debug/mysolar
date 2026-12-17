@@ -11,6 +11,8 @@ export function siaRoutes(company=false){const router=Router();
  router.delete('/history',handlers.deleteHistory);
  router.post('/messages',handlers.postMessages);
  if(company){
+  router.get('/history/chats',handlers.getChats);
+  router.get('/history/chats/:id',handlers.getChat);
   router.post('/proposals',handlers.postProposals);
   router.post('/proposals/:id/decision',handlers.postProposalsIdDecision);
  }

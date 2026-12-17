@@ -26,6 +26,7 @@ import {Notification} from '@heroui/shared-icons';
 export {mountLandingSearch, mountLandingFeatures} from './landing-search.jsx';
 export {mountPublicMobileMenu} from './public-mobile-menu.jsx';
 import {SiaMotionButton} from './sia-motion-button.jsx';
+import {VceoPanel} from './vceo-panel.jsx';
 import {CatalogueProductCard} from './catalogue-product-card.jsx';
 import {CataloguePagination} from './catalogue-pagination.jsx';
 import {ProductGallery, ProductPicture} from './product-gallery.jsx';
@@ -42,7 +43,7 @@ import {CataloguePages} from './catalogue-pages.jsx';
 import {CatalogueModal, resetCatalogueModal} from './catalogue-modal.jsx';
 import {Signup} from './signup.jsx';
 import {BusinessEmailSignIn, PasswordResetForm} from './business-email-signin.jsx';
-import {ArrowLeft, ArrowUpRight, Building2, Check, FileText, Headset, LayoutGrid, Lightbulb, MapPin, MapPinOff, Package, ReceiptText, Search, Sun, X} from 'lucide-react';
+import {ArrowLeft, ArrowUpRight, Bot, Building2, Check, FileText, Headset, LayoutGrid, Lightbulb, MapPin, MapPinOff, Package, ReceiptText, Search, Sparkles, Sun, X} from 'lucide-react';
 import {AccountField} from './auth-input.jsx';
 import {QuoteSelectField, QuoteSendButton, QuoteTextField} from './quotation-controls.jsx';
 import {QuoteHeading, QuoteOptional, QuoteResultRegion, QuoteWorkspace} from './quote-workspace.jsx';
@@ -422,6 +423,24 @@ function component(node) {
 
   if (node.matches('.cd-catalogue-list') && window.CustomerDashboard.catalogueData()) {
     return <CataloguePages initialData={window.CustomerDashboard.catalogueData()} onPageLoaded={window.CustomerDashboard.rememberPage}/>;
+  }
+  if (node.matches('a.boss-tool-link')) return <Button as="a" {...props} {...pressEvents} variant="flat"
+    endContent={<ArrowUpRight size={15} aria-hidden="true"/>}>{children(node)}</Button>;
+  if (node.hasAttribute('data-vceo-bot')) return <Bot className="icon" size={20} aria-hidden="true"/>;
+  if (node.hasAttribute('data-vceo-brand')) {
+    return <Button as="a" href="#/distributor/dashboard" className="brand vc-brand" variant="light" aria-label="Ummukulsu AI · Return to dashboard">
+      <Bot size={22} aria-hidden="true"/>
+      <span className="brand-text">Ummukulsu AI<small>Virtual CEO</small></span>
+    </Button>;
+  }
+  if (node.hasAttribute('data-vceo-navigation')) {
+    const host=document.querySelector('main [data-vceo-workspace]');
+    const headingHost=document.querySelector('.vc-bar [data-vceo-heading]');
+    const shortcutHost=document.querySelector('#app > .mobile-work-nav');
+    if (host && headingHost) return <VceoPanel key={JSON.stringify([window.Account.user.id, window.Account.activeCompany?.id, window.Account.session.permissions, window.Account.activeCompany?.lifecycle, window.Account.activeCompany?.osAccess?.unlocked])} host={host} headingHost={headingHost} shortcutHost={shortcutHost} closeMenu={() => {
+      const side=document.querySelector('.vceo-sidebar');
+      if (side?.classList.contains('open')) side.querySelector('.sidebar-close')?.click();
+    }}/>;
   }
   if (node.matches('a.cd-all-products')) return <CatalogueModal/>;
   if (node.matches('.cd-language,.platform-language')) return <CustomerLanguageSelect node={node}/>;
@@ -893,6 +912,13 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
         const source = (selector && navigationSource?.querySelector(selector)) || host;
         if (host.matches('.platform-workspace-navigation')) {
           chrome.push([host,<PlatformNavigation nav={host.cloneNode(true)} pressEvents={pressEvents}>{children(host)}</PlatformNavigation>]);
+        } else if (host.matches('#app > .mobile-work-nav') && document.querySelector('.vc-bar [data-vceo-heading]')) {
+          // The Virtual CEO panel controls this bar together with the sidebar.
+          host.replaceChildren();
+          host.setAttribute('aria-label','Virtual CEO shortcuts');
+        } else if (host.matches('.vc-bar')) {
+          // The selected view owns the heading between the two persistent tool groups.
+          for (const tools of host.querySelectorAll('.vc-bar-menu,.vc-bar-tools')) chrome.push([tools,children(tools)]);
         } else if (host.matches('.sidebar')) {
           host.id ||= 'dashboard-navigation';
           host.toggleAttribute('data-compact',compactNavigation);
@@ -903,6 +929,7 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
       } else if (!navigationOnly) {
         if (preserveContent) {
           liveControls = styleLiveControls(host);
+          for (const controls of host.querySelectorAll('[data-boss-controls]')) regions.push([controls,children(controls)]);
           if (host.matches('.platform-workspace-main')) {
             for (const form of host.querySelectorAll('form.release-form,form#market-filter,.market-pagination')) {
               regions.push([form,children(form)]);
@@ -1014,10 +1041,10 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
   }
   if (!navigationOnly) transitionInto(path,login);
 }
-export function mountPrivateDemo(host) {
+export function mountPrivateDemo(host, path, props) {
   document.body.classList.add('solar-dashboard-screen');
-  contentPath='/distributor/dashboard';
-  contentRoot=mountRegions([[host,<PrivateDemo/>]]);
+  contentPath=path;
+  contentRoot=mountRegions([[host,<PrivateDemo {...props}/>]]);
 }
 export function mountSignup(host,props) {
   const root=mountRegions([[host,<Signup {...props}/>]]);
@@ -1034,6 +1061,7 @@ function mountRegions(regions, existingRoot) {
   flushSync(()=>root.render(<ScreenProvider>{portals}</ScreenProvider>));
   return root;
 }
+
 export function cleanupNavigation() {
   if (drawer) {
     if (drawer.path !== routeLocation.hash.slice(1).split('?')[0]) groupChoices.clear();

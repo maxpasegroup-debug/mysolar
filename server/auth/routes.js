@@ -1,5 +1,5 @@
 import {accountEmail} from '../mail/account-email.js';
-import {ensurePrivateDemo, readPrivateDemo} from './private-demo.js';
+import {readPrivateDemo} from './private-demo.js';
 import {setupDraft} from './setup-draft.js';
 import {publicCatalogue} from '../legal/catalogue.js';
 import {businessSignup} from './business-signup.js';
@@ -18,10 +18,11 @@ import { config } from '../config.js';
 import * as v from '../validation.js';
 import { HttpError } from '../errors.js';
 import { permissionsFor,companyPermissions } from '../permissions.js';
-import { limit, hashPassword, verifyPassword, randomToken, digest } from './security.js';
+import { limit, releaseLoginAttempt, hashPassword, verifyPassword, randomToken, digest } from './security.js';
 import { csrf, csrfToken, requireUser, issueSession, setSessionCookie, clearSessionCookie, lockedUser, invalidateAll } from './sessions.js';
 
 export const auth = Router();
+const loopbackAddresses = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const recoveryMessage = 'If this address belongs to an active account and delivery is available, recovery instructions will be provided by email. Delivery is not guaranteed.';
 let dummyHash;
 
@@ -31,7 +32,6 @@ async function sessionView(req) {
   return transaction(async db => {
     const user = await lockedUser(db,req);
     if (req.session.private_demo) {
-      if (user.email_verified_at) await ensurePrivateDemo(db,user.id);
       return {
         privateDemo:true, user:{id:user.id,email:user.email,name:user.display_name,accountType:'business',emailVerified:Boolean(user.email_verified_at)},
         companies:[],activeCompany:null,permissions:[],customerPermissions:[],platformPermissions:[],
@@ -65,7 +65,6 @@ auth.get('/session',async(req,res)=>{
   res.json(await sessionView(req));
 });
 auth.get('/private-demo',requireUser,async(req,res)=>{
-  if (!req.session.private_demo) throw new HttpError(404,'NOT_FOUND','Dashboard unavailable.');
   res.json(await transaction(async db=>readPrivateDemo(db,await lockedUser(db,req),req.query)));
 });
 auth.use(emailRegistration);
@@ -73,11 +72,14 @@ auth.use('/setup-draft',setupDraft);
 auth.use(businessSignup);
 
 auth.post('/login',csrf,async(req,res)=>{
-  await limit(req,'login-ip',req.ip,20);
+  const localAdmin = config.localRetryAdminEmail && req.body?.purpose === 'platform'
+    && typeof req.body.email === 'string' && req.body.email.trim().toLowerCase() === config.localRetryAdminEmail
+    && loopbackAddresses.has(req.socket.remoteAddress) && loopbackAddresses.has(req.ip);
+  const ipAttempt = localAdmin ? null : await limit(req,'login-ip',req.ip,20);
   const input=v.body(req.body,['email','password','code','accountType','purpose'],['email','password']);
   const administrator=input.purpose===undefined?false:v.choice(input.purpose,['platform'],'login purpose')==='platform';
   const email=v.email(input.email), password=v.loginPassword(input.password);
-  await limit(req,'login-account',email,10);
+  const accountAttempt = localAdmin ? null : await limit(req,'login-account',email,10);
   const type=input.accountType===undefined?null:accountType(input.accountType);const result=await pool.query('SELECT id,password_hash,status FROM users WHERE email=$1 AND ($2::text IS NULL OR account_type=$2)',[email,type]);
   const record=result.rowCount===1?result.rows[0]:null;
   dummyHash ||= hashPassword(randomToken());
@@ -86,12 +88,23 @@ auth.post('/login',csrf,async(req,res)=>{
     await audit(pool,{action:'auth.login_rejected'});
     throw new HttpError(401,'INVALID_CREDENTIALS','The email or password is incorrect.');
   }
-  const issued=await transaction(async db=>{
+  const { session, challenge } = await transaction(async db=>{
     const locked=await db.query('SELECT password_hash,status FROM users WHERE id=$1 FOR UPDATE',[record.id]);
     if(locked.rows[0].status!=='active'||locked.rows[0].password_hash!==record.password_hash) throw new HttpError(401,'INVALID_CREDENTIALS','The email or password is incorrect.');
-    return completeLogin(db,req,record,input,administrator);
+    let outcome;
+    try {
+      outcome = { session: await completeLogin(db,req,record,input,administrator) };
+    } catch (error) {
+      // A verified password can lead to an MFA prompt before a session is issued.
+      if (!(error instanceof HttpError) || error.code !== 'MFA_REQUIRED') throw error;
+      outcome = { challenge: error };
+    }
+    if (ipAttempt) await releaseLoginAttempt(db, ipAttempt);
+    if (accountAttempt) await releaseLoginAttempt(db, accountAttempt);
+    return outcome;
   });
-  setSessionCookie(res,issued);res.json({message:'Signed in.'});
+  if (challenge) throw challenge;
+  setSessionCookie(res,session);res.json({message:'Signed in.'});
 });
 auth.use('/google',googleRoutes(completeLogin));
 

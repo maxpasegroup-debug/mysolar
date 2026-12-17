@@ -3,7 +3,7 @@ window.Journey=(()=>{
  const routeLocation = globalThis.SolarNavigation || globalThis.location;
  let intent=null,store=null;
  const auth=['/customer/login','/register','/recover','/reset-password'];
- const retiredRoutes = new Map([['/products','/search'], ['/customer/dashboard','/customer/home']]);
+ const retiredRoutes = new Map([['/products','/search'], ['/customer/dashboard','/customer/home'], ['/admin/recover','/admin/login']]);
  const resolvePath = path => retiredRoutes.get(path.replace(/\/$/,'')) || path;
  function safe(value){if(typeof value!=='string'||value.length>1800||/[#<>\u0000-\u001f]/u.test(value)||!value.startsWith('/')||value.startsWith('//'))return null;const [requested,query='']=value.split('?');const route=resolvePath(requested);if(!(/^\/customer\/[a-z/-]+$/.test(route)&&!auth.includes(route)||['/product','/vendor','/storefront','/search','/vendors'].includes(route)||/^\/storefront\/[0-9a-f-]{36}$/i.test(route)))return null;const params=new URLSearchParams(query);for(const key of params.keys())if(/token|password|secret|csrf/i.test(key))return null;params.delete('next');params.delete('demo');return route+(params.size?'?'+params:'');}
  function capture(){const current=routeLocation.hash.slice(1)||'/',route=current.split('?')[0];if(route.startsWith('/customer/')&&!auth.includes(route))intent=safe(current)||intent;else if(auth.includes(route)){const supplied=new URLSearchParams(current.split('?')[1]||'').get('next');if(supplied)intent=safe(supplied)||intent;}}

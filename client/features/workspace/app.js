@@ -347,7 +347,7 @@ function render(focus=false) {
   document.body.classList.toggle('lp-active',currentPath==='/');
   document.body.classList.toggle('distributor-os',channel==='distributor'&&!currentPath.startsWith('/platform'));
   const navigationSource=keepNavigation ? CustomerDashboard.updateContent(pageContent(currentPath)) : null;
-  if(!keepNavigation)document.getElementById('app').innerHTML=`<div class="offline-banner" ${navigator.onLine?'hidden':''} role="status">${icon('help')} ${escapeHTML(t('You’re offline. Account actions need a server connection.'))}</div>${customerWorkspace?CustomerDashboard.shell(pageContent(currentPath)):channel==='public'?`${publicHeader()}<main id="main" tabindex="-1" class="public-main ${currentPath==='/'?'lp-main':''}">${locale!=='en'?'<p class="translation-note">Navigation and selected form labels are translated. Some instructions remain in English.</p>':''}${publicOrBusinessContent()}</main>${footer()}`:`${mobileOpen?'<button class="sidebar-scrim" aria-label="Close navigation" data-action="menu"></button>':''}${sidebar(channel)}<div class="workspace">${workspaceHeader(channel)}<main id="main" tabindex="-1" class="workspace-main">${locale!=='en'?'<p class="translation-note">Navigation language preview · Full content translations will follow.</p>':''}${publicOrBusinessContent()}</main>${channel==='distributor'?Workspace.mobileNavigation(currentPath):''}<footer class="workspace-footer"><span>MY SOLAR · Business made brighter.</span><span>Technology by AIRA Labs · Phase 9</span></footer></div>`}`;
+  if(!keepNavigation)document.getElementById('app').innerHTML=`<div class="offline-banner" ${navigator.onLine?'hidden':''} role="status">${icon('help')} ${escapeHTML(t('You’re offline. Account actions need a server connection.'))}</div>${customerWorkspace?CustomerDashboard.shell(pageContent(currentPath)):channel==='public'?`${publicHeader()}<main id="main" tabindex="-1" class="public-main ${currentPath==='/'?'lp-main':''}">${locale!=='en'?'<p class="translation-note">Navigation and selected form labels are translated. Some instructions remain in English.</p>':''}${publicOrBusinessContent()}</main>${footer()}`:`${mobileOpen?'<button class="sidebar-scrim" aria-label="Close navigation" data-action="menu"></button>':''}${sidebar(channel)}<div class="workspace">${workspaceHeader(channel)}<main id="main" tabindex="-1" class="workspace-main">${publicOrBusinessContent()}</main>${channel==='distributor'?Workspace.mobileNavigation(currentPath):''}<footer class="workspace-footer"><span>MY SOLAR · Business made brighter.</span><span>Technology by AIRA Labs · Phase 9</span></footer></div>`}`;
   const orb = document.querySelector('main:not(.lp-main) [data-sia-orb]');
   if (window.SiaOrb && orb) {
     orb.closest('main').insertAdjacentHTML('beforeend', '<div class="sia-motion-controls">' + SiaOrb.control() + '</div>');
@@ -384,6 +384,12 @@ function setInterfaceLanguage(code) {
   locale=code;
   document.documentElement.lang=code;
   document.documentElement.dir=code==='ur'?'rtl':'ltr';
+  window.dispatchEvent(new Event('mysolar:language'));
+  // The assistant owns its open view, draft and microphone session.
+  if (document.querySelector('.vc-bar')) {
+    announce(t('Interface language updated.'));
+    return;
+  }
   if(currentPath==='/customer/home'||window.Experience?.isCompanyDirectory(currentPath)) {
     const query=document.getElementById('customer-search')?.value;
     render();

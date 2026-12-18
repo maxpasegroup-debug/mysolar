@@ -26,12 +26,16 @@ export async function bossSummary(db,ctx,{report=managementReport,now=new Date()
   result.sales={current:values[0],previous:values[1],periods,definition:'Currently confirmed orders by confirmation date, including recorded tax. Not invoices, profit or cash received. Previous period is a full month; current period is month to date.'};
  }
  if(c.has(ctx,'quotations.read'))result.activeQuotations=(await db.query(`SELECT count(DISTINCT q.quotation_id)::int AS count FROM quotation_versions q WHERE q.company_id=$1 AND ${activeQuotationSql}`,[ctx.companyId])).rows[0].count;
- if(c.has(ctx,'members.read')){
-  result.team={activeEmployees:(await db.query("SELECT count(*)::int AS count FROM company_memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=$1 AND m.role_id<>'owner' AND m.status='active' AND u.status='active'",[ctx.companyId])).rows[0].count,overdueTasks:null};
-  if(c.has(ctx,'tasks.manage')&&c.has(ctx,'tasks.own')){
-   const b=new c.Bindings(),where=c.scope(ctx,'tasks',b);
-   result.team.overdueTasks=(await db.query(`SELECT count(*)::int AS count FROM business_tasks r WHERE ${where.join(' AND ')} AND ${workListViews.tasks.overdue}`,b.values)).rows[0].count;
-  }
- }
+ result.team=await teamSummary(db,ctx);
  return result;
+}
+
+export async function teamSummary(db,ctx){
+ if(!c.has(ctx,'members.read'))return null;
+ const team={activeEmployees:(await db.query("SELECT count(*)::int AS count FROM company_memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=$1 AND m.role_id<>'owner' AND m.status='active' AND u.status='active'",[ctx.companyId])).rows[0].count,overdueTasks:null};
+ if(c.has(ctx,'tasks.manage')&&c.has(ctx,'tasks.own')){
+  const b=new c.Bindings(),where=c.scope(ctx,'tasks',b);
+  team.overdueTasks=(await db.query(`SELECT count(*)::int AS count FROM business_tasks r WHERE ${where.join(' AND ')} AND ${workListViews.tasks.overdue}`,b.values)).rows[0].count;
+ }
+ return team;
 }

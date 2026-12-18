@@ -69,6 +69,7 @@ domainRoutes.use('/platform/billing', billingAdmin);
 domainRoutes.use('/platform/commercial', commercial);
 domainRoutes.use('/companies/current/subscription', ownerCommercial);
 domainRoutes.use('/customer/sia', siaRoutes());
+domainRoutes.use('/business/sia', siaRoutes('setup'));
 domainRoutes.use('/companies/current/sia', siaRoutes(true));
 domainRoutes.use('/customer/experience', customerExperience, customerRecords);
 domainRoutes.use('/customer/referrals', customerReferrals);

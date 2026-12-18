@@ -31,6 +31,7 @@
 @import "./vceo.css";
 @import "./vceo-panel.css";
 @import "./vceo-chat.css";
+@import "./workspace-language.css";
 @source "./vceo-chat.jsx";
 @source "./private-demo.jsx";
 @source "./vceo-panel.jsx";

@@ -101,6 +101,29 @@ export async function employeeRecord(db, company, id) {
   return employee;
 }
 
+// The assistant needs counts and exact-name matches, never a directory export.
+// Use the same names and lifecycle states as Team Management.
+export async function rosterCounts(db,ctx,name=null) {
+  if (ctx.role!=='owner' || !ctx.permissions.includes('members.read')) return null;
+  const attendance = !name && ctx.permissions.includes('hr.attendance.manage');
+  const result = await db.query(`
+    WITH roster AS (SELECT id,status FROM (${employeeSelect}) directory
+      WHERE status <> 'archived' AND ($2::text IS NULL OR lower(trim(name))=lower($2)))
+    SELECT count(*)::int AS total,
+      count(*) FILTER (WHERE r.status='active')::int AS active,
+      count(*) FILTER (WHERE r.status='pending')::int AS pending
+      ${attendance ? `,count(a.status)::int AS recorded,
+        count(*) FILTER (WHERE a.status='present')::int AS present,
+        count(*) FILTER (WHERE a.status='half_day')::int AS half_day` : ''}
+    FROM roster r
+    ${attendance ? `LEFT JOIN LATERAL (
+        SELECT status FROM employee_attendance_revisions
+        WHERE company_id=$1 AND employee_id=r.id AND work_date=(now() AT TIME ZONE 'Asia/Kolkata')::date
+        ORDER BY revision DESC LIMIT 1
+      ) a ON r.status='active'` : ''}`,[ctx.companyId,name]);
+  return result.rows[0];
+}
+
 async function readActivity(db, company, employee) {
   const args = [company];
   const filter = employee

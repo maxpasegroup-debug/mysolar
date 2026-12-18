@@ -3,10 +3,13 @@ import {config} from '../config.js';
 import {seal, unseal} from '../auth/sealed.js';
 import {HttpError, badInput} from '../errors.js';
 import {dashboard} from '../models/operations/read.js';
+import {claimsWrite} from './dialogue.js';
 import {buildReply, dashboardSnapshot} from '../../shared/vceo-briefing.js';
 
 // A new membership, assignment or permission set cannot inherit a saved reply.
 export function conversationScope(ctx) {
+  if (ctx.channel === 'setup' && ctx.companyId === null && ctx.role === 'business')
+    return createHash('sha256').update('setup:' + ctx.userId).digest('hex');
   if (ctx.channel !== 'company' || ctx.role !== 'owner' || !ctx.permissions.includes('workspace.read')) return null;
   return createHash('sha256').update(JSON.stringify([
     ctx.userId, ctx.companyId, ctx.membershipId, ctx.role, ctx.employeeScope, ctx.branchId,
@@ -21,7 +24,7 @@ const owner = (ctx) => {
   if (!scope) throw missing();
   return [ctx.userId, ctx.companyId, scope];
 };
-const where = 'user_id=$1 AND company_id=$2 AND conversation_scope=$3 AND conversation_id IS NOT NULL';
+const where = 'user_id=$1 AND company_id IS NOT DISTINCT FROM $2::uuid AND conversation_scope=$3 AND conversation_id IS NOT NULL';
 const visible = where + " AND status='completed' AND created_at >= now()-interval '30 days'";
 
 export async function checkConversation(db,ctx,conversationId,requestId) {
@@ -33,17 +36,21 @@ export async function checkConversation(db,ctx,conversationId,requestId) {
   return conversationScope(ctx);
 }
 
-export function protectReply(scope,conversationId,requestId,reply) {
-  return seal({scope,conversationId,requestId,reply});
+export function protectReply(scope,conversationId,requestId,reply,topic) {
+  return seal({scope,conversationId,requestId,reply,topic});
 }
 
-function readReply(row,scope) {
+function readTurn(row,scope) {
   try {
     const data = unseal(row.reply_sealed);
-    if (data.scope === scope && data.requestId === row.id && data.conversationId === row.conversation_id)
-      return data.reply;
+    if (data.scope === scope && data.requestId === row.id && data.conversationId === row.conversation_id) {
+      const {reply,topic} = data;
+      if (reply.provider && claimsWrite(reply.text))
+        return {reply:{...reply,notice:'Correction: this chat did not perform a business action. Check the original record.'}};
+      return {reply,topic};
+    }
   } catch { /* Leave a readable question when a historic encryption key is unavailable. */ }
-  return {text:'This saved reply is unavailable.'};
+  return {reply:{text:'This saved reply is unavailable.'}};
 }
 
 export async function listConversations(db,ctx,page,search) {
@@ -71,7 +78,7 @@ export async function readConversation(db,ctx,id,before) {
     [...values,limit+1,...(before?[before]:[])]);
   if (!result.rowCount) throw missing();
   const turns = result.rows.slice(0,limit).reverse().map(row=>({
-    id:row.id, prompt:row.prompt, createdAt:row.created_at, reply:readReply(row,values[2])
+    id:row.id, prompt:row.prompt, createdAt:row.created_at, reply:readTurn(row,values[2]).reply
   }));
   return {id,turns,more:result.rowCount>limit};
 }
@@ -81,11 +88,32 @@ export async function removeConversation(db,ctx,id) {
   if (!deleted.rowCount) throw missing();
 }
 
+// Local recall stays inside the same permission scope and retention window as
+// the history reader. Only providerHistory may select turns for an external call.
+export async function recentTurns(db,ctx,id) {
+  const values = [...owner(ctx),id];
+  const result = await db.query(`SELECT id,conversation_id,prompt,reply_sealed FROM sia_requests
+    WHERE ${visible} AND conversation_id=$4 ORDER BY created_at DESC,id DESC LIMIT 24`,values);
+  return result.rows.reverse().map(row=>({question:row.prompt,...readTurn(row,values[2])}));
+}
+
 function money(value) {
   const amount = BigInt(value ?? 0);
   const n = amount < 0n ? -amount : amount;
   return (amount < 0n ? '-' : '') + '₹'
     + (n/100n).toLocaleString('en-IN') + '.' + String(n%100n).padStart(2,'0');
+}
+
+export function smallTalk(prompt) {
+  const text = prompt.trim().toLowerCase().replace(/[.!?,…]+/gu,'').replace(/\s+/gu,' ')
+    .replace(/(?:^| )(?:ummu\w*|ഉമ്മു(?:കുൽസു)?)$/u,'').trim();
+  if (/^(hi+|hey+|hello+|good (morning|afternoon|evening))$/.test(text))
+    return 'Hi! I’m Ummukulsu. What would you like to work on today?';
+  if (/^how (are|r) (you|u)( today)?$/.test(text))
+    return 'I’m here and ready to help. How’s your day going?';
+  if (/^(thank you|thanks+|thank you so much)$/.test(text)) return 'You’re welcome!';
+  if (/^(ഹായ്|ഹലോ|നമസ്കാരം|സുഖമാണോ)$/.test(text)) return 'ഹായ്! ഇന്ന് എന്ത് സഹായമാണ് വേണ്ടത്?';
+  return null;
 }
 
 export async function companyReply(db,ctx,prompt) {

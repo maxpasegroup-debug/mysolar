@@ -10,6 +10,8 @@ import {AdminDefinitions} from './admin-definitions.jsx';
 import {CompanyReviewTable} from './company-review-table.jsx';
 import {PlatformNavigation} from './platform-navigation.jsx';
 import {HomeCompanyMenu} from './home-company-menu.jsx';
+import {ui} from './vceo-copy.js';
+import {useInterfaceLanguage} from './interface-language.js';
 import {SvgGraphic} from './svg-graphic.jsx';
 
 import {createContext, createElement, Fragment, lazy, Suspense, useContext, useEffect, useId, useState} from 'react';
@@ -22,7 +24,6 @@ import {
   Table, TableHeader, TableColumn, TableBody, TableRow, TableCell
 } from '@heroui/react';
 import {button, card, select} from '@heroui/theme';
-import {Notification} from '@heroui/shared-icons';
 export {mountLandingSearch, mountLandingFeatures} from './landing-search.jsx';
 export {mountPublicMobileMenu} from './public-mobile-menu.jsx';
 import {SiaMotionButton} from './sia-motion-button.jsx';
@@ -43,7 +44,7 @@ import {CataloguePages} from './catalogue-pages.jsx';
 import {CatalogueModal, resetCatalogueModal} from './catalogue-modal.jsx';
 import {Signup} from './signup.jsx';
 import {BusinessEmailSignIn, PasswordResetForm} from './business-email-signin.jsx';
-import {ArrowLeft, ArrowUpRight, Bot, Building2, Check, FileText, Headset, LayoutGrid, Lightbulb, MapPin, MapPinOff, Package, ReceiptText, Search, Sparkles, Sun, X} from 'lucide-react';
+import {ArrowLeft, ArrowUpRight, Bell, Bot, Building2, Check, ChevronDown, FileText, Headset, Languages, LayoutGrid, Lightbulb, MapPin, MapPinOff, Menu, Package, ReceiptText, Search, Sparkles, Sun, X} from 'lucide-react';
 import {AccountField} from './auth-input.jsx';
 import {QuoteSelectField, QuoteSendButton, QuoteTextField} from './quotation-controls.jsx';
 import {QuoteHeading, QuoteOptional, QuoteResultRegion, QuoteWorkspace} from './quote-workspace.jsx';
@@ -207,17 +208,14 @@ function ProfileMenu({node}) {
   </>;
 }
 
-function CustomerLanguageSelect({node}) {
-  const select = node.querySelector('select');
-  const label = select.getAttribute('aria-label');
-  const [language,setLanguage] = useState(select.value);
-  const languages = Array.from(select.options, option => ({
-    code:option.value, name:option.textContent
-  }));
+function WorkspaceLanguageSelect() {
+  const language = useInterfaceLanguage();
+  const label = window.CustomerLocale.text('Interface language');
+  const languages = window.CustomerLocale.languages;
+  const selected = languages.find(([code])=>code===language);
   function changeLanguage(keys) {
     const code = Array.from(keys)[0];
     if (!code || code === language) return;
-    setLanguage(code);
     // Let React Aria finish selecting before the existing router remounts the page.
     queueMicrotask(()=>{
       window.setInterfaceLanguage(code);
@@ -225,18 +223,43 @@ function CustomerLanguageSelect({node}) {
     });
   }
   return <Select aria-label={label} selectionMode="single" disallowEmptySelection
-    selectedKeys={[language]} onSelectionChange={changeLanguage} items={languages}
-    radius="full" variant="bordered" startContent={node.querySelector('svg') ? component(node.querySelector('svg')) : undefined}
-    maxListboxHeight={296} classNames={{
+    selectedKeys={[language]} onSelectionChange={changeLanguage}
+    radius="full" variant="flat" startContent={<Languages size={17} aria-hidden="true" className="cd-language-icon"/>}
+    selectorIcon={<ChevronDown size={15} aria-hidden="true"/>}
+    renderValue={()=> <span lang={language} dir="auto">{selected?.[1]}</span>}
+    maxListboxHeight={334} classNames={{
       base:'cd-language-select',trigger:'cd-language-trigger',innerWrapper:'cd-language-inner',
       value:'cd-language-value',selectorIcon:'cd-language-chevron'
     }}
     listboxProps={{'aria-label':label}}
-    popoverProps={{placement:'bottom-end',offset:6,classNames:{base:'cd-language-popover',content:'cd-language-surface'}}}>
-    {item=><SelectItem key={item.code} textValue={item.name} className="cd-language-option">
-      <span lang={item.code} dir="auto">{item.name}</span>
-    </SelectItem>}
+    popoverProps={{placement:'bottom-end',offset:6,style:{minWidth:'min(248px, calc(100vw - 24px))'},
+      classNames:{base:'cd-language-popover',content:'cd-language-surface'}}}>
+    {languages.map(([code,native,english])=><SelectItem key={code}
+      textValue={native===english ? native : native+' · '+english} className="cd-language-option"
+      selectedIcon={({isSelected})=>isSelected ? <Check size={17} aria-hidden="true"/> : null}>
+      <span className="cd-language-label">
+        <span lang={code} dir="auto">{native}</span>
+        {native!==english && <small lang="en" dir="ltr">{english}</small>}
+      </span>
+    </SelectItem>)}
   </Select>;
+}
+function VceoBrand() {
+  useInterfaceLanguage();
+  return <Button as="a" href="#/distributor/dashboard" className="brand vc-brand" variant="light" aria-label={'Ummukulsu AI · '+ui('Business workspace')}>
+    <Bot size={22} aria-hidden="true"/>
+    <span className="brand-text">Ummukulsu AI<small>{ui('Virtual CEO')}</small></span>
+  </Button>;
+}
+function WorkspaceIconButton({node}) {
+  useInterfaceLanguage();
+  const props = attributes(node);
+  const notification = node.matches('a,[data-action=notifications]');
+  const Icon = notification ? Bell : Menu;
+  const label = window.CustomerLocale.text(notification?'Notifications':'Open navigation');
+  return <Button {...props} {...pressEvents} as={node.localName} type={node.localName==='button'?'button':undefined}
+    isIconOnly variant="light" radius="full" aria-label={label} title={label}
+    className={props.className+' solar-button workspace-icon-button'}><Icon size={18} aria-hidden="true"/></Button>;
 }
 function NotificationsButton({node}) {
   const label = node.getAttribute('aria-label');
@@ -244,7 +267,7 @@ function NotificationsButton({node}) {
     isIconOnly radius="full" variant="flat" className="cd-bell solar-button">
     <Badge size="sm" color="primary" data-cd-unread aria-hidden="true" classNames={{badge:'cd-notification-count'}}
       content={node.querySelector('[data-cd-unread]')?.textContent}>
-      <Notification aria-hidden="true" size={21} fill="currentColor"/>
+      <Bell aria-hidden="true" size={20}/>
     </Badge>
   </Button>;
 }
@@ -427,12 +450,7 @@ function component(node) {
   if (node.matches('a.boss-tool-link')) return <Button as="a" {...props} {...pressEvents} variant="flat"
     endContent={<ArrowUpRight size={15} aria-hidden="true"/>}>{children(node)}</Button>;
   if (node.hasAttribute('data-vceo-bot')) return <Bot className="icon" size={20} aria-hidden="true"/>;
-  if (node.hasAttribute('data-vceo-brand')) {
-    return <Button as="a" href="#/distributor/dashboard" className="brand vc-brand" variant="light" aria-label="Ummukulsu AI · Return to dashboard">
-      <Bot size={22} aria-hidden="true"/>
-      <span className="brand-text">Ummukulsu AI<small>Virtual CEO</small></span>
-    </Button>;
-  }
+  if (node.hasAttribute('data-vceo-brand')) return <VceoBrand/>;
   if (node.hasAttribute('data-vceo-navigation')) {
     const host=document.querySelector('main [data-vceo-workspace]');
     const headingHost=document.querySelector('.vc-bar [data-vceo-heading]');
@@ -443,7 +461,9 @@ function component(node) {
     }}/>;
   }
   if (node.matches('a.cd-all-products')) return <CatalogueModal/>;
-  if (node.matches('.cd-language,.platform-language')) return <CustomerLanguageSelect node={node}/>;
+  if (node.matches('.cd-language,.platform-language,.workspace-header label.language')) return <WorkspaceLanguageSelect/>;
+  if (node.matches('.workspace-header .mobile-toggle,.workspace-header a.icon-button[href$="/notifications"],.workspace-header button[data-action="notifications"]'))
+    return <WorkspaceIconButton node={node}/>;
   if (node.matches('button[data-sia-motion]')) return <SiaMotionButton/>;
   if (node.matches('a.cd-bell')) return <NotificationsButton node={node}/>;
   if (node.matches('.sidebar-brand,.cd-drawer-heading') && node.closest('.sidebar')) {
@@ -611,7 +631,8 @@ function LoginSurface({section,admin,business}) {
 }
 function ScreenProvider({children}) {
   const reduced = useReducedMotion();
-  return <MotionConfig reducedMotion="user"><HeroUIProvider locale={document.documentElement.lang || 'en'} disableAnimation={Boolean(reduced)}>
+  const language = useInterfaceLanguage();
+  return <MotionConfig reducedMotion="user"><HeroUIProvider locale={language} disableAnimation={Boolean(reduced)}>
     {children}
   </HeroUIProvider></MotionConfig>;
 }
@@ -708,7 +729,7 @@ function transitionInto(path, login) {
   // A nested product or file list may load independently inside an already usable page.
   awaitingPage = Boolean(main.querySelector(':scope > [data-solar-loading], :scope > [data-skeleton-kind]'));
   if (awaitingPage || reduced) return;
-  const elements = main.querySelectorAll(':scope > :not(nav, [hidden], .translation-note, .cd-translation-note)');
+  const elements = main.querySelectorAll(':scope > :not(nav, [hidden], .translation-note)');
   if (!elements.length) return;
   entrance = animate(Array.from(elements), {opacity:[0.45,1], translate:['0 7px','none']}, {
     duration:0.24, ease:[0.2,0.75,0.3,1]
@@ -736,8 +757,8 @@ export function setDrawerOpen(open, trigger) {
     button.setAttribute('aria-controls',side.id);
     button.setAttribute('aria-expanded',String(open));
     if (button.matches('.mobile-toggle')) button.setAttribute('aria-label',
-      open ? button.dataset.closeLabel || 'Close navigation' : button.dataset.openLabel || 'Open navigation');
-    if (button.matches('.sidebar-close') && !side.matches('.cd-sidebar')) button.setAttribute('aria-label','Close navigation');
+      open ? button.dataset.closeLabel || window.CustomerLocale.text('Close navigation') : button.dataset.openLabel || window.CustomerLocale.text('Open navigation'));
+    if (button.matches('.sidebar-close') && !side.matches('.cd-sidebar')) button.setAttribute('aria-label',window.CustomerLocale.text('Close navigation'));
   }
   if (open) side.querySelector('.sidebar-close')?.focus({preventScroll:true});
   else if (media.matches && (drawer.opener || side.contains(document.activeElement))) {

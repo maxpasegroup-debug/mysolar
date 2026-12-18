@@ -41,6 +41,7 @@ app.use('/api',async(req,res,next)=>{
 });
 app.use(['/api/companies/current/files','/api/companies/current/team/personnel/:employeeId/documents'],sameOrigin,express.json({limit:'3mb',strict:true}));
 app.use(['/api/companies/current/enquiries/:id/quotations','/api/companies/current/quotations/:id','/api/companies/current/operations/orders','/api/companies/current/imports/preview','/api/platform/locations/import'],sameOrigin,express.json({limit:'48kb',strict:true}));
+app.use(['/api/business/sia/transcribe','/api/companies/current/sia/transcribe'],sameOrigin,express.json({limit:'2mb',strict:true}));
 app.use('/api',sameOrigin,express.json({limit:'16kb',strict:true}),sessionMiddleware);
 app.use('/api',(req,res,next)=>{const expected=req.get('x-account-id');if(expected&&expected!==req.session?.user_id)throw new HttpError(409,'ACCOUNT_CONTEXT_CHANGED','Your signed-in account changed. Refresh before submitting this form.');next();});
 app.use('/api',csrfForApi,validateApiInput,apiRoutes);

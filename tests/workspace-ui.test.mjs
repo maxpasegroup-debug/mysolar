@@ -16,7 +16,17 @@ test('getting started collapses only after real recorded milestones',()=>{const 
 
 test('four explicit presets map to existing marketplace classifications',()=>{const w=workspace();for(const [preset,type] of Object.entries({distributor:'distributor',dealer:'distributor',installer:'installer',both:'both'})){assert.equal(w.selectedPreset({types:[preset]}),preset);assert.equal(w.selectedBusinessType({types:[preset]}),type);}assert.throws(()=>w.selectedPreset({types:[]}));assert.throws(()=>w.selectedPreset({types:['supplier']}));assert.throws(()=>w.selectedPreset({types:['dealer','installer']}));assert.equal((w.presetChoices('dealer').match(/type="radio"/g)||[]).length,4);assert.match(w.presetChoices('dealer'),/value="dealer" required checked/);});
 
-test('navigation groups use the five plain-language sections after Home without duplicate destinations',()=>{const groups=workspace().navigation(()=>true,'/distributor/dashboard');assert.deepEqual(Array.from(groups.map(g=>g.title)),['Customers','Sales','Stock & purchases','My work','More']);const urls=groups.flatMap(g=>g.items.map(i=>i[0]));assert.equal(new Set(urls).size,urls.length);});
+test('navigation keeps the five workspace sections and a single permission-filtered V-CEO destination',()=>{
+  const w=workspace(),sections=['Customers','Sales','Stock & purchases','My work','More'];
+  const regular=w.navigation(url=>url!=='/distributor/vceo','/distributor/dashboard');
+  assert.deepEqual(Array.from(regular,g=>g.title),sections);
+  const groups=w.navigation(()=>true,'/distributor/vceo');
+  assert.deepEqual(Array.from(groups,g=>g.title),[...sections,'V-CEO']);
+  assert.deepEqual(Array.from(groups.at(-1).items,item=>item[0]),['/distributor/vceo']);
+  assert.equal(groups.at(-1).open,true);
+  const urls=groups.flatMap(g=>g.items.map(i=>i[0]));
+  assert.equal(new Set(urls).size,urls.length);
+});
 test('facility states use publication and lifecycle facts rather than invented plan dates',()=>{const w=workspace(['company.setup.read']);assert.match(w.facilities({lifecycle:'active',marketplace_status:'pending',storefront_published:false}),/Awaiting marketplace review/);assert.doesNotMatch(w.facilities({lifecycle:'pending_review',marketplace_status:'approved',storefront_published:true}),/>Published</);assert.match(w.facilities({lifecycle:'active',marketplace_status:'approved',storefront_published:true}),/>Published</);assert.doesNotMatch(w.facilities({}),/ELITE|renew|Live|₹/);assert.doesNotMatch(workspace().facilities({}),/Manage public profile|Request a consultation/);});
 test('WhatsApp prepares a correctly encoded message without claiming submission',()=>{const markup=workspace().consultation({name:'Company & Sons'});const url=markup.match(/href="([^"]+)"/)[1];assert.equal(new URL(url).pathname,'/918136906653');assert.match(new URL(url).searchParams.get('text'),/Company & Sons/);assert.match(markup,/does not submit or record/);assert.match(markup,/noopener noreferrer/);});
 test('entry journey has exactly three stages and truthful current step',()=>{const result=workspace().journey(2);assert.equal((result.match(/<li /g)||[]).length,3);assert.match(result,/aria-current="step"/);assert.match(result,/Your company/);});

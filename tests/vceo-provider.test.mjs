@@ -50,6 +50,53 @@ for (const [adapter,vendor] of Object.entries(vendors)) {
     for (let i=0;i<4;i++) assert.equal((await selectEvidence(context,true,config)).event,'provider_failed');
     assert.equal(mock.mock.callCount(),4);
   });
+
+  test(adapter+' keeps complete recent turns and the current request within the byte limit',async t=>{
+    const history=Array.from({length:12},(_,i)=>({question:i+' മലയാളം'.repeat(100),answer:'മലയാളം'.repeat(200)}));
+    let sent;
+    t.mock.method(globalThis,'fetch',async (_url,options)=>{
+      sent=options.body;
+      return Response.json(vendor.envelope(JSON.stringify({...ids,answer:'Let’s continue.'})));
+    });
+    const result=await selectEvidence({...context,chat:{setup:false,history}},true,config);
+    assert.equal(result.answer,'Let’s continue.');
+    assert.ok(Buffer.byteLength(sent)<=65536);
+    const {messages}=JSON.parse(sent);
+    assert.equal(messages[0].role,'system');
+    assert.equal(JSON.parse(messages.at(-1).content).prompt,context.prompt);
+    const earlier=messages.slice(1,-1);
+    assert.ok(earlier.length>0 && earlier.length<24);
+    assert.equal(earlier.length%2,0);
+    for (const [i,message] of earlier.entries()) assert.equal(message.role,i%2?'assistant':'user');
+    assert.equal(JSON.parse(earlier.at(-2).content).prompt,history.at(-1).question);
+    assert.equal(JSON.parse(earlier.at(-1).content).answer,history.at(-1).answer);
+  });
+
+  test(adapter+' chat permits natural replies and checks quoted numbers against cited records',async t=>{
+    const conversation = {...context,chat:{setup:false,history:[]},facts:[
+      {id:'f1',text:'Outstanding: INR 120000.00',label:'Invoices'},
+      {id:'f2',text:'Collected: INR 2500.20',label:'Collections'}
+    ]};
+    const answers = [
+      {...ids,answer:'You have ₹1,20,000 outstanding.',followUp:'Show invoices'},
+      {...ids,answer:'You have ₹2,500.20 outstanding.'},
+      {...ids,answer:'You have ₹120,000.01 outstanding.'},
+      {...ids,answer:'I made a transfer.',actions:[{kind:'transfer'}]},
+      {...ids,answer:'See https://example.invalid'},
+      {...ids,answer:'Hello! How can I help?',factIds:[]}
+    ];
+    t.mock.method(globalThis,'fetch',async()=>Response.json(vendor.envelope(JSON.stringify(answers.shift()))));
+    const ask=()=>selectEvidence(conversation,true,config);
+    assert.equal((await ask()).followUp,'Show invoices');
+    for(let i=0;i<2;i++){
+      const result=await ask();
+      assert.equal(result.event,'unverified_figure');
+      assert.equal(result.answer,undefined);
+    }
+    assert.equal((await ask()).event,'provider_failed');
+    assert.equal((await ask()).event,'provider_failed');
+    assert.equal((await ask()).answer,'Hello! How can I help?');
+  });
 }
 test('provider selection requires its own credential and explicit model', async t => {
   const mock = t.mock.method(globalThis,'fetch',() => { throw new Error('Unexpected call'); });

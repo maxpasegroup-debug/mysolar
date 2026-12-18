@@ -1,5 +1,6 @@
 'use client';
 
+import {ui} from './vceo-copy.js';
 import {useEffect, useState} from 'react';
 import {Button, Select, SelectItem} from '@heroui/react';
 import {Activity, ArrowUpRight, Bot, Boxes, CalendarCheck, ChartNoAxesCombined, CircleDollarSign,
@@ -32,6 +33,10 @@ export function Metrics({items}) {
     <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>;
 }
 
+function teamMetrics(snapshot) {
+  return snapshot.team.map(item=>({...item,label:ui(item.label)}));
+}
+
 function recordPath(kind,id) {
   return '/distributor/record?'+new URLSearchParams({kind,id});
 }
@@ -40,13 +45,13 @@ const dayFormat = new Intl.DateTimeFormat('en-IN', {day:'numeric',month:'short',
 
 function ActivityFeed({events,status}) {
   return <section className="vc-panel vc-activity">
-    <h2>Recent activity</h2>
+    <h2>{ui('Recent activity')}</h2>
     {events.length ? <ul>{events.slice(0,5).map((event,index)=>
       <li key={event.record_id+'-'+index}>
         <Button as="a" variant="light" href={'#'+recordPath(event.record_type,event.record_id)}>
           <span>{event.action.replaceAll('_',' ')}</span><small>{dayFormat.format(new Date(event.created_at))}</small>
         </Button>
-      </li>)}</ul> : <p>{status || 'No recent activity.'}</p>}
+      </li>)}</ul> : <p>{status || ui('No recent activity.')}</p>}
   </section>;
 }
 
@@ -68,22 +73,22 @@ export function BusinessPulse({snapshot,status,name,selectView,onRetry}) {
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const figures = snapshot.kpis.slice(0,4);
   const lead = groups[0];
-  const outlook = snapshot.hasDashboard ? (lead?.title || 'No priorities flagged today.') : status;
+  const outlook = snapshot.hasDashboard ? (lead?.title || ui('No priorities flagged today.')) : status;
   return <>
     <section className="vc-panel vc-welcome">
       <Bot size={28} aria-hidden="true"/>
       <div>
-        <h2>{greeting}, {name.trim().split(/\s+/)[0]}.</h2>
+        <h2>{document.documentElement.lang==='en' ? greeting : ui('Hello')}, <bdi>{name.trim().split(/\s+/)[0]}</bdi>.</h2>
         <p role="status">{outlook}</p>
       </div>
-      {onRetry ? <Button className="vc-link" onPress={onRetry}>Try again</Button> :
-        <Button className="vc-link" onPress={()=>selectView('chat')}>Open briefing <ArrowUpRight size={15}/></Button>}
+      {onRetry ? <Button className="vc-link" onPress={onRetry}>{ui('Try again')}</Button> :
+        <Button className="vc-link" onPress={()=>selectView('chat')}>{ui('Open briefing')} <ArrowUpRight size={15}/></Button>}
     </section>
     <div className="vc-layout">
       <div className="vc-stack">
         <section>
-          <div className="vc-section-heading"><h2>Today’s priorities</h2>
-            <Button variant="light" className="vc-link" onPress={()=>selectView('priorities')}>View all <ArrowUpRight size={14}/></Button>
+          <div className="vc-section-heading"><h2>{ui('Today’s Priorities')}</h2>
+            <Button variant="light" className="vc-link" onPress={()=>selectView('priorities')}>{ui('View all')} <ArrowUpRight size={14}/></Button>
           </div>
           <PriorityCards groups={groups.slice(0,2)} empty={snapshot.hasDashboard ? 'No records need attention.' : status}/>
         </section>
@@ -91,19 +96,19 @@ export function BusinessPulse({snapshot,status,name,selectView,onRetry}) {
       </div>
       <aside className="vc-stack">
         <section className="vc-panel vc-health">
-          <h2>Business health</h2>
+          <h2>{ui('Business health')}</h2>
           {figures.length ? <Metrics items={figures}/> : <p>{status}</p>}
         </section>
         <section className="vc-panel">
-          <h2>Team overview</h2>
-          {snapshot.team.length ? <Metrics items={snapshot.team}/> : <p>Team figures unavailable.</p>}
-          <Button variant="light" className="vc-link" onPress={()=>selectView('people')}>Review team <ArrowUpRight size={14}/></Button>
+          <h2>{ui('Team overview')}</h2>
+          {snapshot.team.length ? <Metrics items={teamMetrics(snapshot)}/> : <p>{ui('Team figures unavailable.')}</p>}
+          <Button variant="light" className="vc-link" onPress={()=>selectView('people')}>{ui('Review team')} <ArrowUpRight size={14}/></Button>
         </section>
         <section className="vc-panel vc-tint">
-          <h2>Future risks</h2>
+          <h2>{ui('Future Risks')}</h2>
           <p>{groups.filter(group=>areaKinds.risks.includes(group.kind)).map(group=>group.title).join(' · ') ||
             (snapshot.hasDashboard ? 'No flagged records in your summary.' : status)}</p>
-          <Button variant="light" className="vc-link" onPress={()=>selectView('risks')}>Review risks <ArrowUpRight size={14}/></Button>
+          <Button variant="light" className="vc-link" onPress={()=>selectView('risks')}>{ui('Review risks')} <ArrowUpRight size={14}/></Button>
         </section>
       </aside>
     </div>
@@ -124,7 +129,7 @@ function departmentMetrics(view,snapshot) {
     return snapshot.kpis.filter(item=>item.kind==='inventory'||item.label==='Overdue invoices');
   }
   const metrics=snapshot.kpis.filter(item=>areaKinds[view].includes(item.kind));
-  if (view==='people') metrics.unshift(...snapshot.team);
+  if (view==='people') metrics.unshift(...teamMetrics(snapshot));
   if (view==='sales' && snapshot.sales) metrics.unshift({label:'Confirmed order value this month',value:window.I18n.money(snapshot.sales.current)});
   if (view==='sales' && snapshot.activeQuotations!=null) metrics.push({label:'Active quotations',value:snapshot.activeQuotations});
   if (view==='money' && snapshot.outstanding!=null) metrics.unshift({label:'Outstanding invoice balance',value:window.I18n.money(snapshot.outstanding)});
@@ -170,7 +175,7 @@ function Resource({endpoint,children}) {
   if(result?.endpoint!==endpoint || result.attempt!==attempt || result.companyId!==companyId)
     return <p role="status">Loading company records…</p>;
   if(result.error)return <div role="status"><p>Company records could not be loaded.</p>
-    <Button size="sm" className="vc-link" onPress={()=>setAttempt(n=>n+1)}>Try again</Button></div>;
+    <Button size="sm" className="vc-link" onPress={()=>setAttempt(n=>n+1)}>{ui('Try again')}</Button></div>;
   return children(result.data);
 }
 
@@ -260,7 +265,7 @@ export function WorkspaceSettings({home,setHome,allowed}) {
         const key=Array.from(keys)[0];
         if(VIEWS.some(item=>item.key===key))setHome(key);
       }} className="vc-select" classNames={{trigger:'vc-field'}}>
-        {VIEWS.map(item=><SelectItem key={item.key}>{item.title}</SelectItem>)}
+        {VIEWS.map(item=><SelectItem key={item.key}>{ui(item.title)}</SelectItem>)}
       </Select>
     </section>
     <div className="vc-settings">

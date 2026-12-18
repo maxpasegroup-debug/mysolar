@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 
 import {dashboardSnapshot} from '../../../shared/vceo-briefing.js';
+import {ui} from './vceo-copy.js';
+import {useInterfaceLanguage} from './interface-language.js';
 import {VceoChat} from './vceo-chat.jsx';
 import {AutomationView, BusinessPulse, RecordView, ReportsView, VIEWS, WorkspaceSettings} from './vceo-views.jsx';
 
@@ -97,6 +99,7 @@ const PLAYBOOKS = [
 ];
 
 export function VceoPanel({host, headingHost, shortcutHost, closeMenu}) {
+  useInterfaceLanguage();
   const account = window.Account;
   const company = account.activeCompany;
   const preferenceKey = 'mysolar.vceo.home.' + account.user.id + '.' + (company?.id || 'setup');
@@ -139,49 +142,49 @@ export function VceoPanel({host, headingHost, shortcutHost, closeMenu}) {
     .filter(group => group.links.length);
   const person = account.person();
   const current = VIEWS.find(item => item.key === view);
-  const status = error || (!company ? 'Set up or select a company to see its business figures.'
+  const status = error || (!company ? ui('Set up or select a company to see its business figures.')
     : !canRead ? 'Company figures appear when dashboard access is active.'
     : !snapshot.hasDashboard ? 'Loading company figures…' : 'No metrics are available for this workspace.');
 
   return <>
-    <nav aria-label="Ummukulsu navigation" className="vc-nav">
+    <nav aria-label={'Ummukulsu · '+ui('Virtual CEO')} className="vc-nav">
       {VIEWS.map(({key,title:label,Icon}) =>
         <Button key={key} variant="light" className={'nav-item solar-button'+(view===key?' active':'')}
-          title={label} aria-label={label} aria-current={view===key?'page':undefined} onPress={() => selectView(key)}>
-          <Icon className="icon" aria-hidden="true"/><span>{label}</span>
+          title={ui(label)} aria-label={ui(label)} aria-current={view===key?'page':undefined} onPress={() => selectView(key)}>
+          <Icon className="icon" aria-hidden="true"/><span>{ui(label)}</span>
         </Button>)}
       <Button as="a" href="#/distributor/dashboard" className="nav-item solar-button vc-return" variant="light"
-        aria-label="Back to business workspace" title="Back to business workspace">
-        <ArrowLeft className="icon" aria-hidden="true"/><span>Business workspace</span>
+        aria-label={ui('Business workspace')} title={ui('Business workspace')}>
+        <ArrowLeft className="icon" aria-hidden="true"/><span>{ui('Business workspace')}</span>
       </Button>
     </nav>
     {shortcutHost && createPortal(SHORTCUTS.map(({key,title:label,shortTitle,Icon}) =>
       <Button key={key} variant="light" className={'solar-button vc-shortcut'+(view===key?' active':'')}
-        title={label} aria-current={view===key?'page':undefined} onPress={() => selectView(key)}>
-        <Icon className="icon" aria-hidden="true"/><span>{shortTitle}</span>
+        title={ui(label)} aria-current={view===key?'page':undefined} onPress={() => selectView(key)}>
+        <Icon className="icon" aria-hidden="true"/><span>{ui(shortTitle)}</span>
       </Button>
     ),shortcutHost)}
     <Button as="a" href="#/account-security" className="workspace-person vc-owner" variant="light"
-      aria-label="Account security" title={person.name}>
+      aria-label={ui('Account security')} title={person.name}>
       <span className="person">{person.name.slice(0,2).toUpperCase()}</span>
-      <span><strong>{person.name}</strong><small>{company?.name || 'Business owner'}</small></span>
+      <span><strong>{person.name}</strong><small>{company?.name || ui('Business owner')}</small></span>
     </Button>
     {createPortal(<>
       <div className="vc-heading">
         <h1 ref={title} id={titleId} tabIndex={-1}>
-          {view==='chat' ? <><span className="vc-chat-title">{current.title}</span><span className="vc-short-title">{current.shortTitle}</span></> : current.title}
+          {view==='chat' ? <><span className="vc-chat-title">{ui(current.title)}</span><span className="vc-short-title">{ui(current.shortTitle)}</span></> : ui(current.title)}
         </h1>
-        <span className="vc-subtitle">{current.description}</span>
+        {view!=='chat' && <span className="vc-subtitle">{ui(current.description)}</span>}
       </div>
-      {view!=='chat' && <Button className="vc-primary vc-talk" onPress={() => selectView('chat')} aria-label="Talk to Ummukulsu">
-        <Bot size={17} aria-hidden="true"/><span>Talk to Ummukulsu</span>
+      {view!=='chat' && <Button className="vc-primary vc-talk" onPress={() => selectView('chat')} aria-label={ui('Talk to Ummukulsu')}>
+        <Bot size={17} aria-hidden="true"/><span>{ui('Talk to Ummukulsu')}</span>
       </Button>}
     </>,headingHost)}
     {createPortal(<section className="vc-workspace" aria-labelledby={titleId}>
       {view==='overview' && <BusinessPulse snapshot={snapshot} status={status} name={person.name} selectView={selectView}
         onRetry={error ? ()=>{setError('');setAttempt(n=>n+1);} : undefined}/>}
       <VceoChat active={view==='chat'} account={account} canRead={canRead} allowedPath={allowedPath}
-        headingHost={headingHost} snapshot={snapshot} preset={chatPreset} selectView={selectView}/>
+        key={preferenceKey} headingHost={headingHost} preset={chatPreset} selectView={selectView}/>
       {['priorities','people','sales','ops','money','risks'].includes(view) &&
         <RecordView view={view} snapshot={snapshot} group={playbooks.find(group=>group.key===view && group.steps)} status={status}/>}
       {(view==='automation'||view==='approvals') && <AutomationView approvals={view==='approvals'} allowed={allowedPath} canRead={canRead}/>}

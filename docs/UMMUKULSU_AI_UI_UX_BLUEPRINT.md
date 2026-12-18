@@ -4,7 +4,7 @@ The existing owner route /distributor/vceo renders [VceoPanel](../client/compone
 
 | Screen | Current entry point and proposed next increment |
 |---|---|
-| Talk to Ummukulsu | [Owner chat](../client/components/ui/vceo-chat.jsx) has a fixed composer, source links, searchable saved chats and an unsaved on-device mode. History opens in a drawer on smaller screens. Add an authenticated Malayalam voice turn in phase 10. |
+| Talk to Ummukulsu | [Owner chat](../client/components/ui/vceo-chat.jsx) has an animated reply indicator, English and Malayalam voice input, editable drafts, source links, read-aloud and searchable saved chats. History opens in a drawer on smaller screens. |
 | Business Pulse | Show current company snapshot, exceptions, team and daily review. Add dated health factors, important opportunities, recent verified AI activity and human decisions as those services ship. |
 | Today’s Priorities | Surface flagged records and due dates. Add owner, evidence, urgency and explanation of ordering. |
 | Boss Approvals | Existing reminder rules and assistant proposal workflow. Add revision-bound approval cards with change diff, evidence, impact, alternatives and expiry. |

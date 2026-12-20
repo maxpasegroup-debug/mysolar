@@ -16,7 +16,7 @@ body.solar-dashboard-screen .sidebar:not(.vceo-sidebar) .vc-brand .brand-text sm
 .vc-ummukulsu-avatar {
   display:block;flex:none;overflow:hidden;border-radius:50%;background:var(--dashboard-accent);
 }
-.vc-brand > .vc-ummukulsu-avatar {max-width:none}
+.vc-brand > .vc-solar-mark {display:block;flex:none;width:38px;height:38px;max-width:none;border-radius:24%}
 body.solar-dashboard-screen .sidebar .nav-item > .icon.vc-ummukulsu-avatar {
   width:23px;height:23px;margin-inline:-3px;
 }
@@ -30,7 +30,6 @@ body.solar-dashboard-screen .sidebar .vc-brand .brand-text small {
   color:var(--dashboard-muted);
   font-weight:500;
 }
-body.solar-dashboard-screen .sidebar.vceo-sidebar .vc-nav {gap:3px;scrollbar-width:thin}
 body.solar-dashboard-screen .sidebar.vceo-sidebar:is(:not([data-compact]),[data-drawer]) :is(.nav-item,.solar-menu-trigger) {
   min-height:clamp(35px,4.9vh,44px);
   padding:8px 11px;

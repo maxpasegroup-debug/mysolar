@@ -1,0 +1,241 @@
+/* Shared account route, including visits from outside the business shell. */
+.account-security, .security-dialog {
+  color:var(--dashboard-ink);
+  font:500 14px/1.5 var(--dashboard-font);
+  text-align:start;
+  --security-soft:color-mix(in srgb,var(--dashboard-accent) 36%,white);
+  --security-gap:clamp(16px,2vw,24px);
+}
+.account-security {
+  width:min(100%,1120px);
+  margin-inline:auto;
+  padding-block:clamp(8px,1.6vw,22px) 28px;
+  container:security / inline-size;
+}
+:is(.account-security,.security-dialog) :is(h1,h2,p) {margin:0;color:inherit;font-family:inherit;letter-spacing:normal}
+.account-security .security-heading {
+  display:flex; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; gap:14px; margin-bottom:clamp(20px,2.5vw,32px);
+}
+.account-security .security-heading h1 {
+  font-size:clamp(26px,3.2vw,36px); font-weight:720; line-height:1.14; letter-spacing:-.044em;
+}
+.account-security .security-heading p {margin-top:6px;color:var(--dashboard-muted);font-size:15px}
+.account-security .security-card {
+  margin:0; border:none; min-width:0;
+  color:var(--dashboard-ink); background:var(--dashboard-glass);
+  -webkit-backdrop-filter:var(--dashboard-blur); backdrop-filter:var(--dashboard-blur);
+  box-shadow:var(--dashboard-glass-shadow); border-radius:var(--dashboard-panel-radius);
+}
+.account-security .security-email {
+  display:flex; flex-flow:row wrap; align-items:center; gap:14px;
+  padding:20px clamp(18px,2.1vw,28px); margin-bottom:var(--security-gap);
+}
+.security-symbol {
+  display:grid; place-items:center; flex:none; width:48px; height:48px;
+  border-radius:15px; color:var(--dashboard-action); background:var(--security-soft);
+}
+.security-address {flex:1 1 180px; min-width:0; overflow-wrap:anywhere}
+.security-address bdi {font-size:14px; color:var(--dashboard-muted)}
+.account-security .security-address h2 {font-size:16px; font-weight:700; line-height:1.5;letter-spacing:-.02em}
+.security-email > p {color:var(--dashboard-muted)}
+.account-security .security-status {
+  display:inline-flex; align-items:center; gap:5px; flex:none;
+  padding:5px 11px; border-radius:99px; height:27px;
+  color:var(--dashboard-muted); background:var(--dashboard-tile);
+}
+.security-status .security-status-text {font:660 12px/1.2 var(--dashboard-font); color:inherit; padding:0}
+.security-dot {width:6px; height:6px; border-radius:50%; background:currentColor}
+.account-security .security-status[data-active=true] {background:var(--security-soft); color:var(--dashboard-action)}
+.security-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--security-gap)}
+.account-security .security-option {
+  display:flex; flex-direction:column; align-items:stretch; padding:12px;
+  --inset:clamp(8px,1.4vw,16px);
+}
+.security-option-copy {margin:22px var(--inset) 24px}
+.security-title {display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.account-security .security-option h2 {
+  font-size:clamp(19px,2.1vw,23px); font-weight:710; line-height:1.25; letter-spacing:-.032em;
+}
+.account-security .security-option p {
+  margin-top:9px; max-width:48ch; color:var(--dashboard-muted);
+  font-size:15px; line-height:1.55; text-wrap:pretty;
+}
+.security-actions {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:auto var(--inset) var(--inset)}
+:is(.account-security,.security-dialog) .security-button {
+  display:inline-flex; justify-content:center; align-items:center; gap:10px;
+  padding:11px 19px; height:auto; min-height:44px; border:0; border-radius:99px;
+  background:var(--dashboard-tile); color:var(--dashboard-ink);
+  font:650 14px/1.4 var(--dashboard-font); white-space:normal; text-align:center;
+  text-decoration:none; cursor:pointer; transition:background-color .18s,transform .18s;
+}
+.security-button svg {flex:none}
+.account-security .security-preview {background:var(--dashboard-glass);box-shadow:var(--dashboard-glass-shadow)}
+:is(.account-security,.security-dialog) .security-primary {background:var(--dashboard-action);color:white}
+:is(.account-security,.security-dialog) .security-primary[data-danger=true] {background:#942f31}
+:is(.account-security,.security-dialog) :is(button,a):is(:focus-visible,[data-focus-visible=true]) {
+  outline:2px solid var(--dashboard-action); outline-offset:3px;
+}
+[dir=rtl] .security-actions svg {transform:scaleX(-1)}
+.account-security .security-message, :is(.account-security,.security-dialog) .security-error {
+  display:flex; gap:9px; align-items:center; color:var(--dashboard-action); margin-block-end:16px;
+}
+:is(.account-security,.security-dialog) .security-error {width:100%; color:#92263a; margin:0; font-size:14px}
+:is(.security-message,.security-error) svg {flex:none}
+
+/* The phone and padlock share one scale and center point at every card size. */
+.security-art {
+  position:relative; isolation:isolate; display:grid; place-items:center; overflow:hidden;
+  height:clamp(146px,17cqi,184px); border-radius:calc(var(--dashboard-panel-radius) - 7px);
+  background:linear-gradient(116deg,#e0efe4,#d5e8d7 58%,#e1f3cc);
+}
+.security-art[data-phone=true] {background:linear-gradient(116deg,#e4f4d3,#d9f6ad 64%,#d1f49a)}
+.security-art::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:radial-gradient(circle, #18432035 .85px,transparent 1.1px) center / 13px 13px;
+  mask-image:linear-gradient(110deg,black,transparent 39%,transparent 68%,black);
+}
+.security-art::after {
+  content:""; position:absolute; z-index:-1; width:199px; aspect-ratio:1; border-radius:50%;
+  box-shadow:0 0 0 1px #fff9,0 0 0 38px #ffffff14,0 0 0 39px #fff7,0 0 0 85px #ffffff12,0 0 0 86px #fff5;
+}
+.security-illustration {position:absolute;width:152px;height:128px;direction:ltr}
+.security-art[data-phone=false] .security-illustration {margin-inline-end:24px}
+.security-illustration::before {
+  content:"";position:absolute;bottom:2px;left:15%;width:70%;height:10px;
+  background:#163f2d40;border-radius:50%;filter:blur(7px);
+}
+.security-phone {
+  position:absolute;left:37px;top:7px;display:grid;justify-items:center;align-content:center;
+  width:68px;height:111px;gap:12px;transform:rotate(-12deg);
+  color:var(--dashboard-action);background:linear-gradient(140deg,#fff,#eff8e8);
+  border:5px solid #173c29;border-radius:16px;
+  box-shadow:inset 0 0 0 1px white,-2px 2px #51735c,-3px 4px #103421,-6px 13px 14px #254a2738;
+}
+.security-phone::before,.security-phone::after {content:"";position:absolute;top:6px;width:19px;height:4px;border-radius:8px;background:#153d29}
+.security-phone::after {top:auto;bottom:6px;width:20px;height:2px;background:#8ba594}
+.security-phone span,.security-pass span {
+  width:43px; height:8px; background:radial-gradient(circle,#234c32 2px,transparent 2.3px) left center / 7.2px 8px;
+}
+.security-shield {
+  position:absolute;top:57px;right:15px;transform:rotate(11deg);
+  color:var(--dashboard-action);filter:drop-shadow(1px 4px 0 #71a647) drop-shadow(0 5px 5px #1f471f38);
+}
+.security-shield svg {fill:var(--dashboard-accent);stroke:var(--dashboard-action)}
+.security-lock {position:absolute;left:33px;top:9px;transform:rotate(10deg);width:84px;height:108px}
+.security-lock i {
+  position:absolute;left:14px;width:56px;height:64px;border-radius:40px 40px 5px 5px;
+  border:10px solid #28553b;box-shadow:inset -2px 1px 0 1px #153c27,1px 2px #12351b,-2px -1px #5f8667;
+}
+.security-lock span {
+  position:absolute;top:40px;width:84px;height:62px;border-radius:15px;
+  background:linear-gradient(135deg,#436e4b,#133f25 78%);
+  box-shadow:inset 1px 1px 2px #6e9a75,1px 5px #102e1f,2px 10px 12px #1d422836;
+}
+.security-lock span::before,.security-lock span::after {
+  content:"";position:absolute;left:35px;top:17px;width:14px;height:14px;
+  background:var(--dashboard-accent);border-radius:50%;
+}
+.security-lock span::after {left:39px;top:28px;width:6px;height:12px;border-radius:6px}
+.security-pass {
+  position:absolute;left:68px;bottom:12px;transform:rotate(-8deg);border-radius:14px;
+  display:flex;align-items:center;gap:6px;padding:7px 11px;background:white;color:var(--dashboard-action);
+  box-shadow:0 3px #c0d6bf,0 6px 9px #24422a30;
+}
+
+.security-backdrop {z-index:101;background:rgb(14 32 17 / .34);backdrop-filter:blur(4px)}
+.security-overlay {z-index:102}
+.security-overlay .security-dialog {
+  width:min(460px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 36px);
+  margin:auto; border-radius:var(--dashboard-panel-radius); background:var(--dashboard-floating-glass);
+  -webkit-backdrop-filter:var(--dashboard-blur); backdrop-filter:var(--dashboard-blur);
+  box-shadow:0 16px 64px #123d1c24;
+}
+.security-dialog .security-dialog-head {
+  display:flex; align-items:center;gap:12px;font:700 19px/1.25 var(--dashboard-font);letter-spacing:-.035em;
+  padding:var(--security-gap) var(--security-gap) 0;
+}
+.security-dialog .security-symbol {width:40px;height:40px;border-radius:13px}
+.security-dialog .security-close {
+  margin-inline-start:auto; flex:none; width:34px;min-width:34px;height:34px;padding:0;
+  background:var(--dashboard-tile);color:var(--dashboard-muted);border:0;
+}
+.security-dialog .security-dialog-body {display:flex;gap:18px;padding:14px var(--security-gap) 12px}
+.security-dialog .security-dialog-body > p {color:var(--dashboard-muted); font-size:14px}
+.security-dialog .security-fields {display:flex;align-items:stretch;width:100%;gap:16px}
+.security-dialog .auth-field .business-signin-control {background:var(--dashboard-tile)}
+.security-dialog .auth-field .business-signin-control:focus-within {outline:0;box-shadow:0 0 0 2px var(--dashboard-action)}
+.security-dialog .auth-field[data-invalid=true] .business-signin-control:focus-within {box-shadow:0 0 0 2px #92263a}
+/* Only the wrapper draws the ring, including when the browser reports a validation error. */
+@layer theme {
+  .security-dialog input.business-signin-input {outline:none!important;box-shadow:none!important}
+}
+.security-dialog .auth-field .auth-field-hint {color:var(--dashboard-muted)}
+.security-dialog .security-switch {
+  padding:0 3px; color:var(--dashboard-action); font:650 14px/1.35 var(--dashboard-font);
+  height:32px;align-self:flex-start;
+}
+.security-dialog .security-dialog-actions {
+  padding:10px var(--security-gap) var(--security-gap); gap:10px;flex-wrap:wrap;
+}
+.security-key,.security-codes {
+  padding:14px; background:var(--dashboard-tile);border-radius:var(--dashboard-tile-radius);
+}
+.security-codes {display:grid;gap:6px;justify-content:center}
+.security-dialog code {
+  display:block;user-select:all;overflow-wrap:anywhere;color:var(--dashboard-action);
+  font:620 14px/1.65 ui-monospace,monospace;letter-spacing:.06em;
+}
+.security-key code {margin-top:8px}
+@media (hover:hover) {
+  :is(.account-security,.security-dialog) .security-button:hover {background:#dfe9dc; transform:translateY(-1px)}
+  :is(.account-security,.security-dialog) .security-button.security-primary:hover {background:#20552d}
+  .security-dialog .security-button[data-danger=true]:hover {background:#782022}
+}
+@container security (max-width:740px) {
+  .security-options {grid-template-columns:minmax(0,1fr)}
+  .account-security .security-option {
+    display:grid; grid-template-columns:clamp(88px,21cqi,125px) 1fr;gap:12px 18px;
+    padding:17px; align-items:center;
+  }
+  .security-option .security-art {grid-row:1 / span 2; height:100%;min-height:110px}
+  .security-art .security-illustration {transform:scale(.66)}
+  .security-art::after {width:125px}
+  .security-option-copy,.security-actions {margin:0}
+  .account-security .security-option p {font-size:14px;margin-top:6px}
+  .account-security .security-email {padding:16px}
+}
+@container security (max-width:490px) {
+  .account-security .security-heading {margin-bottom:16px;gap:10px}
+  .account-security .security-heading p {display:none}
+  .account-security .security-preview {font-size:13px; min-height:36px; padding:7px 12px;gap:7px}
+  .account-security .security-email {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px}
+  .security-email .security-symbol {width:36px;height:36px;border-radius:12px;grid-row:1 / span 2}
+  .security-email .security-symbol svg {width:19px}
+  .security-address {display:contents}
+  .security-address bdi {grid-area:2/2/3/-1;font-size:13px}
+  .security-email .security-status {grid-area:1/3;justify-self:end}
+  .security-email :is(button,p) {grid-column:1/-1;margin-top:12px}
+  .account-security .security-option {padding:14px;gap:14px 12px;grid-template-columns:76px minmax(0,1fr)}
+  .security-option .security-art {grid-row:1;min-height:88px;height:100%}
+  .security-art .security-illustration {transform:scale(.48)}
+  .security-title {gap:6px}
+  .account-security .security-option h2 {font-size:17px}
+  .account-security .security-option p {font-size:13px;line-height:1.45}
+  .security-actions {grid-column:1/-1}
+  .security-actions .security-button {flex:auto;font-size:13px;padding-inline:12px}
+  .account-security .security-status {padding:4px 8px;gap:4px;height:22px}
+  .account-security .security-status-text {font-size:11px}
+}
+@media(max-width:480px){
+  .security-dialog .security-dialog-actions {flex-direction:column-reverse}
+  .security-dialog .security-button {width:100%}
+  .security-dialog .security-dialog-head {font-size:18px}
+  .security-dialog .security-close {min-height:34px}
+}
+@media(prefers-reduced-motion:reduce) {
+  :is(.account-security,.security-dialog) .security-button {transition:none;transform:none!important}
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+  .account-security .security-card,.security-overlay .security-dialog {background:var(--dashboard-paper);backdrop-filter:none}
+}

@@ -58,6 +58,7 @@ export {animateQuoteResultView} from './quotation-controls.jsx';
 import {EnquiryFilterField} from './enquiry-filter-field.jsx';
 import {CustomerEnquiryFilters} from './customer-enquiry-filters.jsx';
 import {CustomerProfileDetails} from './customer-profile-details.jsx';
+import {AccountSecurityScreen} from './account-security.jsx';
 import {ActiveRecordViewport, MoreActiveRecords, visibleRecordCount} from './customer-active-records.jsx';
 import {CustomerQuotationFilters} from './customer-quotation-controls.jsx';
 import {leavePurchaseTabs, PurchaseRouteTabs} from './purchase-route-tabs.jsx';
@@ -263,8 +264,8 @@ function VceoBrand() {
   const role=company?.role_label || (company && company.role!=='owner' ? window.Account.roleLabel(company.role) : ui('Business owner'));
   const byline=ui('Powered by Ummukulsu');
   return <Button as="a" href="#/distributor/dashboard" className="brand vc-brand" variant="light"
-    title={role} aria-label={role+' · '+byline}>
-    <UmmukulsuAvatar size={38}/>
+    title={role} aria-label={'MY SOLAR · '+role+' · '+byline}>
+    <Image className="vc-solar-mark" src="/assets/app-mark.png" width={38} height={38} alt="MY SOLAR" loading="eager" unoptimized/>
     <span className="brand-text"><bdi>{role}</bdi><small>{byline}</small></span>
   </Button>;
 }
@@ -388,6 +389,10 @@ function CompanyDirectoryFilters({form}) {
 }
 
 function component(node) {
+  if (node.hasAttribute('data-account-security')) {
+    return <AccountSecurityScreen status={JSON.parse(node.dataset.accountSecurity)} pressEvents={pressEvents}
+      message={node.querySelector('#account-feedback')?.textContent}/>;
+  }
   if (node.matches('form#org-directory')) return <CompanyDirectoryFilters form={node}/>;
   if (node.hasAttribute('data-admin-paged')) return <AdminPageResults source={node} renderChildren={children}/>;
   if (node.hasAttribute('data-admin-page-cards')) return <AdminPageCards {...attributes(node)}>{children(node)}</AdminPageCards>;

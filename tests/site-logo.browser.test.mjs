@@ -78,7 +78,12 @@ test('MY SOLAR branding is visible on desktop and mobile, including the compact 
     await resize(1440);
     await go('/distributor/dashboard');
     await waitFor(()=>js("return document.querySelector('.vceo-sidebar .vc-nav-divider')?.getBoundingClientRect().height===1"),'owner sidebar divider');
-    assert.ok(await js("return !!document.querySelector('.vceo-sidebar .vc-brand') && !document.querySelector('.vceo-sidebar .site-logo')"));
+    await waitFor(()=>js(`
+      const brand=document.querySelector('.vceo-sidebar .vc-brand');
+      const mark=brand?.querySelector('img');
+      return mark?.naturalWidth>0 && mark.alt==='MY SOLAR' && mark.src.endsWith('/assets/app-mark.png')
+        && !brand.querySelector('.vc-ummukulsu-avatar');
+    `),'owner sidebar MY SOLAR mark');
     await shot('owner');
     const admin=app.client();
     await admin.register('logo-admin','business');

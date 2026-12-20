@@ -12,7 +12,7 @@
   --dashboard-font: "DM Sans", "Noto Sans Telugu", system-ui, sans-serif;
 }
 /* Scrollbar pseudos on the document element inherit from html. */
-html:has(> body.solar-dashboard-screen :is(.customer-desktop-shell, .workspace-header, .platform-workspace-main, .private-demo)) {
+html:has(> body.solar-dashboard-screen :is(.customer-desktop-shell, .workspace-header, .platform-workspace-main, .private-demo, .account-security)) {
   --dashboard-canvas: #edf0ed;
   --dashboard-paper: #fff;
   --dashboard-tile: #f0f3ef;

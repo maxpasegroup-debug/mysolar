@@ -37,6 +37,8 @@
 @import "./vceo-panel.css";
 @import "./vceo-chat.css";
 @import "./workspace-language.css";
+@import "./account-security.css";
+@source "./account-security.jsx";
 @source "./vceo-chat.jsx";
 @source "./private-demo.jsx";
 @source "./vceo-panel.jsx";

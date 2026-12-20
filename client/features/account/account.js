@@ -52,7 +52,7 @@ window.Account = (() => {
   let lastSessionAt=0;
   async function refresh(options={}) {
     if(pending)return pending;
-    const preserve=options.preserveForm&&Boolean(document.querySelector('main form,[data-onboarding-form],[data-admin-page-view]')),previous=state;
+    const preserve=options.preserveForm&&Boolean(document.querySelector('main form,.security-dialog,[data-onboarding-form],[data-admin-page-view]')),previous=state;
     const epoch=preserve?generation:++generation;let retained=false;
     if(!preserve){resources.clear();state.loading=true;}
     pending=(async()=>{

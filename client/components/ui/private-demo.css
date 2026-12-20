@@ -121,7 +121,6 @@ body.solar-dashboard-screen #main:has(.private-demo) {padding-inline: 0}
 }
 .private-demo .pd-top-title {margin-inline-end: auto; min-width: 0}
 .private-demo .pd-top-title :is(small, strong) {display: block; line-height: 1.25}
-.private-demo .pd-top-title small {color: var(--dashboard-muted); font-size: .76rem}
 .private-demo .pd-top-title strong {margin-top: 2px; font-size: 1rem}
 .private-demo .pd-role-select {width: clamp(160px, 18vw, 205px)}
 .private-demo .pd-menu {display: none}
@@ -267,36 +266,6 @@ body.solar-dashboard-screen #main:has(.private-demo) {padding-inline: 0}
 .private-demo .pd-field:has(input:focus-visible) {outline: 2px solid var(--dashboard-action); outline-offset: 2px}
 .private-demo .pd-field input:focus-visible {outline: 0; box-shadow: none}
 
-.private-demo .pd-row {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(85px, 1fr) minmax(72px,.7fr) minmax(94px,max-content) 18px;
-  align-items: center;
-  justify-items: start;
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
-  min-height: 54px;
-  height: auto;
-  padding: 10px 12px;
-  border-radius: var(--dashboard-tile-radius);
-  background: transparent;
-  color: var(--dashboard-ink);
-  text-align: start;
-  font: 450 .88rem/1.35 var(--dashboard-font);
-  white-space: normal;
-}
-.private-demo .pd-row[data-hover=true] {background: var(--dashboard-tile)}
-.private-demo .pd-row > span {min-width: 0; overflow-wrap: anywhere}
-.private-demo .pd-row b {font-weight: 600}
-.private-demo .pd-row small {display: block; margin-block-start: 2px; color: var(--dashboard-muted); font-size: .8rem}
-.private-demo .pd-status {background: var(--dashboard-tile); color: var(--dashboard-action); font-size: .77rem}
-.private-demo .pd-row > svg {justify-self: end; color: var(--dashboard-muted)}
-.private-demo .pd-empty {justify-content: center; padding: 28px 0; color: var(--dashboard-muted)}
-.private-demo .pd-placeholder {height: 64px; margin-block-end: 8px; border-radius: var(--dashboard-tile-radius)}
-.pd-dialog {max-width: min(95vw, 30rem)}
-.pd-dialog :is(small, p) {overflow-wrap: anywhere}
-.pd-dialog small {color: var(--dashboard-muted)}
-
 @media (max-width: 900px) {
   .private-demo .pd-shell {grid-template-columns: minmax(0, 1fr)}
   .private-demo .pd-sidebar {display: none}
@@ -313,23 +282,13 @@ body.solar-dashboard-screen #main:has(.private-demo) {padding-inline: 0}
   .private-demo .pd-stats [data-slot=body], .private-demo .pd-summary-card {padding: 12px}
   .private-demo .pd-tools > :first-child {flex-basis: 100%}
   .private-demo .pd-tools > :nth-child(2) {flex: 1 1 118px}
-  .private-demo .pd-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 8px;
-    padding: 11px 4px;
-  }
-  .private-demo .pd-row > :nth-child(2) {grid-area: 2 / 1; font-size: .8rem; color: var(--dashboard-muted)}
-  .private-demo .pd-row > :nth-child(2) small {display: inline; margin-inline-start: 6px; font: inherit}
-  .private-demo .pd-row > :nth-child(3) {grid-area: 2 / 2; justify-self: end}
-  .private-demo .pd-row > :nth-child(4) {grid-area: 1 / 2; justify-self: end}
-  .private-demo .pd-row > svg {display: none}
 }
 @media (max-width: 420px) {
   .private-demo .pd-count {margin-inline-start: 0}
   .private-demo .pd-tools {gap: 7px}
 }
 @media (prefers-reduced-motion: no-preference) {
-  .private-demo .pd-summary-card, .private-demo .pd-row, :is(.private-demo, .pd-drawer) .pd-section-nav button {
+  .private-demo .pd-summary-card, :is(.private-demo, .pd-drawer) .pd-section-nav button {
     transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
   }
   .private-demo .pd-summary-card[data-hover=true] {transform: translateY(-2px)}

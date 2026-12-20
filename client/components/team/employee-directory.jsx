@@ -3,11 +3,44 @@
 import {useEffect,useState} from 'react';
 import {WorkforceRecords} from './workforce-records.jsx';
 import {PersonnelVault} from './personnel-vault.jsx';
-import {Pagination} from '@heroui/react';
+import {Button, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger,
+  Table, TableBody, TableCell, TableColumn, TableHeader, TableRow} from '@heroui/react';
+import {Ellipsis, Pencil, UserCheck, UserMinus, Archive, ShieldOff} from 'lucide-react';
+import {TablePages,useTablePageSize} from '../ui/table-pages.jsx';
 import {LoadingSkeleton} from '../ui/loading-skeleton.jsx';
 import {Action,choices,Confirm,day,Details,Empty,employmentTypes,ErrorNote,Field,findName,go,Panel,Person,Pick,scopeLabels,SearchPick,State,teamPath,title} from './team-fields.jsx';
 
-export function EmployeeList({data,initialDepartment='',initialDesignation=''}){
+const statusActions={pending:['inactive','revoked','archived'],active:['inactive','revoked','archived'],inactive:['active','revoked','archived'],revoked:['active','archived'],archived:[]};
+const actionLabels={inactive:'Deactivate employee',active:'Activate employee',revoked:'Revoke access',archived:'Archive employee'};
+
+const statusIcons={inactive:UserMinus,active:UserCheck,revoked:ShieldOff,archived:Archive};
+
+function StatusConfirmation({employee,status,close,write}) {
+  return <Confirm action={{label:actionLabels[status],description:'Apply this change to '+employee.name+' in this company. '+
+    (status==='active'?'Their assigned permissions will apply.':'Their current access and outstanding invitations may be revoked.')}}
+    close={close} confirm={()=>write('/employees/'+employee.id+'/status','POST',{status,revision:employee.revision})}/>;
+}
+
+function EmployeeActions({employee,change}) {
+  return <div className="tm-table-actions">
+    <Action size="sm" onPress={()=>go('profile',employee.id)} aria-label={'View profile for '+employee.name}>View profile</Action>
+    {employee.status!=='archived' && <Dropdown placement="bottom-end" className="record-menu">
+      <DropdownTrigger><Button size="sm" radius="full" isIconOnly className="tm-action" aria-label={'Manage '+employee.name}>
+        <Ellipsis size={17}/></Button></DropdownTrigger>
+      <DropdownMenu aria-label="Employee actions" onAction={key=>key==='edit'?go('edit',employee.id):change({employee,status:key})}>
+        <DropdownItem key="edit" startContent={<Pencil size={16}/>}>Edit employee</DropdownItem>
+        {(statusActions[employee.status]||[]).map(status=>{
+          const Icon=statusIcons[status];
+          return <DropdownItem key={status} startContent={<Icon size={16}/>}>{actionLabels[status]}</DropdownItem>;
+        })}
+      </DropdownMenu>
+    </Dropdown>}
+  </div>;
+}
+
+export function EmployeeList({data,write,initialDepartment='',initialDesignation=''}){
+  const [change,setChange]=useState(null);
+  const [host,size]=useTablePageSize(12,940,290,76);
   const [filters,setFilters]=useState({search:'',departmentId:initialDepartment,designationId:initialDesignation,branchId:'',employmentType:'',status:''});
   const [page,setPage]=useState(1),[filtersOpen,setFiltersOpen]=useState(false);
   function filter(key,value){setFilters(f=>({...f,[key]:value,...(key==='departmentId'?{designationId:''}:{})}));setPage(1);}
@@ -16,7 +49,7 @@ export function EmployeeList({data,initialDepartment='',initialDesignation=''}){
     const timer=setTimeout(()=>setTerm(filters.search.trim()),200);
     return ()=>clearTimeout(timer);
   },[filters.search]);
-  const params=new URLSearchParams({page:String(page),pageSize:'12'});
+  const params=new URLSearchParams({page:String(page),pageSize:String(size)});
   for(const [key,value] of Object.entries({...filters,search:term}))if(value)params.set(key,value);
   const query=params.toString();
   const company=window.Account.activeCompany?.id,user=window.Account.user?.id;
@@ -30,12 +63,12 @@ export function EmployeeList({data,initialDepartment='',initialDesignation=''}){
   },[query,retry,company,user]);
   const matches=response?.query===query&&response.retry===retry&&filters.search.trim()===term;
   const result=matches?response.result:null,error=matches?response.error:null;
-  const total=result?.total||0,count=Math.max(1,Math.ceil(total/(result?.pageSize||12))),current=result?.page||1;
+  const total=result?.total||0,count=Math.max(1,Math.ceil(total/(result?.pageSize||size))),current=result?.page||1;
   const filtered=Object.values(filters).some(Boolean);
   const filterCount=Object.entries(filters).filter(([key,value])=>key!=='search'&&value).length;
   const columns=['Employee','Department / designation','Branch / manager','Mobile number','Employment','Account status','Actions'];
   return <Panel heading={result?'All employees ('+total+')':'All employees'} action={<Action primary onPress={()=>go('add')}>Add employee</Action>}>
-    <div className="tm-directory-search">
+    <div ref={host} className="tm-directory-search">
       <Field label="Search employees" type="search" placeholder="Name, mobile or employee ID" value={filters.search} onChange={value=>filter('search',value)}/>
       <Action className="tm-action tm-filter-toggle" aria-expanded={filtersOpen} aria-controls="employee-filters" onPress={()=>setFiltersOpen(!filtersOpen)}>
         {filtersOpen?'Hide filters':'Filters'}{filterCount?' ('+filterCount+')':''}
@@ -50,16 +83,24 @@ export function EmployeeList({data,initialDepartment='',initialDesignation=''}){
     </div>
     {error?<div><ErrorNote message={error}/><Action onPress={()=>setRetry(n=>n+1)}>Retry employee list</Action></div>
       :!result?<LoadingSkeleton kind="panel" count={2} label="Loading employees"/>
-      :total>0?<><div className="tm-table-wrap"><table className="tm-table" aria-label="Company employees"><thead><tr>{columns.map(c=><th key={c} scope="col">{c}</th>)}</tr></thead><tbody>
-      {result.employees.map(e=><tr key={e.id}>
-        <td data-label={columns[0]}><Person employee={e}/></td>
-        <td data-label={columns[1]}>{findName(data.departments,e.departmentId)}<br/><small>{findName(data.designations,e.designationId)}</small></td>
-        <td data-label={columns[2]}>{findName(data.branches,e.branchId)}<br/><small>{findName(data.employees,e.managerId,'Business owner')}</small></td>
-        <td data-label={columns[3]}>{e.phone||'—'}</td><td data-label={columns[4]}>{title(e.employmentType)||'—'}<br/><small>{day(e.joiningDate)}</small></td>
-        <td data-label={columns[5]}><State value={e.status}/></td>
-        <td data-label={columns[6]}><Action size="sm" onPress={()=>go('profile',e.id)} aria-label={'View profile for '+e.name}>View profile</Action></td>
-      </tr>)}</tbody></table></div><div className="tm-pages"><small>{(current-1)*result.pageSize+1}–{Math.min(current*result.pageSize,total)} of {total}</small>
-      {count>1&&<Pagination aria-label="Employee list pages" page={current} total={count} showControls onChange={setPage}/>}</div></>:<Empty>{filtered?'No employees match these filters.':'Your company has no employees yet.'}</Empty>}
+      :total>0?<><div className="tm-pages">
+        <small role="status">{(current-1)*result.pageSize+1}–{Math.min(current*result.pageSize,total)} of {total}</small>
+        <TablePages label="Employee list pages" page={current} total={count} onChange={setPage}/>
+      </div>
+      <div className="tm-table-wrap"><Table aria-label="Company employees" removeWrapper classNames={{table:'tm-table'}}>
+        <TableHeader>{columns.map(c=><TableColumn key={c} isRowHeader={c===columns[0]}>{c}</TableColumn>)}</TableHeader>
+        <TableBody>{result.employees.map(e=><TableRow key={e.id} textValue={e.name}>
+          <TableCell data-label={columns[0]}><Person employee={e}/></TableCell>
+          <TableCell data-label={columns[1]}>{findName(data.departments,e.departmentId)}<br/><small>{findName(data.designations,e.designationId)}</small></TableCell>
+          <TableCell data-label={columns[2]}>{findName(data.branches,e.branchId)}<br/><small>{findName(data.employees,e.managerId,'Business owner')}</small></TableCell>
+          <TableCell data-label={columns[3]}>{e.phone||'—'}</TableCell>
+          <TableCell data-label={columns[4]}>{title(e.employmentType)||'—'}<br/><small>{day(e.joiningDate)}</small></TableCell>
+          <TableCell data-label={columns[5]}><State value={e.status}/></TableCell>
+          <TableCell data-label={columns[6]}><EmployeeActions employee={e} change={setChange}/></TableCell>
+        </TableRow>)}</TableBody>
+      </Table></div></>:<Empty>{filtered?'No employees match these filters.':'Your company has no employees yet.'}</Empty>}
+    {change&&<StatusConfirmation {...change} close={()=>setChange(null)}
+      write={async(...args)=>{await write(...args);setRetry(n=>n+1);}}/>}
   </Panel>;
 }
 export function Activity({events}){
@@ -89,8 +130,6 @@ export function Profile({data,employeeId,write,onInvitation}){
     return <LoadingSkeleton kind="panel" count={2} label="Loading employee profile"/>;
   }
   const e={...detail.employee,status:summary?.status||detail.employee.status,revision:summary?.revision??detail.employee.revision};
-  const statusActions={pending:['inactive','revoked','archived'],active:['inactive','revoked','archived'],inactive:['active','revoked','archived'],revoked:['active','archived'],archived:[]};
-  const actionLabels={inactive:'Deactivate employee',active:'Activate employee',revoked:'Revoke access',archived:'Archive employee'};
   const baseTabs=['Overview','Personal information','Employment details','Department & designation','Reporting hierarchy','Roles & permissions'];
   const modules={customers:'Assigned customers',tasks:'Assigned tasks',projects:'Assigned projects'};
   const assignments=detail.assignments||{},assignedTabs=Object.entries(modules).filter(([key])=>Array.isArray(assignments[key])&&assignments[key].length);
@@ -123,7 +162,6 @@ export function Profile({data,employeeId,write,onInvitation}){
         {data.emailAvailable&&<Action isDisabled={loadingInvite} onPress={()=>invite('email')}>{e.invitationStatus?'Resend invitation':'Send invitation'}</Action>}</>}
       {(statusActions[e.status]||[]).map(status=><Action key={status} onPress={()=>setConfirmed(status)}>{actionLabels[status]}</Action>)}
     </div><ErrorNote message={error}/></Panel>
-    {confirmed&&<Confirm action={{label:actionLabels[confirmed],description:'Apply this change to '+e.name+' in this company. '+(confirmed==='active'?'Their assigned permissions will apply.':'Their current access and outstanding invitations may be revoked.')}}
-      close={()=>setConfirmed(null)} confirm={()=>write('/employees/'+e.id+'/status','POST',{status:confirmed,revision:e.revision})}/>}
+    {confirmed&&<StatusConfirmation employee={e} status={confirmed} close={()=>setConfirmed(null)} write={write}/>}
   </>;
 }

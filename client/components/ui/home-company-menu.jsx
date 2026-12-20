@@ -2,6 +2,7 @@
 
 import {useEffect, useState} from 'react';
 import {Button, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger} from '@heroui/react';
+import {ChevronDown} from 'lucide-react';
 
 export function HomeCompanyMenu({showCompanies}) {
   const account = window.Account;
@@ -37,7 +38,10 @@ export function HomeCompanyMenu({showCompanies}) {
   return <span data-home-company-menu>
     <Dropdown isOpen={open} onOpenChange={setOpen} placement="bottom-start">
       <DropdownTrigger>
-        <Button data-home-company-trigger aria-label={'Company menu, '+current.name} isLoading={busy} size="sm" variant="flat" radius="full" endContent={<span aria-hidden="true">▾</span>}>{current.name}</Button>
+        <Button data-home-company-trigger aria-label={'Company menu, '+current.name} title={current.name} isLoading={busy} size="sm"
+          variant="flat" radius="full" endContent={<ChevronDown size={14} aria-hidden="true"/>}>
+          <span className="home-company-name">{current.name}</span>
+        </Button>
       </DropdownTrigger>
       <DropdownMenu aria-label="Your companies" onAction={choose} selectionMode="single" selectedKeys={[current.id]}>
         {account.session.companies.map(company => <DropdownItem key={company.id} textValue={company.name} description={company.role_label}>{company.name}</DropdownItem>)}

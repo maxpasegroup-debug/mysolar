@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Button} from '@heroui/react';
 import {LocateFixed} from 'lucide-react';
 
@@ -10,42 +10,68 @@ function mapSource({latitude,longitude,accuracy}){
   return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${round(latitude)},${round(longitude)}`;
 }
 
-export function LocationPreview(){
+const hint='Fill empty fields using your location. Photon uses rounded coordinates to find your street.';
+
+export function LocationPreview({onLocation}){
   const [point,setPoint]=useState(null);
-  const [message,setMessage]=useState('Use your exact current location to preview it on a map.');
+  const [message,setMessage]=useState(hint);
   const [busy,setBusy]=useState(false);
-  const mounted=useRef(true);
-  const request=useRef(0);
-  useEffect(()=>()=>{mounted.current=false;request.current++;},[]);
-  function find(){
-    if(busy)return;
+  const request=useRef(null);
+  // Use the latest form values, including edits made while waiting for GPS or the address.
+  const apply=useRef(onLocation);
+  useLayoutEffect(()=>{apply.current=onLocation;},[onLocation]);
+  useEffect(()=>()=>request.current?.abort(),[]);
+  async function find(){
+    if(request.current)return;
     if(!window.isSecureContext){setMessage('Location access needs HTTPS or localhost.');return;}
     if(!navigator.geolocation){setMessage('Location is unavailable in this browser.');return;}
-    const id=++request.current;
-    const current=()=>mounted.current&&request.current===id;
-    setBusy(true);setMessage('Finding your exact location…');
-    navigator.geolocation.getCurrentPosition(position=>{
-      if(!current())return;
-      const {latitude,longitude,accuracy}=position.coords;
-      setBusy(false);
+    const controller=new AbortController();
+    request.current=controller;
+    const {signal}=controller;
+    setPoint(null);
+    setBusy(true);setMessage('Finding your location…');
+    try{
+      const {coords}=await new Promise((resolve,reject)=>{
+        navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+      });
+      if(signal.aborted)return;
+      const {latitude,longitude,accuracy}=coords;
       if(!Number.isFinite(latitude)||!Number.isFinite(longitude)){
         setMessage('Your location is unavailable. Try again or enter your address manually.');
         return;
       }
       setPoint({latitude,longitude,accuracy:Number.isFinite(accuracy)?accuracy:0});
+      setMessage('Looking up your business address…');
+      const {location}=await window.Account.api('/auth/setup-draft/location','POST',{latitude,longitude},{signal,timeout:10000});
+      if(signal.aborted)return;
+      if(!location){
+        setMessage('We couldn’t match this location to an Indian address. Enter it manually.');
+        return;
+      }
+      if(!apply.current(location)){
+        setMessage('This location differs from your entries. Clear the conflicting fields to use it.');
+        return;
+      }
       const metres=accuracy>0?` within about ${accuracy<100?Math.ceil(accuracy/10)*10:Math.round(accuracy/50)*50} m`:'';
-      setMessage(`Location found${metres}. Confirm it matches your street address and city.`);
-    },error=>{
-      if(!current())return;
-      setBusy(false);
+      const review=location.hasStreetAndCity?'Check the address and PIN, then add your building number.':
+        'Check the location details and add your street and city if missing.';
+      setMessage(`Location found${metres}. ${review}`);
+    }catch(error){
+      if(signal.aborted)return;
       setMessage(error.code===1?'Allow location access or enter your address manually.':
         error.code===3?'Location request timed out. Try again.':
-        'Your location is unavailable. Try again or enter your address manually.');
-    },{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+        'We couldn’t look up your address. Try again or enter it manually.');
+    }finally{
+      if(request.current===controller){
+        request.current=null;
+        if(!signal.aborted)setBusy(false);
+      }
+    }
   }
   function hide(){
-    request.current++;setBusy(false);setPoint(null);
-    setMessage('Use your exact current location to preview it on a map.');
+    request.current?.abort();request.current=null;
+    setBusy(false);setPoint(null);
+    setMessage(hint);
   }
   return <div className="cr-location" data-location-preview>
     <div className="cr-location-bar">

@@ -10,11 +10,14 @@ import {AdminDefinitions} from './admin-definitions.jsx';
 import {CompanyReviewTable} from './company-review-table.jsx';
 import {PlatformNavigation} from './platform-navigation.jsx';
 import {HomeCompanyMenu} from './home-company-menu.jsx';
+import {BusinessMenuPreview, BusinessOverview} from './business-overview.jsx';
+import {previewMenus} from '../../../shared/business-preview.js';
+import {BusinessMoreIcon, RailContext, SidebarGroup} from './sidebar-group.jsx';
 import {ui} from './vceo-copy.js';
 import {useInterfaceLanguage} from './interface-language.js';
 import {SvgGraphic} from './svg-graphic.jsx';
 
-import {createContext, createElement, Fragment, lazy, Suspense, useContext, useEffect, useId, useState} from 'react';
+import {createElement, Fragment, lazy, Suspense, useContext, useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createPortal, flushSync} from 'react-dom';
 import {animate, cubicBezier, motion, MotionConfig, useReducedMotion} from 'framer-motion';
@@ -27,7 +30,8 @@ import {button, card, select} from '@heroui/theme';
 export {mountLandingSearch, mountLandingFeatures} from './landing-search.jsx';
 export {mountPublicMobileMenu} from './public-mobile-menu.jsx';
 import {SiaMotionButton} from './sia-motion-button.jsx';
-import {VceoPanel} from './vceo-panel.jsx';
+import {OwnerNavigation, VceoPanel, WorkspaceAssistant} from './vceo-panel.jsx';
+import {UmmukulsuAvatar} from './ummukulsu-avatar.jsx';
 import {CatalogueProductCard} from './catalogue-product-card.jsx';
 import {CataloguePagination} from './catalogue-pagination.jsx';
 import {ProductGallery, ProductPicture} from './product-gallery.jsx';
@@ -37,6 +41,7 @@ import {DeliveryPinLookup} from './delivery-pin-lookup.jsx';
 import {createProductPanels} from './product-panels.js';
 import {ProductFilterPanel} from './product-filter-panel.jsx';
 import {ImportHistory} from './import-history.jsx';
+import {TablePages,useTablePageSize} from './table-pages.jsx';
 import {OwnerSalesChart} from './owner-sales-chart.jsx';
 import {LoadingSkeleton} from './loading-skeleton.jsx';
 import {LikedItemsModal} from './liked-items.jsx';
@@ -44,7 +49,7 @@ import {CataloguePages} from './catalogue-pages.jsx';
 import {CatalogueModal, resetCatalogueModal} from './catalogue-modal.jsx';
 import {Signup} from './signup.jsx';
 import {BusinessEmailSignIn, PasswordResetForm} from './business-email-signin.jsx';
-import {ArrowLeft, ArrowUpRight, Bell, Bot, Building2, Check, ChevronDown, FileText, Headset, Languages, LayoutGrid, Lightbulb, MapPin, MapPinOff, Menu, Package, ReceiptText, Search, Sparkles, Sun, X} from 'lucide-react';
+import {ArrowLeft, ArrowUpRight, Bell, Building2, Check, ChevronDown, FileText, Headset, Languages, LayoutGrid, Lightbulb, MapPin, MapPinOff, Menu, Package, ReceiptText, Search, Sparkles, Sun, X} from 'lucide-react';
 import {AccountField} from './auth-input.jsx';
 import {QuoteSelectField, QuoteSendButton, QuoteTextField} from './quotation-controls.jsx';
 import {QuoteHeading, QuoteOptional, QuoteResultRegion, QuoteWorkspace} from './quote-workspace.jsx';
@@ -64,9 +69,9 @@ const routeLocation = globalThis.SolarNavigation || globalThis.location;
 const panels = [
   '.panel', '.stat-card', '.boss-kpi', '.boss-panel', '.boss-tool', '.cd-product',
   '.cd-record-card', '.cd-home-group', '.cd-empty-state', '.cd-catalogue', '.cd-next-step',
-  '.facility-card', '.cd-rail-card', '.cd-metric', '.state-card', '.precompany-module'
+  '.facility-card', '.cd-rail-card', '.cd-metric', '.state-card'
 ].join(',');
-const headings = '.page-heading,.boss-welcome,.precompany-welcome';
+const headings = '.page-heading,.boss-welcome';
 const attrNames = {
   class:'className', for:'htmlFor', tabindex:'tabIndex', maxlength:'maxLength',
   minlength:'minLength', autocomplete:'autoComplete', inputmode:'inputMode',
@@ -107,15 +112,45 @@ function simpleTable(node) {
   return Array.from(node.rows).every(row => row.attributes.length === 0 && row.cells.length === width)
     && !node.querySelector('tbody[id],thead[id],td[id],th[id],[data-action]');
 }
-function ScreenTable({node}) {
-  const pending = useAdminPageLoading();
-  const columns = Array.from(node.tHead.rows[0].cells);
-  const rows = Array.from(node.tBodies[0].rows);
-  return <Table {...attributes(node)} aria-label={node.caption?.textContent || 'Records'} removeWrapper>
-    <TableHeader>{columns.map((col,i)=><TableColumn key={i}>{children(col)}</TableColumn>)}</TableHeader>
-    <TableBody>{pending ? pageSkeletonRows(pending.count, columns.length) : rows.map((row,i)=><TableRow key={i}>{Array.from(row.cells,(cell,j)=>
-      <TableCell key={j}>{children(cell)}</TableCell>)}</TableRow>)}</TableBody>
-  </Table>;
+function ScreenTable({node,serverPaged}) {
+  const columns=Array.from(node.tHead.rows[0].cells);
+  const rows=Array.from(node.tBodies[0].rows);
+  // Server-paged screens keep their existing URL, filters and pending state.
+  const paged=serverPaged || !!node.closest('[data-admin-paged]');
+  return <DashboardTable label={node.caption?.textContent || 'Records'} props={attributes(node)}
+    headers={columns.map(col=>col.textContent)} columns={columns.map(children)} rows={rows}
+    cells={row=>Array.from(row.cells,children)} paged={paged}/>;
+}
+
+function DashboardTable({label,props,headers,columns=headers,rows,cells,paged}) {
+  const pending=useAdminPageLoading();
+  const [page,setPage]=useState(1);
+  const [host,size]=useTablePageSize(10,700);
+  const pages=paged ? 1 : Math.ceil(rows.length/size);
+  const current=Math.min(page,pages||1);
+  const visible=paged?rows:rows.slice((current-1)*size,current*size);
+  return <div ref={host} className="screen-table">
+    <TablePages page={current} total={pages} onChange={setPage} label={label+' pages'}/>
+    <Table {...props} key={current} aria-label={label} removeWrapper>
+      <TableHeader>{columns.map((col,i)=><TableColumn key={i}>{col}</TableColumn>)}</TableHeader>
+      <TableBody>{pending ? pageSkeletonRows(pending.count, columns.length) : visible.map((row,i)=><TableRow key={i}>{cells(row).map((cell,j)=>
+        <TableCell key={j} data-label={headers[j]}>{cell}</TableCell>)}</TableRow>)}</TableBody>
+    </Table>
+  </div>;
+}
+
+function ImportReview({host}) {
+  const [review,setReview]=useState(null);
+  useEffect(()=>{
+    function preview({detail}) {setReview(previous=>({...detail,version:(previous?.version||0)+1}));}
+    host.addEventListener('solar-import-preview',preview);
+    return ()=>host.removeEventListener('solar-import-preview',preview);
+  },[host]);
+  return review && <>
+    <h2>Review before importing</h2><p>{review.notice}</p>
+    <DashboardTable key={review.version} label="Import preview rows" headers={['Row','Record','Result']}
+      rows={review.rows} cells={row=>[row.row,row.name,row.status+' · '+row.message]}/>
+  </>;
 }
 // Route actions are delegated on document, including workspace menus and account-mode switches.
 const bubblePress = event => event.continuePropagation();
@@ -131,7 +166,6 @@ const pressEvents = {
 
 // Loading dashboard data can remount the shell while someone is using the menu.
 let compactNavigation = false;
-const RailContext = createContext(null);
 function DashboardRail({side, children}) {
   const [compact, setCompact] = useState(compactNavigation);
   function changeWidth(next) {
@@ -154,32 +188,11 @@ function RailSizeToggle() {
 const groupChoices = new Map();
 function NavigationGroup({node}) {
   const key = node.querySelector('a').getAttribute('href');
-  const [open, setOpen] = useState(groupChoices.get(key) ?? node.open);
-  const rail = useContext(RailContext);
-  const region = useId();
-  const reduced = useReducedMotion();
-  useEffect(()=>{
-    if (rail?.compact && !rail.side.hasAttribute('data-drawer')) setOpen(false);
-  },[rail?.compact,rail?.side]);
-  return <div className="workspace-nav-group">
-    <Button type="button" fullWidth variant="light" radius="sm" className="solar-menu-trigger"
-      title={node.querySelector('summary').textContent.trim()}
-      aria-expanded={open} aria-controls={region} onPress={()=>{
-        const expandRail = rail?.compact && !rail.side.hasAttribute('data-drawer');
-        if (expandRail) rail.changeWidth(false);
-        const next = expandRail || !open;
-        groupChoices.set(key,next);
-        setOpen(next);
-      }}>
-      {children(node.querySelector('summary'))}
-      <span aria-hidden="true" className="solar-menu-chevron"/>
-    </Button>
-    <motion.div id={region} className="solar-menu-panel" inert={!open} aria-hidden={!open}
-      initial={false} animate={{gridTemplateRows:open?'1fr':'0fr'}}
-      transition={{duration:reduced?0:0.22,ease:[0.25,0.8,0.25,1]}}>
-      <div><div className="solar-menu-items">{children(node.lastElementChild)}</div></div>
-    </motion.div>
-  </div>;
+  const summary = node.querySelector('summary');
+  return <SidebarGroup title={summary.textContent.trim()} summary={children(summary)}
+    defaultOpen={groupChoices.get(key) ?? node.open} onToggle={next=>groupChoices.set(key,next)}>
+    {children(node.lastElementChild)}
+  </SidebarGroup>;
 }
 function ProfileMenu({node}) {
   const label = node.getAttribute('aria-label') || 'Account menu';
@@ -246,9 +259,13 @@ function WorkspaceLanguageSelect() {
 }
 function VceoBrand() {
   useInterfaceLanguage();
-  return <Button as="a" href="#/distributor/dashboard" className="brand vc-brand" variant="light" aria-label={'Ummukulsu AI · '+ui('Business workspace')}>
-    <Bot size={22} aria-hidden="true"/>
-    <span className="brand-text">Ummukulsu AI<small>{ui('Virtual CEO')}</small></span>
+  const company=window.Account.activeCompany;
+  const role=company?.role_label || (company && company.role!=='owner' ? window.Account.roleLabel(company.role) : ui('Business owner'));
+  const byline=ui('Powered by Ummukulsu');
+  return <Button as="a" href="#/distributor/dashboard" className="brand vc-brand" variant="light"
+    title={role} aria-label={role+' · '+byline}>
+    <UmmukulsuAvatar size={38}/>
+    <span className="brand-text"><bdi>{role}</bdi><small>{byline}</small></span>
   </Button>;
 }
 function WorkspaceIconButton({node}) {
@@ -449,16 +466,26 @@ function component(node) {
   }
   if (node.matches('a.boss-tool-link')) return <Button as="a" {...props} {...pressEvents} variant="flat"
     endContent={<ArrowUpRight size={15} aria-hidden="true"/>}>{children(node)}</Button>;
-  if (node.hasAttribute('data-vceo-bot')) return <Bot className="icon" size={20} aria-hidden="true"/>;
+  if (node.hasAttribute('data-business-more-icon')) return <BusinessMoreIcon path={node.dataset.businessMoreIcon}/>;
+  if (node.hasAttribute('data-vceo-bot')) return <UmmukulsuAvatar className="icon"/>;
   if (node.hasAttribute('data-vceo-brand')) return <VceoBrand/>;
+  if (node.matches('.workspace-header .header-actions') && contentPath?.startsWith('/distributor/')
+      && !window.Account.isDemo() && window.Account.activeCompany) {
+    const account=window.Account;
+    const key=JSON.stringify([account.user.id,account.activeCompany.id,account.activeCompany.role,account.session.permissions,contentPath]);
+    return <div {...props}><WorkspaceAssistant key={key} account={account}/>{children(node)}</div>;
+  }
   if (node.hasAttribute('data-vceo-navigation')) {
     const host=document.querySelector('main [data-vceo-workspace]');
     const headingHost=document.querySelector('.vc-bar [data-vceo-heading]');
+    const dashboard=contentPath==='/distributor/dashboard';
+    if (!host || !headingHost) return <OwnerNavigation view={dashboard?'business':null}>{children(node)}</OwnerNavigation>;
+    const initialView=dashboard ? 'chat' : new URLSearchParams((window.SolarNavigation || window.location).hash.split('?')[1]).get('view');
     const shortcutHost=document.querySelector('#app > .mobile-work-nav');
-    if (host && headingHost) return <VceoPanel key={JSON.stringify([window.Account.user.id, window.Account.activeCompany?.id, window.Account.session.permissions, window.Account.activeCompany?.lifecycle, window.Account.activeCompany?.osAccess?.unlocked])} host={host} headingHost={headingHost} shortcutHost={shortcutHost} closeMenu={() => {
+    return <VceoPanel key={JSON.stringify([window.Account.user.id, window.Account.activeCompany?.id, window.Account.session.permissions, window.Account.activeCompany?.lifecycle, window.Account.activeCompany?.osAccess?.unlocked])} initialView={initialView} host={host} headingHost={headingHost} shortcutHost={shortcutHost} closeMenu={() => {
       const side=document.querySelector('.vceo-sidebar');
       if (side?.classList.contains('open')) side.querySelector('.sidebar-close')?.click();
-    }}/>;
+    }}>{children(node)}</VceoPanel>;
   }
   if (node.matches('a.cd-all-products')) return <CatalogueModal/>;
   if (node.matches('.cd-language,.platform-language,.workspace-header label.language')) return <WorkspaceLanguageSelect/>;
@@ -588,11 +615,12 @@ function component(node) {
   if (tag === 'button' || (tag === 'a' && node.matches('.btn,.cd-next-action,.cd-call,.boss-banner-link,.boss-quick-action,.nav-item,.dashboard-profile-link,.business-bottom-link,.mobile-work-nav a,.cd-profile a,.boss-profile a'))) {
     const primary = node.matches('.primary,.cd-next-action,.cd-call,.ob-submit');
     if (node.matches('.received-quote-actions a')) props['aria-describedby']=node.closest('article').getAttribute('aria-labelledby');
-    if (node.closest('.sidebar') && node.matches('.nav-item,.dashboard-profile-link')) {
+    // Group items are converted after the legacy sidebar children are detached.
+    if (node.closest('.sidebar,.workspace-nav-group') && node.matches('.nav-item,.dashboard-profile-link')) {
       props.title ||= node.querySelector('span:not(.icon)')?.textContent.trim() || node.textContent.trim();
       if (node.matches('.dashboard-profile-link')) props.title = node.querySelector('small').textContent;
     }
-    if (node.matches('.sidebar a.active,.mobile-work-nav a.active')) props['aria-current'] = 'page';
+    if (node.matches('.sidebar a.active,.workspace-nav-group a.active,.mobile-work-nav a.active')) props['aria-current'] = 'page';
     return <Button {...props} {...pressEvents} as={tag} type={tag==='button' ? (node.getAttribute('type') || (node.form ? 'submit' : 'button')) : undefined}
       role={tag==='a'?'link':props.role} isDisabled={node.disabled} isIconOnly={node.matches('.icon-button')} color={primary?'primary':'default'} radius="md"
       variant={primary?'solid':node.matches('.secondary')?'flat':'light'}
@@ -729,7 +757,7 @@ function transitionInto(path, login) {
   // A nested product or file list may load independently inside an already usable page.
   awaitingPage = Boolean(main.querySelector(':scope > [data-solar-loading], :scope > [data-skeleton-kind]'));
   if (awaitingPage || reduced) return;
-  const elements = main.querySelectorAll(':scope > :not(nav, [hidden], .translation-note)');
+  const elements = main.querySelectorAll(':scope > :not(nav, [hidden], .translation-note, .precompany-dashboard:has(.overview-stage), .boss-home)');
   if (!elements.length) return;
   entrance = animate(Array.from(elements), {opacity:[0.45,1], translate:['0 7px','none']}, {
     duration:0.24, ease:[0.2,0.75,0.3,1]
@@ -948,18 +976,34 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
           chrome.push([host,children(source)]);
         }
       } else if (!navigationOnly) {
-        if (preserveContent) {
+        // The sidebar owns the chat and renders it into this existing host.
+        // Replacing #main during the Home mount would detach that portal.
+        if (host.querySelector('[data-vceo-workspace]')) continue;
+        const session = window.Account?.session;
+        const preview = session?.user?.emailVerified && session.user.accountType==='business'
+          && !session.activeCompany && !session.companies?.length;
+        const menu = path.replace(/^\/distributor\//,'');
+        if (preview && Object.hasOwn(previewMenus,menu) && host.querySelector(':scope > .activation-preview')) {
+          regions.push([host,<BusinessMenuPreview key={menu} menu={menu} pressEvents={pressEvents}/>]);
+          continue;
+        }
+        // The overview can also sit behind a live setup form or registration dialog.
+        const overview = host.querySelector(':scope > .precompany-dashboard');
+        if (preserveContent || overview) {
           liveControls = styleLiveControls(host);
+          if (overview) regions.push([overview,<BusinessOverview companies={session.companies || []}
+            charts={preview && path==='/distributor/dashboard'} pressEvents={pressEvents}/>]);
           for (const controls of host.querySelectorAll('[data-boss-controls]')) regions.push([controls,children(controls)]);
           if (host.matches('.platform-workspace-main')) {
             for (const form of host.querySelectorAll('form.release-form,form#market-filter,.market-pagination')) {
               regions.push([form,children(form)]);
             }
-            for (const wrap of host.querySelectorAll('.table-scroll,.table-wrap')) {
-              const table = wrap.firstElementChild;
-              if (wrap.childElementCount===1 && table?.matches('table') && simpleTable(table) && !table.querySelector('form,input,select,textarea,details')) {
-                regions.push([wrap,<ScreenTable node={table}/>]);
-              }
+          }
+          for (const wrap of host.querySelectorAll('.table-scroll,.table-wrap')) {
+            const table = wrap.firstElementChild;
+            if (wrap.childElementCount===1 && table?.matches('table') && simpleTable(table) && !table.querySelector('form,input,select,textarea,details')) {
+              const serverPaged=!!wrap.closest('.panel')?.nextElementSibling?.matches('.market-pagination,.commercial-pagination');
+              regions.push([wrap,<ScreenTable node={table} serverPaged={serverPaged}/>]);
             }
           }
           regions.push(...loadingRegions());
@@ -970,6 +1014,8 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
           }
           const directory = host.querySelector('[data-team-management],[data-employment-records-root]');
           if (directory) regions.push([directory,employeeDirectory(directory)]);
+          const review=host.querySelector('[data-import-review]');
+          if (review) regions.push([review,<ImportReview host={review}/>]);
           const imports = host.querySelector('[data-import-history]');
           if (imports) regions.push([imports,<ImportHistory/>]);
           const profileDetails = host.querySelector('[data-customer-profile-details]');

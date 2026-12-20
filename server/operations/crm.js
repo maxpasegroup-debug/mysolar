@@ -11,6 +11,7 @@ crm.use(growth);
 crm.get('/contacts/duplicates',controller.getContactsDuplicates);
 crm.post('/leads/:id/qualification',controller.postLeadsByIdQualification);
 crm.post('/contacts/:id/update',controller.postContactsByIdUpdate);
+crm.delete('/contacts/:id',controller.deleteUnusedContact);
 crm.post('/contacts',controller.postContacts);
 crm.post('/contacts/:id/link',controller.postContactsByIdLink);
 crm.post('/leads',controller.postLeads);

@@ -30,7 +30,7 @@ body.solar-dashboard-screen.business-workspace-screen.boss-active #boss-search:f
 body.solar-dashboard-screen.business-workspace-screen #boss-search .solar-input-wrap:focus-within {outline: 0}
 body.solar-dashboard-screen.business-workspace-screen .workspace-footer {border-color: var(--dashboard-line); color: var(--dashboard-muted)}
 
-body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platform-workspace-main) :is(.page-heading,.boss-welcome,.precompany-welcome) {
+body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platform-workspace-main) :is(.page-heading,.boss-welcome) {
   padding: 4px 0 8px;
   border: 0;
   border-radius: 0;
@@ -39,7 +39,7 @@ body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platf
   color: var(--dashboard-ink);
 }
 body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platform-workspace-main) .solar-heading::before {content: none}
-body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platform-workspace-main) :is(.page-heading,.boss-welcome,.precompany-welcome) h1 {
+body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platform-workspace-main) :is(.page-heading,.boss-welcome) h1 {
   margin: 0;
   font-family: var(--dashboard-font);
   font-size: clamp(1.65rem,2.55vw,2.5rem);
@@ -48,7 +48,7 @@ body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platf
   letter-spacing: -.045em;
   color: var(--dashboard-ink);
 }
-body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platform-workspace-main) :is(.page-heading,.precompany-welcome,.boss-welcome) p {
+body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platform-workspace-main) :is(.page-heading,.boss-welcome) p {
   color: var(--dashboard-muted);
 }
 body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platform-workspace-main) .eyebrow {color: var(--dashboard-muted)}
@@ -76,8 +76,8 @@ body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platf
   outline-color: var(--dashboard-ink);
 }
 body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platform-workspace-main) :is(.text-link,.table-link,.facility-status,.growth-price,.ba-cards h3,.ba-cards article>strong,.round-icon) {color: var(--dashboard-ink)}
-body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platform-workspace-main) :is(.stat-top,.stat-top svg,.stat-card>small,.table-foot,.precompany-sia small,.precompany-module small,.solar-os-status small,.solar-os-module small) {color: var(--dashboard-muted)}
-body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platform-workspace-main) :is(.info-callout,.commercial-notice,.ops-pipeline>section,.ops-form[data-filter],.commercial-rules,.commercial-history pre,.precompany-module-icon,.precompany-note,.round-icon,.ba-proposal,.own-automation-benefits article,.solar-os-template-grid article,.work-report-manager-note) {
+body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platform-workspace-main) :is(.stat-top,.stat-top svg,.stat-card>small,.table-foot,.solar-os-status small,.solar-os-module small) {color: var(--dashboard-muted)}
+body.solar-dashboard-screen.business-workspace-screen :is(.workspace-main,.platform-workspace-main) :is(.info-callout,.commercial-notice,.ops-pipeline>section,.ops-form[data-filter],.commercial-rules,.commercial-history pre,.round-icon,.ba-proposal,.own-automation-benefits article,.solar-os-template-grid article,.work-report-manager-note) {
   background: var(--dashboard-tile);
   color: var(--dashboard-ink);
   border: 0;
@@ -99,14 +99,12 @@ body.solar-dashboard-screen.business-workspace-screen :is(.workspace,.platform-w
   background: var(--dashboard-accent);
   color: var(--dashboard-ink);
 }
-body.solar-dashboard-screen.business-workspace-screen .workspace-main :is(.ops-metrics,.stats-grid) > :last-child,
-body.solar-dashboard-screen.business-workspace-screen .precompany-dashboard .precompany-next .btn.primary {
+body.solar-dashboard-screen.business-workspace-screen .workspace-main :is(.ops-metrics,.stats-grid) > :last-child {
   background: var(--dashboard-accent);
   color: var(--dashboard-ink);
 }
-body.solar-dashboard-screen.business-workspace-screen .workspace-main .precompany-sia {border-color: color-mix(in srgb, var(--dashboard-ink) 12%, transparent)}
-body.solar-dashboard-screen.business-workspace-screen .workspace-main :is(.solar-os-module,.ops-metric,.precompany-module) {transition: background-color .18s ease}
-body.solar-dashboard-screen.business-workspace-screen .workspace-main a:is(.solar-os-module,.ops-metric,.precompany-module):hover {background-color: var(--dashboard-tile)}
+body.solar-dashboard-screen.business-workspace-screen .workspace-main :is(.solar-os-module,.ops-metric) {transition: background-color .18s ease}
+body.solar-dashboard-screen.business-workspace-screen .workspace-main a:is(.solar-os-module,.ops-metric):hover {background-color: var(--dashboard-tile)}
 
 /* The owner's full-screen summary keeps the chart scale tied to actual sales values. */
 body.solar-dashboard-screen.business-workspace-screen.boss-active {
@@ -355,33 +353,19 @@ body.solar-dashboard-screen .platform-workspace-layout #main .page-heading {min-
 .platform-workspace-main .admin-search {display:grid; grid-template-columns: minmax(12rem,1.6fr) repeat(2,minmax(8.5rem,1fr)) auto; gap: 12px; align-items:end; margin: 0 0 20px}
 .platform-workspace-main .admin-search label {min-width:0; font-size: 1rem; font-weight: 600; color: var(--dashboard-muted)}
 .platform-workspace-main .admin-search :is(.solar-input-wrap,.platform-filter-trigger) {min-height: 44px; background: var(--dashboard-tile); border:0; border-radius:12px; box-shadow:none}
-.platform-workspace-main :is(.table-scroll,.table-wrap) {display:block; max-width:100%; min-width:0; overflow-x:auto; border-radius:12px}
-/* Keep native scrolling on wide tables and long directories without hover tracks. */
-@media (forced-colors: none) {
-  html:has(.platform-workspace-main table),
-  .platform-workspace-main:has(table),
-  .platform-content-pane,
-  .platform-workspace-main :is(.platform-table-viewport, .table-scroll, .table-wrap, table, :has(> table), .panel:has(table)) {
-    scrollbar-width: none;
-    &::-webkit-scrollbar {
-      display: none;
-      width: 0;
-      height: 0;
-    }
-  }
-}
+.platform-workspace-main :is(.table-scroll,.table-wrap) {display:block;max-width:100%;min-width:0;border-radius:12px}
 .platform-workspace-main table {border-collapse: separate; border-spacing:0; width:100%; font-size: 1rem; text-align:start}
 .platform-workspace-main table :is(td,th) {padding: 13px 14px; vertical-align:middle; line-height:1.45; text-align:start}
-.platform-workspace-main table th {font-size:.94rem; font-weight:650; white-space:nowrap}
+.platform-workspace-main table th {font-size:.94rem; font-weight:650; white-space:normal}
 .platform-workspace-main table td {border:0; border-bottom:1px solid var(--dashboard-tile)}
 .platform-workspace-main tbody tr:last-child td {border-bottom:0}
 .platform-workspace-main tbody tr:is(:hover,:focus-within) td {background: #f8f7f3}
 .platform-workspace-main .table-foot {display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0 0; font-size:1rem}
-.platform-workspace-main td summary {cursor:pointer; white-space:nowrap; font-weight:600}
-.platform-workspace-main td details[open] {min-width: 12rem}
+.platform-workspace-main td summary {cursor:pointer; white-space:normal; font-weight:600}
+.platform-workspace-main td details[open] {min-width:0}
 .platform-workspace-main .platform-records {margin-top:16px}
 .platform-workspace-main .admin-directory table {width:100%; min-width:0; table-layout:fixed}
-.platform-workspace-main .platform-records table {min-width: 35rem}
+.platform-workspace-main .platform-records table {min-width:0}
 .platform-workspace-main :is(.commercial-cards,.admin-review-grid,.market-editor-grid)>* {min-width:0}
 .platform-workspace-main pre {white-space:pre-wrap; overflow-wrap:anywhere}
 @media (min-width:901px) {
@@ -586,13 +570,12 @@ body.solar-dashboard-screen.business-workspace-screen .platform-workspace-naviga
   overflow:auto;
   overscroll-behavior:contain;
 }
-.platform-workspace-main :is(.platform-table-viewport,.table-scroll,.table-wrap) {
-  max-block-size:clamp(10rem,43dvh,36rem);
-  min-width:0;
-  overflow:auto;
-  overscroll-behavior:contain;
-  scroll-padding-block-start:3.25rem;
+/* Only the workspace pane scrolls. Each page of rows uses its natural height. */
+.solar-dashboard-screen #main :is(.platform-table-viewport,.table-scroll,.table-wrap) {
+  min-width:0;max-width:100%;overflow:visible;
 }
+.platform-workspace-layout #main table {table-layout:fixed;white-space:normal;overflow-wrap:anywhere}
+.platform-workspace-layout #main table th {white-space:normal}
 .platform-workspace-main :is(.platform-table-viewport,.table-scroll,.table-wrap):focus-visible {
   outline:2px solid var(--dashboard-action);
   outline-offset:-2px;
@@ -609,26 +592,6 @@ body.solar-dashboard-screen.business-workspace-screen .platform-workspace-naviga
   #app > .platform-workspace-layout {grid-template-rows:auto minmax(0,1fr)}
 }
 
-/* Give the table the remaining pane height. Short screens can still scroll to
-   the filters and the table independently when both cannot fit at once. */
-.platform-content-pane > #main:has([data-admin-page-view] table) {
-  display:flex;
-  flex-direction:column;
-  box-sizing:border-box;
-  height:100%;
-}
-.platform-workspace-layout #main:has([data-admin-page-view] table) :is(.subscription-directory,.admin-directory,[data-admin-page-view],.company-review-grid,.admin-definitions,.definition-results,.panel):has(.platform-table-viewport,.table-scroll) {
-  display:flex;
-  flex-direction:column;
-  flex:1 0 auto;
-}
-.platform-workspace-layout #main .subscription-directory {min-height:100%}
-.platform-workspace-layout #main [data-admin-page-view] :is(.platform-table-viewport,.table-scroll) {
-  flex:1 1 8rem;
-  min-height:8rem;
-  max-block-size:none;
-}
-.platform-workspace-layout #main:has([data-admin-page-view] table) > :is(.page-heading, header, form) {flex-shrink:0}
 .platform-workspace-layout #main :is(.admin-directory, .definition-heading, .definition-results, [data-admin-page-view] .panel:has(.table-scroll)) {padding-block:10px}
 .platform-workspace-layout #main :is(.commercial-search,.market-search):has(+ [data-admin-page-view]) {
   display:grid;
@@ -650,7 +613,7 @@ body.solar-dashboard-screen.business-workspace-screen .platform-workspace-naviga
   .platform-workspace-layout #main:has([data-admin-page-view] table) .admin-directory {
     display:grid;
     grid-template-columns:minmax(0,1fr) auto;
-    grid-template-rows:auto auto minmax(8rem,1fr);
+    grid-template-rows:auto auto auto;
     align-items:center;
     margin-bottom:0;
   }

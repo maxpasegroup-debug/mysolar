@@ -6,8 +6,15 @@ window.BossDashboard=(()=>{
  function enabled(){return !Account.isDemo()&&Account.activeCompany?.role==='owner';}
  // The pre-company business owner still owns the dashboard shell before setup.
  function vceoEligible(){if(Account.isDemo())return false;if(Account.activeCompany)return Account.activeCompany.role==='owner';const companies=Account.session.companies||[];return Boolean(Account.businessAccount)&&(companies.length===0||companies.some(company=>company.role==='owner'));}
-  function launcher(){return ``;}
- function navigation(){return launcher()+Workspace.navigationMarkup('/distributor/dashboard');}
+ // Keep explicit company, setup and read-only links on the original overview.
+ // Only the owner's normal Home entry opens the conversation.
+ function assistantPage(path){
+  if(path==='/distributor/vceo')return vceoEligible();
+  if(path!=='/distributor/dashboard'||!vceoEligible())return false;
+  if(!Account.activeCompany && Account.session.companies?.length)return false;
+  const query=new URLSearchParams(routeLocation.hash.split('?')[1]);
+  return query.get('view')!=='business' && !query.has('companies') && !query.has('setup') && !query.has('access');
+ }
  function header(){
   const person=Account.person();
   const searches=[['/distributor/customers','Customers'],['/distributor/orders','Orders'],['/distributor/inventory','Products & stock']].filter(([url])=>can(url));
@@ -53,7 +60,7 @@ window.BossDashboard=(()=>{
   ].filter(([url])=>can(url.split('?')[0]));
   const headerAction = trialNotice ? link('/distributor/activate','Review subscription','btn primary')
     : setup && can('/distributor/setup') ? link('/distributor/setup','Continue setup','btn primary')
-    : link('/distributor/vceo','<i data-vceo-bot></i> Ask Ummukulsu','btn primary');
+    : link('/distributor/vceo?view=chat','<i data-vceo-bot></i> Ask Ummukulsu','btn primary');
   return `<div class="boss-dashboard boss-home"><section class="boss-welcome ${trialNotice?'boss-trial-reminder':''}">
     <div><h1>Business overview</h1>${trialNotice?`<p role="status" aria-live="polite">${e(trialNotice)}</p>`:''}</div>
     <div data-boss-controls>${headerAction}</div></section><section class="boss-kpis" aria-label="Business summary">${kpi('Confirmed orders this month',summary.sales?money(summary.sales.current):null,'Order value incl. tax · not cash received','/distributor/reports?report=sales','wallet','mint')}${kpi('Active Quotations',summary.activeQuotations??null,'Draft/current issued · excludes converted','/distributor/quotations?view=active','file','blue')}${kpi('Orders Pending',orders?.value??null,'Confirmed, processing or partly fulfilled','/distributor/orders?view=pending','box','gold')}${kpi('Payments to Collect',data.outstanding!=null?money(data.outstanding):null,'Issued invoice balance · recorded receipts','/distributor/accounts?view=outstanding','wallet','rose')}</section><div class="boss-middle"><section class="boss-panel boss-sales"><div class="boss-panel-heading"><h2>Sales overview</h2>${can('/distributor/reports')?link('/distributor/reports?report=sales','Report '+icon('arrow')):''}</div>${chart(summary.sales)}</section><section class="boss-panel boss-team"><div class="boss-panel-heading"><h2>Team</h2>${can('/distributor/team')?link('/distributor/team','View all'):''}</div>${team?`<div class="boss-team-stat">${icon('users')}<div><strong>${e(team.activeEmployees)}</strong><span>Active employees</span></div></div>${team.overdueTasks!==null?`<a class="boss-team-stat" href="#/distributor/tasks?view=overdue">${icon('clock')}<div><strong>${e(team.overdueTasks)}</strong><span>Tasks overdue</span></div></a>`:''}${summary.workspacePlan?`<p class="boss-note">${e(planDescription(summary.workspacePlan))}. Planned positions are not active employees.</p>`:''}`:'<p class="boss-note">Team summary is unavailable for your access.</p>'}</section><section class="boss-panel boss-attention"><div class="boss-panel-heading"><h2>Needs attention</h2>${can('/distributor/reports')?link('/distributor/reports?report=delays','Delays report'):''}</div><div class="boss-attention-list">${attention.length?attention.map(([url,label,count,note,symbol])=>link(url,`<span class="boss-attention-icon">${icon(symbol)}</span><span><strong>${e(label)}</strong><small>${e(note)}</small></span>${count!==null?`<b>${e(count)}</b>`:''}${icon('chevron')}`,'boss-attention-item')).join(''):'<p class="boss-unavailable">No flagged items.</p>'}</div></section></div><div class="boss-bottom">
@@ -65,5 +72,5 @@ window.BossDashboard=(()=>{
  document.addEventListener('submit',event=>{if(event.target.id!=='boss-search')return;event.preventDefault();const f=event.target;const target=f.elements.destination.value;if(!['/distributor/customers','/distributor/orders','/distributor/inventory'].includes(target)||!can(target))return;routeLocation.hash=target+'?search='+encodeURIComponent(f.elements.search.value.trim());});
  document.addEventListener('click',event=>{if(!event.target.closest('.boss-profile'))document.querySelector('.boss-profile')?.removeAttribute('open');});
  document.addEventListener('keydown',event=>{if(event.key==='Escape'){const profile=document.querySelector('.boss-profile[open]');if(profile){profile.removeAttribute('open');profile.querySelector('summary').focus();}}});
- return {enabled,vceoEligible,launcher,navigation,header,page,setupPage};
+ return {enabled,vceoEligible,assistantPage,header,page,setupPage};
 })();

@@ -1,3 +1,5 @@
+import {ownerReply} from './owner-records.js';
+import {employeeReview} from '../../shared/vceo-owner.js';
 import {rosterCounts} from '../team/directory.js';
 import {Bindings,has,scope} from '../operations/core.js';
 import {salesSourcePredicate} from '../team/access.js';
@@ -41,6 +43,8 @@ async function customerStatus(db,ctx) {
 // A mention in chat is a draft, even when an earlier reply claimed success.
 export async function recordReply(db,ctx,intent) {
   const {kind,draft,correct} = intent;
+  if (['setup','section','records','capabilities'].includes(kind) ||
+      ctx.channel==='setup' && ['add','draft','team'].includes(kind)) return ownerReply(db,ctx,intent);
   if (kind==='clarify') return {text:'Which person do you mean? Please give me their name.'};
   const name = (draft?.name || intent.name)?.replace(/^[a-z]/,letter=>letter.toUpperCase());
   const shift = draft?.shift.replace(/^(day|night)shift$/i,'$1 shift');
@@ -50,9 +54,9 @@ export async function recordReply(db,ctx,intent) {
   const actions = !company ? [setup] : canAdd ? [add] : has(ctx,'members.read') ? [team] : [];
   if (kind==='add' || kind==='draft') {
     const intro = draft ? 'These details are a draft for '+summary+'. ' : '';
-    const next = !company ? 'Set up your company first.' : canAdd
-      ? 'Use Add employee to review and save the details.' : 'Ask the company owner to review the details.';
-    return {text:intro+'I can’t add employees from chat. '+next,actions};
+    if (canAdd && ctx.role==='owner') return {text:intro+'Review the employee details and access before saving.',actions,
+      review:employeeReview(ctx.companyId,intent)};
+    return {text:intro+'Ask the company owner to review and add this employee.',actions};
   }
   const recall = (draft ? 'You mentioned '+summary+' in this chat. ' : '') +
     (correct ? 'I was wrong to say I added them. I didn’t change your roster. ' : draft ? 'That didn’t create an employee record. ' : '');

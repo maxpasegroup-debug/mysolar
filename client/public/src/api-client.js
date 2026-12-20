@@ -42,6 +42,13 @@ globalThis.SolarApi = (() => {
       headers:{...options.headers, 'Content-Type':'application/json', 'X-CSRF-Token':token},
       body:JSON.stringify(graph || options.body)
     });
+    if (options.responseType === 'blob') {
+      if (response.ok) return {response, data:await response.blob()};
+      let failure = {};
+      try { failure = await response.json(); } catch { /* Use the generic error below. */ }
+      if (failure?.error?.code === 'CSRF_REJECTED') token = '';
+      return {response, data:failure};
+    }
     let data = await response.json();
     if (graph && data.errors?.length) {
       const error = data.errors[0];

@@ -14,7 +14,7 @@ function pagePolicy(nonce) {
     "default-src 'self'",
     ["script-src", "'self'", "'nonce-" + nonce + "'", ...(development ? ["'unsafe-eval'"] : [])].join(' '),
     "style-src 'self' 'unsafe-inline'",
-    ["img-src", "'self'", 'data:', 'blob:', ...imageOrigins].join(' '),
+    ["img-src", "'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org', ...imageOrigins].join(' '),
     "font-src 'self'", "media-src 'self' blob:", "connect-src 'self'",
     "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'none'",
     "form-action 'self'", "frame-ancestors 'none'", "frame-src 'self' blob: https://www.openstreetmap.org"

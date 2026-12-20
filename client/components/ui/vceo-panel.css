@@ -10,17 +10,19 @@ body.solar-dashboard-screen .sidebar.vceo-sidebar:not([data-drawer]) {
   padding: 14px 12px;
 }
 body.solar-dashboard-screen .vceo-sidebar .sidebar-brand {margin:0 4px 12px}
-body.solar-dashboard-screen .vceo-sidebar .vc-brand {gap:10px;text-align:start}
-body.solar-dashboard-screen .vceo-sidebar .vc-brand svg {
-  box-sizing:content-box;
-  flex:none;
-  padding:8px;
-  border-radius:50%;
-  background:var(--dashboard-accent);
-  color:var(--dashboard-action);
+body.solar-dashboard-screen .sidebar .vc-brand {gap:10px;text-align:start;height:auto;min-height:40px}
+body.solar-dashboard-screen .sidebar:not(.vceo-sidebar) .vc-brand {gap:6px}
+body.solar-dashboard-screen .sidebar:not(.vceo-sidebar) .vc-brand .brand-text small {font-size:10px;line-height:1.2}
+.vc-ummukulsu-avatar {
+  display:block;flex:none;overflow:hidden;border-radius:50%;background:var(--dashboard-accent);
 }
-body.solar-dashboard-screen .vceo-sidebar .vc-brand .brand-text {font-size:16px;letter-spacing:-.025em}
-body.solar-dashboard-screen .vceo-sidebar .vc-brand .brand-text small {
+.vc-brand > .vc-ummukulsu-avatar {max-width:none}
+body.solar-dashboard-screen .sidebar .nav-item > .icon.vc-ummukulsu-avatar {
+  width:23px;height:23px;margin-inline:-3px;
+}
+body.solar-dashboard-screen .sidebar .vc-brand .brand-text {font-size:15px;letter-spacing:-.025em;white-space:normal}
+.sidebar .vc-brand bdi {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.solar-dashboard-screen .sidebar .vc-brand .brand-text small {
   display:block;
   font-size:11px;
   line-height:1.4;
@@ -29,15 +31,30 @@ body.solar-dashboard-screen .vceo-sidebar .vc-brand .brand-text small {
   font-weight:500;
 }
 body.solar-dashboard-screen .sidebar.vceo-sidebar .vc-nav {gap:3px;scrollbar-width:thin}
-body.solar-dashboard-screen .sidebar.vceo-sidebar:not([data-compact]) .nav-item {
+body.solar-dashboard-screen .sidebar.vceo-sidebar:is(:not([data-compact]),[data-drawer]) :is(.nav-item,.solar-menu-trigger) {
   min-height:clamp(35px,4.9vh,44px);
   padding:8px 11px;
   gap:10px;
   font-size:13px;
   border-radius:9px;
 }
-body.solar-dashboard-screen .sidebar.vceo-sidebar .nav-item.vc-return {margin-top:12px}
-body.solar-dashboard-screen .vceo-sidebar .workspace-person.vc-owner {width:100%;min-width:0;height:auto;text-align:start}
+.vc-nav .workspace-nav-group {flex:none}
+.vc-nav-divider {flex:none;height:1px;margin:9px 11px;background:var(--dashboard-line)}
+.vceo-sidebar .vc-company {flex:none;min-width:0;padding:8px 2px 0}
+.vc-company [data-home-company-menu] {display:block;min-width:0}
+body.solar-dashboard-screen .vceo-sidebar .vc-company [data-home-company-trigger] {
+  display:flex;width:100%;min-width:0;gap:8px;justify-content:space-between;padding-inline:12px;font-size:12px;
+  background:var(--dashboard-tile);color:var(--dashboard-action);
+}
+.vc-company [data-home-company-trigger] svg {flex:none}
+.vc-company .home-company-name {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.vceo-sidebar .vc-account-links {display:flex;align-items:center;gap:4px}
+body.solar-dashboard-screen .vceo-sidebar .workspace-person.vc-owner {flex:1;min-width:0;height:auto;text-align:start}
+body.solar-dashboard-screen .vceo-sidebar .vc-account-links [data-account-action] {color:var(--dashboard-action);flex:none}
+body.solar-dashboard-screen .vceo-sidebar .vc-account-links [data-account-action]:hover {background:var(--dashboard-tile)}
+.vceo-sidebar[data-compact]:not([data-drawer]) .vc-company {display:none}
+.vceo-sidebar[data-compact]:not([data-drawer]) .vc-account-links {flex-direction:column}
+.vceo-sidebar .vc-account-links :focus-visible {outline:2px solid var(--dashboard-action);outline-offset:2px}
 body.solar-dashboard-screen.business-workspace-screen .workspace:has(.vc-bar) .workspace-main {
   max-width:none;
   padding:clamp(18px,2.45vw,38px);
@@ -56,7 +73,7 @@ body.solar-dashboard-screen.business-workspace-screen .workspace-header.vc-bar {
   box-shadow:var(--dashboard-glass-shadow);
 }
 .vc-bar-menu {display:none}
-.vc-bar-tools,.vc-bar [data-vceo-heading],.vc-heading,.vc-chat-header,.vc-assistant,.vc-section-heading {
+.vc-bar-tools,.vc-bar [data-vceo-heading],.vc-heading,.vc-chat-header,.vc-section-heading {
   display:flex;
   align-items:center;
   gap:10px;
@@ -152,14 +169,6 @@ body.solar-dashboard-screen #app .vc-workspace a.vc-primary {color:var(--dashboa
 .vc-section-heading .vc-link {padding:4px;background:transparent}
 .vc-welcome {display:flex;align-items:center;gap:16px;padding:clamp(20px,2.1vw,34px)}
 .vc-welcome>div {flex:1;min-width:0}
-.vc-welcome>svg,.vc-assistant>svg {
-  flex:none;
-  box-sizing:content-box;
-  padding:12px;
-  color:var(--dashboard-action);
-  background:var(--dashboard-accent);
-  border-radius:50%;
-}
 .vc-welcome h2 {margin:0 0 4px;font-size:clamp(1.25rem,2vw,1.65rem);letter-spacing:-.04em}
 .vc-welcome .vc-link,.vc-tint .vc-link {background:var(--dashboard-paper)}
 .vc-panel>p+:is(.vc-link,.vc-primary),.vc-panel>.vc-metrics+.vc-link {margin-top:14px}
@@ -245,7 +254,7 @@ body.solar-dashboard-screen #app .vc-workspace a.vc-primary {color:var(--dashboa
   .vc-workspace,.vc-detail,.vc-stack,.vc-priorities {gap:14px}
   .vc-playbooks {grid-template-columns:minmax(0,1fr)}
   .vc-welcome {align-items:start;gap:12px;flex-wrap:wrap;padding:17px}
-  .vc-welcome>svg {padding:8px}
+  .vc-welcome>.vc-ummukulsu-avatar {width:44px;height:44px}
   .vc-welcome .vc-link {width:100%}
   .vc-record-group li {gap:8px}
   .vc-record-group li>.vc-state {max-width:36%}
@@ -253,4 +262,44 @@ body.solar-dashboard-screen #app .vc-workspace a.vc-primary {color:var(--dashboa
 }
 @media(prefers-reduced-motion:reduce) {
   .vc-workspace *, .vc-nav *, .vc-bar *, .vc-shortcut {scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+
+/* The assistant opens over the current business screen, including narrow drawers. */
+body.solar-dashboard-screen .workspace-header .vc-page-trigger {
+  display:inline-flex;flex:none;gap:7px;min-width:38px;height:38px;font-size:13px;font-weight:600;
+  background:var(--dashboard-accent);color:var(--dashboard-action);border:0;
+}
+.vc-page-assistant {
+  width:min(100vw,490px);height:100dvh;max-height:100dvh;color:var(--dashboard-ink);
+  background:var(--dashboard-floating-glass);backdrop-filter:var(--dashboard-blur);
+  box-shadow:var(--dashboard-glass-shadow);overflow:hidden;
+}
+.vc-page-assistant .vc-page-heading {display:flex;align-items:center;padding:12px 14px 12px 20px;gap:8px}
+.vc-page-heading>div {display:flex;justify-content:flex-end;align-items:center;margin-inline-start:auto}
+.vc-page-heading .vc-new-chat {min-width:36px;height:36px;color:white;background:var(--dashboard-action);border-radius:50%}
+.vc-page-heading .vc-new-chat span {display:none}
+.vc-page-assistant .vc-workspace {display:grid;min-height:0;flex:1;padding:0;align-items:stretch;grid-template-rows:minmax(0,1fr)}
+.vc-page-assistant .vc-chat-layout {grid-template-columns:minmax(0,1fr)}
+.vc-page-assistant .vc-chat {--chat-pad:14px}
+.vc-page-assistant .vc-prompts {grid-template-columns:minmax(0,1fr)}
+.vc-page-assistant .vc-suggestions {padding:20px}
+.vc-page-assistant .vc-chat .vc-suggestions h3 {font-size:1.45rem}
+.vc-page-assistant .vc-message {max-width:100%}
+.vc-page-assistant .vc-compose .vc-write-bar {flex-wrap:wrap}
+.vc-page-assistant .vc-compose .vc-editor {min-width:120px}
+.vc-page-assistant .vc-compose .vc-chat-footer {margin-inline-start:auto}
+.vc-page-assistant .vc-review {max-width:100%;height:auto;min-height:36px;white-space:normal;padding-block:7px}
+.vc-page-assistant .vc-page-refresh {
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:4px 14px;background:var(--dashboard-tile);font-size:12px
+}
+.vc-page-assistant button:focus-visible,.workspace-header .vc-page-trigger:focus-visible {
+  outline:2px solid var(--dashboard-action);outline-offset:2px
+}
+@media(max-width:1250px){
+  body.solar-dashboard-screen .workspace-header .vc-page-trigger {width:34px;min-width:34px;height:34px;padding:0}
+  .workspace-header .vc-page-trigger span {display:none}
+}
+@media(max-width:540px){
+  body.solar-dashboard-screen .workspace-header .header-actions:has(.vc-page-trigger) {gap:4px}
 }

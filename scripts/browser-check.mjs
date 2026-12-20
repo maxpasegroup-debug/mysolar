@@ -536,7 +536,7 @@ try{
  else if(process.env.BROWSER_EXPORTS_ONLY){growthFixture='customer-journey';await evaluate('Account.refresh()');await runCustomerExportChecks();}
  else if(process.env.BROWSER_OWNER_SALES_TV_ONLY){
   growthFixture='owner-today';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
-  await navigate('/distributor/dashboard');await wait('!!document.querySelector(".boss-sales-plot")');
+  await navigate('/distributor/dashboard?view=business');await wait('!!document.querySelector(".boss-sales-plot")');
   await checkTvSalesOverview();
  }
  else if(process.env.BROWSER_SIGNIN_ONLY){growthFixture='signin';await evaluate('Account.refresh()');await checkEmailAccess();await checkPasswordReset();}
@@ -898,10 +898,10 @@ try{
 
  growthFixture='owner-today';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
  for(const [width,height] of [[1366,768],[1440,900],[1536,864],[390,844],[768,1024],[1024,768]]){
-  await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<768});await evaluate('Account.invalidate();render()');await navigate('/distributor/dashboard');await wait('!!document.querySelector(".boss-dashboard")');
-  check('Boss dashboard brand and white sidebar '+width+'x'+height,await evaluate('document.querySelector(".boss-sidebar img.site-logo")?.alt==="MY SOLAR" && getComputedStyle(document.querySelector(".boss-sidebar")).backgroundColor==="rgb(255, 255, 255)"'));
+  await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<768});await evaluate('Account.invalidate();render()');await navigate('/distributor/dashboard?view=business');await wait('!!document.querySelector(".boss-dashboard")');
+  check('Boss dashboard divider and white sidebar '+width+'x'+height,await evaluate('!document.querySelector(".vceo-sidebar img.site-logo") && document.querySelector(".vceo-sidebar .vc-nav-divider")?.getBoundingClientRect().height===1 && getComputedStyle(document.querySelector(".vceo-sidebar")).backgroundColor==="rgba(255, 255, 255, 0.88)"'));
   check('Boss dashboard readable layout fits '+width+'x'+height,await evaluate('document.documentElement.scrollWidth<=innerWidth+2'+(width>1100?' && document.documentElement.scrollHeight<=innerHeight+2':'')));
-  check('Boss real fixture metrics and assistant action '+width,await evaluate('document.querySelectorAll(".boss-kpi").length===4 && document.querySelector(".boss-team").textContent.includes("3") && document.querySelector(".boss-welcome").textContent.includes("Ask Ummukulusu") && document.querySelector(".boss-sales").textContent.includes("not cash received")'));
+  check('Boss real fixture metrics and assistant action '+width,await evaluate('document.querySelectorAll(".boss-kpi").length===4 && document.querySelector(".boss-team").textContent.includes("3") && document.querySelector(".boss-welcome").textContent.includes("Ask Ummukulsu") && document.querySelector(".boss-sales").textContent.includes("not cash received")'));
   check('Boss panels do not clip content '+width,await evaluate('[...document.querySelectorAll(".boss-panel")].every(n=>n.scrollHeight<=n.clientHeight+2 && n.scrollWidth<=n.clientWidth+2)'));
   if(width===1366){
    await evaluate(`document.querySelector('.solar-menu-trigger').focus()`);
@@ -916,11 +916,11 @@ try{
   if(width<=1100){
    // Fresh route mount can still be within the existing 200ms drawer transition.
    // Assert its settled closed position, not an arbitrary 150ms animation frame.
-   await wait('document.querySelector(".boss-sidebar").getBoundingClientRect().right<=1');
-   check('Boss tablet/mobile sidebar does not cover content when closed '+width,await evaluate('document.querySelector(".boss-sidebar").getBoundingClientRect().right<=1 && document.querySelector(".boss-header .mobile-toggle").getBoundingClientRect().width>0'));
+   await wait('document.querySelector(".vceo-sidebar").getBoundingClientRect().right<=1');
+   check('Boss tablet/mobile sidebar does not cover content when closed '+width,await evaluate('document.querySelector(".vceo-sidebar").getBoundingClientRect().right<=1 && document.querySelector(".boss-header .mobile-toggle").getBoundingClientRect().width>0'));
    await evaluate('document.querySelector(".boss-header .mobile-toggle").click()');await delay(350);
-   check('Boss mobile drawer remains above scrim and accepts navigation',await evaluate('(()=>{const a=document.querySelector(".boss-sidebar.open .nav-item"),r=a.getBoundingClientRect();return a.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})()'));
-   await evaluate('document.querySelector(".boss-sidebar .sidebar-close").click()');await delay(350);
+   check('Boss mobile drawer remains above scrim and accepts navigation',await evaluate('(()=>{const a=document.querySelector(".vceo-sidebar.open .nav-item"),r=a.getBoundingClientRect();return a.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})()'));
+   await evaluate('document.querySelector(".vceo-sidebar .sidebar-close").click()');await delay(350);
    if(width<768){await evaluate('document.querySelector(".boss-footnote").scrollIntoView({block:"end"})');
    check('Boss mobile final actions clear the fixed work navigation',await evaluate('document.querySelector(".boss-footnote").getBoundingClientRect().bottom<=document.querySelector(".mobile-work-nav").getBoundingClientRect().top'));}
    await evaluate('window.scrollTo(0,0)');
@@ -942,7 +942,7 @@ try{
   for(const label of ['Sales','More']){
    await evaluate(`[...document.querySelectorAll('.solar-menu-trigger')].find(b=>b.textContent.trim()===${JSON.stringify(label)}).click()`);
   }
-  await wait("document.querySelectorAll('.solar-menu-trigger[aria-expanded=true]').length===2 && document.querySelector('.boss-sidebar nav').scrollHeight>document.querySelector('.boss-sidebar nav').clientHeight");
+  await wait("document.querySelectorAll('.solar-menu-trigger[aria-expanded=true]').length===2 && document.querySelector('.vceo-sidebar nav').scrollHeight>document.querySelector('.vceo-sidebar nav').clientHeight");
   check('expanding business sections preserves menu width at '+width,(await sidebarGeometry()).group===before.group);
   await evaluate(`document.querySelector('.sidebar a[href="#/distributor/quotations"]').click()`);
   await wait("currentPath==='/distributor/quotations' && !!document.querySelector('.workspace-nav-group')");
@@ -953,8 +953,8 @@ try{
  for(const mode of ['owner-today','employee-today','setup']){
   growthFixture=mode;await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
   for(const width of [360,390,768,1024,1280,1440]){
-   await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});await evaluate('Account.invalidate();render()');await navigate(mode==='setup'?'/distributor/setup':'/distributor/dashboard');
-   await wait(mode==='setup'?`!!document.getElementById('org-business')`:`document.querySelector('h1')?.textContent.includes(${JSON.stringify(mode==='owner-today'?'Boss!':'My work today.')})`);
+   await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});await evaluate('Account.invalidate();render()');await navigate(mode==='setup'?'/distributor/setup':mode==='owner-today'?'/distributor/dashboard?view=business':'/distributor/dashboard');
+   await wait(mode==='setup'?`!!document.getElementById('org-business')`:`document.querySelector('h1')?.textContent.includes(${JSON.stringify(mode==='owner-today'?'Business overview':'My work today.')})`);
    check('distributor OS shell '+mode+' at '+width+'px uses the shared warm gray dashboard canvas',await evaluate('document.body.classList.contains("distributor-os") && getComputedStyle(document.querySelector(".workspace-header")).backgroundColor==="rgb(230, 227, 222)"'));
    check(`${mode} at ${width}px avoids horizontal overflow`,await evaluate('document.documentElement.scrollWidth<=innerWidth+2'));
    if(mode==='setup')check(`installer preset at ${width}px suggests installations without saving`,await evaluate(`document.querySelector('#org-business [name=services][value=rooftop_installation]').checked && !document.querySelector('#org-business [name=services][value=solar_panels]').checked`));
@@ -984,9 +984,9 @@ try{
 
  for(const width of [360,390,768,1024,1280,1440]){
   await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});
-  await navigate('/distributor/dashboard');await wait(`!!document.querySelector('.workspace-facilities')`);
+  await navigate('/distributor/dashboard?view=business');await wait(`!!document.querySelector('.workspace-facilities')`);
   check(`setup dashboard shows three truthful facilities at ${width}px`,await evaluate(`document.querySelectorAll('.facility-card').length===3 && document.querySelector('main').textContent.includes('Setup in progress') && !document.querySelector('main').textContent.includes('Company active') && document.documentElement.scrollWidth<=innerWidth+2`));
-  check(`new owners receive the white dashboard sidebar at ${width}px`,await evaluate(`document.body.classList.contains("boss-active") && !!document.querySelector(".boss-setup") && getComputedStyle(document.querySelector(".boss-sidebar")).backgroundColor==="rgb(255, 255, 255)" && !document.querySelector(".boss-sales") && ![...document.querySelectorAll("main a")].some(a=>a.getAttribute("href")==="#/distributor/new?kind=orders")`));
+  check(`new owners receive the white dashboard sidebar at ${width}px`,await evaluate(`document.body.classList.contains("boss-active") && !!document.querySelector(".boss-setup") && getComputedStyle(document.querySelector(".vceo-sidebar")).backgroundColor==="rgba(255, 255, 255, 0.88)" && !document.querySelector(".boss-sales") && ![...document.querySelectorAll("main a")].some(a=>a.getAttribute("href")==="#/distributor/new?kind=orders")`));
   if([390,1440].includes(width))await writeFile(resolve(output,'setup-dashboard-'+width+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
   await navigate('/distributor/public-profile');await wait(`document.querySelector('main').textContent.includes('Prepare your listing')`);
   check(`public profile manager at ${width}px preserves publication boundary`,await evaluate(`!document.querySelector('main a[href^="#/storefront?company="]') && document.documentElement.scrollWidth<=innerWidth+2`));
@@ -999,7 +999,7 @@ try{
 
 
  for(const [width,height] of [[1366,768],[1440,900],[1536,864]]){
-  await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await navigate('/distributor/dashboard');await wait('!!document.querySelector(".boss-setup")');
+  await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await navigate('/distributor/dashboard?view=business');await wait('!!document.querySelector(".boss-setup")');
   check('Boss setup fits desktop without clipping '+width+'x'+height,await evaluate('document.documentElement.scrollHeight<=innerHeight+2 && document.documentElement.scrollWidth<=innerWidth+2 && [...document.querySelectorAll(".boss-setup-main>.boss-panel")].every(n=>n.scrollHeight<=n.clientHeight+2)'));
   await writeFile(resolve(output,'boss-setup-'+width+'x'+height+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
  }
@@ -1231,7 +1231,7 @@ try{
 
  growthFixture='trial-locked';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
  for(const [width,height] of [[1366,768],[1440,900],[1536,864]]){
-  await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await navigate('/distributor/dashboard');await wait('!!document.querySelector(".boss-setup")');
+  await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await navigate('/distributor/dashboard?view=business');await wait('!!document.querySelector(".boss-setup")');
   check('active company without trial gets truthful compact Boss home '+width,await evaluate('document.querySelector(".boss-welcome").textContent.includes("Your company is ready") && !document.querySelector(".boss-kpis").textContent.includes("Confirmed orders") && document.documentElement.scrollHeight<=innerHeight+2 && document.documentElement.scrollWidth<=innerWidth+2'));
  }
  for(const mode of ['locked','expired']){
@@ -1252,7 +1252,7 @@ try{
  for(const mode of ['day4','day5','day7']){
   growthFixture='trial-'+mode;await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
   for(const [width,height] of [[390,844],[1440,900]]){
-   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<768});await navigate('/distributor/dashboard');await wait('!!document.querySelector(".boss-dashboard:not(.boss-setup)")');
+   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<768});await navigate('/distributor/dashboard?view=business');await wait('!!document.querySelector(".boss-dashboard:not(.boss-setup)")');
    check('trial top reminder '+mode+' '+width,await evaluate('!!document.querySelector(".boss-trial-reminder") === '+(mode!=='day4')));
    check('trial dashboard reminder readable without horizontal overflow '+mode+' '+width,await evaluate('document.documentElement.scrollWidth<=innerWidth+2 && '+(width===1440?'document.documentElement.scrollHeight<=innerHeight+2':'true')));
    if(mode!=='day4')check('reminder claims no scheduled charge '+mode+' '+width,await evaluate('document.querySelector(".boss-welcome [role=status]").textContent.includes("No automatic charge is scheduled")'));

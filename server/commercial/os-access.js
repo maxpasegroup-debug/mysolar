@@ -11,6 +11,10 @@ export async function osGate(db,ctx,req){
  const a=await osAccess(db,ctx.companyId);if(!a.managed)return false;
  const path=req.originalUrl.split('?')[0].replace(/\/{2,}/g,'/').replace(/^\/api\/companies\/current\/?/,'');
  if(freeOsPath(path))return true;
+ // Only the manual reply action is part of pre-activation setup. The SIA
+ // controller rechecks the owner's setup permission and verified account.
+ if(path==='sia/translate' && req.method==='POST' && !req.body?.voiceMode && ctx.role==='owner'
+   && ['draft','onboarding','pending_review'].includes(ctx.lifecycle))return true;
  if(a.unlocked)return false;
  if(path.includes('/revoke')||/^members\//.test(path)&&['suspended','removed'].includes(req.body?.status)||/^offers\//.test(path)&&['unpublish','deactivate'].includes(req.body?.action)||/^domains\//.test(path)&&['suspend','remove'].includes(req.body?.action))return false;
  if(['GET','HEAD'].includes(req.method)&&(a.hadAccess||/^enquiries(?:\/|$)/.test(path)||['operations/notifications','audit','members','team'].includes(path)))return false;

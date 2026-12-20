@@ -24,6 +24,10 @@
       <p>MY SOLAR retained the simplified district geometry, added bounding boxes and state names, matched district names to the local directory, and converted the features to compressed GeoJSON. New or renamed districts may be missing from this edition. <a href="/api/public/locations/district-boundaries.geojson.gz" download>Download the derived district database (GeoJSON, gzip, ODbL 1.0)</a>.</p>
     </section>
     <section>
+      <h2>Service area search</h2>
+      <p>Area names and reference points come from the <a href="https://download.geonames.org/export/dump/IN.zip">GeoNames India extract</a> of 19 December 2026, under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, and the Department of Posts, Government of India, <a href="https://www.data.gov.in/catalog/all-india-pincode-directory-through-webservice">All India Pincode Directory</a> under the <a href="https://www.data.gov.in/Godl">Government Open Data License – India</a> (<a href="https://github.com/dropdevrahul/pincodes-india">May 2024 CSV copy</a>). MY SOLAR cleaned names, excluded historical places and filtered post office points against the published postal boundaries. PIN search uses a head office or a representative point inside the postal boundary. Distances use these points and do not describe the full extent of each locality.</p>
+    </section>
+    <section>
       <h2>Delivery PIN boundaries</h2>
       <p>Delivery PIN detection uses the Department of Posts, Government of India, <a href="https://www.data.gov.in/catalog/all-india-pincode-boundary-geo-json">All India PIN Code Boundary geo-json</a>, published under the <a href="https://www.data.gov.in/Godl">Government Open Data License – India</a>. MY SOLAR indexed the 19,312 published postal areas from the <a href="https://github.com/ramSeraph/indian_admin_boundaries/releases/tag/postal">May 2025 GeoJSON Lines copy</a> for local lookup. The customer's coordinates are processed by MY SOLAR.</p>
     </section>

@@ -1,5 +1,6 @@
 import { HttpError } from '../errors.js';
 import { choice } from '../validation.js';
+import {canManagePreview, changePreviewRecord} from './preview-records.js';
 
 const cities = ['Kochi','Kozhikode','Thrissur','Kottayam','Kollam','Kannur','Alappuzha','Palakkad','Munnar'];
 const names = ['Sunleaf','Daybreak','Blue Horizon','Sunridge','Helio','Brightline','Everlight','Suncove','Rayfield','Solara','Lightwave','Sunrise'];
@@ -11,6 +12,7 @@ const company = i => pick(names,i) + ' ' + pick(cities,i) + ' ' + pick(['Solar',
 const person = i => pick(people,i) + ' ' + pick(['Das','Rao','Roy','Sen','Nair','Kumar','Paul','Bose','Shah'], i);
 const project = i => pick(products,i);
 const part = i => pick(parts,i);
+export const sampleValues = {company, person, project, part, city: i => pick(cities,i)};
 const section = (label, prefix, title, states, price = 0) => ({label,prefix,title,states,price});
 const sales = {
   quotations: section('Quotations','QTN',project,['Sent','Accepted','Expired','In review'],125000),
@@ -64,7 +66,7 @@ export async function readPrivateDemo(db,user,query) {
   const section = choice(query.section ?? keys[0],keys,'section');
   const readSections = async () => (await db.query(`SELECT section,jsonb_array_length(records) AS count,
     CASE WHEN section=$3 THEN records END AS items FROM private_demo_sections
-    WHERE user_id=$1 AND view_name=$2`, [user.id,view,section])).rows;
+    WHERE user_id=$1 AND view_name=$2 AND section=ANY($4::text[])`, [user.id,view,section,keys])).rows;
   let rows = await readSections();
   // The route holds the signed-in user's row lock throughout this transaction.
   const existing = new Set(rows.map(row => row.section));
@@ -79,11 +81,20 @@ export async function readPrivateDemo(db,user,query) {
   }
   const items = rows.find(row=>row.section===section)?.items;
   if (!items) throw new HttpError(409,'DEMO_REFRESH','Refresh the page to prepare your private demo.');
-  return {view,section,items,sections:keys.map(id=>({id,label:definitions[id].label,count:rows.find(row=>row.section===id)?.count ?? 0}))};
+  return {view,section,items,statuses:definitions[section].states,canManage:view==='owner' && await canManagePreview(db,user),
+    sections:keys.map(id=>({id,label:definitions[id].label,count:rows.find(row=>row.section===id)?.count ?? 0}))};
+}
+
+export async function changePrivateDemo(db,user,query,method,input) {
+  choice(query.view,['owner'],'dashboard');
+  const section=choice(query.section,Object.keys(catalogue.owner),'section');
+  await changePreviewRecord(db,user,section,catalogue.owner[section].states,method,input);
+  return readPrivateDemo(db,user,query);
 }
 
 const allowed = new Set([
   'GET /auth/session','GET /auth/private-demo','GET /auth/security',
+  'PATCH /auth/private-demo','DELETE /auth/private-demo',
   ...['logout','logout-all','verification/request','verification/confirm','password/change',
     'mfa/setup','mfa/confirm','mfa/step-up','mfa/disable'].map(path=>'POST /auth/'+path)
 ]);

@@ -21,3 +21,16 @@ export const workListViews = {
   },
   invoices: { outstanding: outstandingInvoice, overdue: overdueInvoice }
 };
+
+// Both the role-scoped list API and owner chat use the same business day.
+const scheduleColumns = {
+  tasks:'due_date', invoices:'due_date', bills:'due_date', projects:'scheduled_date',
+  leads:'follow_up', service:'follow_up', funding:'follow_up', orders:'expected_date', purchases:'expected_date'
+};
+for (const [kind,column] of Object.entries(scheduleColumns)) {
+  workListViews[kind] = {
+    ...workListViews[kind],
+    today: `r.${column}=${today}`,
+    tomorrow: `r.${column}=${today}+1`
+  };
+}

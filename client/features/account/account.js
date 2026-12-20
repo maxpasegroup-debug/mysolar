@@ -21,9 +21,10 @@ window.Account = (() => {
   async function api(endpoint,method='GET',payload,options={}) {
     if(location.protocol==='file:')throw new Error('Start the Node.js application to use real accounts. The Phase 1 demo still works locally.');
     const readOnly=method==='GET'||method==='POST'&&endpoint==='/public/vendors/nearby';
-    let response,data;const controller=new AbortController(),timeout=readOnly?setTimeout(()=>controller.abort(),20000):null;
+    const timeoutMs=options.timeout??(readOnly?20000:null);
+    let response,data;const controller=new AbortController(),timeout=timeoutMs?setTimeout(()=>controller.abort(),timeoutMs):null;
     const abortRead=()=>controller.abort();
-    if(readOnly&&options.signal){
+    if(options.signal){
       if(options.signal.aborted)abortRead();
       else options.signal.addEventListener('abort',abortRead,{once:true});
     }
@@ -31,10 +32,10 @@ window.Account = (() => {
       const headers={};
       if (endpoint.startsWith('/companies/current')) headers['X-Company-ID']=state.activeCompany?.id||'';
       if (state.user?.id && endpoint!=='/auth/session') headers['X-Account-ID']=state.user.id;
-      ({response,data}=await globalThis.SolarApi.request(endpoint,{method,body:payload,headers,signal:controller.signal}));
+      ({response,data}=await globalThis.SolarApi.request(endpoint,{method,body:payload,headers,signal:controller.signal,responseType:options.blob?'blob':undefined}));
     }
-    catch(error){if(readOnly&&options.signal?.aborted)throw new DOMException('The view has closed.','AbortError');if(error?.name==='AbortError')throw new Error('This view is taking longer than expected. Check your connection and try again.');throw new Error('The server could not be reached. Check your connection and try again.');}
-    finally{if(timeout)clearTimeout(timeout);if(readOnly)options.signal?.removeEventListener('abort',abortRead);}
+    catch(error){if(options.signal?.aborted)throw new DOMException(readOnly?'The view has closed.':'Cancelled.','AbortError');if(error?.name==='AbortError')throw new Error('This view is taking longer than expected. Check your connection and try again.');throw new Error('The server could not be reached. Check your connection and try again.');}
+    finally{if(timeout)clearTimeout(timeout);if(options.signal)options.signal.removeEventListener('abort',abortRead);}
     if(!response.ok) {
       if(response.status===401){state={...state,user:null,activeCompany:null,permissions:[]};resources.clear();}
       if(['CSRF_REJECTED','ACCOUNT_CONTEXT_CHANGED'].includes(data.error?.code))void refresh({preserveForm:Boolean(document.querySelector('[data-onboarding-form]')||(data.error?.code==='CSRF_REJECTED'&&document.querySelector('#market-areas')))});
@@ -83,8 +84,8 @@ window.Account = (() => {
       }
       void api(endpoint).then(data=>settle({data,loadedAt:Date.now()}),error=>settle({error:error.message}));
     }
-    const placeholder=(key==='/customer/home'||key==='/distributor/dashboard')?loading('dashboard',3):
-      key==='/customer/enquiries'?loading('enquiries',4):key==='/customer/quotations'?loading('quotation-results',4):key==='/search'?loading('product',4):loading(options.loadingKind,options.loadingCount);
+    const placeholder=options.loadingKind || options.mountId || key!==path()
+      ? loading(options.loadingKind,options.loadingCount) : pageLoading(key);
     return options.mountId?`<div id="${e(options.mountId)}">${placeholder}</div>`:placeholder;
   }
   function pagedRegion(data,content){
@@ -103,6 +104,16 @@ window.Account = (() => {
     return html;
   }
   const stateCopy=key=>['/customer/home','/vendors'].includes(path())&&window.CustomerLocale?CustomerLocale.text(key):key;
+  function pageLoading(p) {
+    if(p==='/customer/home')return loading('customer-dashboard');
+    if(p==='/distributor/dashboard'||p==='/distributor/vceo'||p==='/account/preview')return loading('dashboard');
+    if(p==='/customer/enquiries')return loading('enquiries',4);
+    if(p==='/customer/quotations')return loading('quotation-results',4);
+    if(p==='/search')return loading('product',4);
+    if(p==='/platform'||p.startsWith('/platform/'))return loading('platform-dashboard');
+    if(!authPaths.includes(p)&&(p.startsWith('/customer/')||p.startsWith('/distributor/')))return loading('dashboard-list');
+    return loading();
+  }
   function loading(kind='panel',count=1,label=window.CustomerLocale?.text('Loading this view. Please wait…') || 'Loading this view. Please wait…') {
     return `<div data-solar-loading="${e(kind)}" data-count="${e(count)}"><div class="solar-loading-preview" role="status"><span class="sr-only">${e(label)}</span></div></div>`;
   }
@@ -277,7 +288,7 @@ window.Account = (() => {
     if(window.Marketplace&&Marketplace.isPublic(p)&&!isDemo())return Marketplace.page(p);
     if(p==='/storefront')return Organization.page(p);
     if(!authPaths.includes(p)&&(!isPrivate(p)||isDemo()))return null;
-    if(state.loading)return p==='/customer/enquiries'?loading('enquiries',4):p==='/customer/quotations'?loading('quotations',4):loading();
+    if(state.loading)return pageLoading(p);
     if(p==='/admin/login')return adminLoginPage();
     if(p==='/account/preview'){
       if(state.error)return problem(state.error);
@@ -297,9 +308,8 @@ window.Account = (() => {
     if(['/platform/locations','/platform/mail','/platform/operations','/platform/white-label-requests','/platform/costs'].includes(p))return ReleaseTools.page(p);
     if(p==='/platform/referrals')return (state.platformPermissions||[]).includes('platform.referrals.read')?Experience.page(p):problem('Platform referral access required.');
     if(p==='/platform/razorpay')return (state.platformPermissions||[]).includes('platform.commercial.read')?BusinessAccess.page(p):problem('Platform commercial access required.');
-    if(p==='/distributor/vceo')return BossDashboard.vceoEligible()
-      ? '<div data-vceo-workspace></div>'
-      : problem('Only a business owner can open the V-CEO workspace.');
+    if(BossDashboard.assistantPage(p))return '<div data-vceo-workspace></div>';
+    if(p==='/distributor/vceo')return problem('Only a business owner can open the V-CEO workspace.');
     if(p.startsWith('/platform')){const commercialPage=Commercial.page(p);if(commercialPage!==null)return commercialPage;const marketplacePage=Marketplace.page(p);return marketplacePage===null?Organization.page(p):marketplacePage;}
     if(businessAccount()&&!isDemo()&&p.startsWith('/distributor/')){
       if(!state.activeCompany){
@@ -421,7 +431,7 @@ window.Account = (() => {
   });
   window.addEventListener('hashchange',()=>{captureReset();if(path()!=='/recover')passwordChallenge=null;if(window.Marketplace&&Marketplace.isPublic(path())||window.Experience&&Experience.isStorefront(path()))resources.clear();if(!isDemo()&&(authPaths.includes(path())||isPrivate(path()))&&Date.now()-lastSessionAt>30000)void refresh({preserveForm:document.querySelector('[data-admin-page-view]')?.dataset.adminPageView===path()});});
   window.addEventListener('focus',()=>{if(!isDemo()&&(isPrivate(path())||authPaths.includes(path()))&&Date.now()-lastSessionAt>15000)void refresh({preserveForm:true});});
-  return {init:refresh,page,channel,homeRedirect,selectCompany,isDemo,navAllowed,navPreviewAllowed,person,api,refresh,resource,pagedRegion,loadResourcePage,loading,run,navigate,feedback,form,field,roleLabel,invalidate(){resources.clear();},
+  return {init:refresh,page,channel,homeRedirect,selectCompany,isDemo,isPrivate,navAllowed,navPreviewAllowed,person,api,refresh,resource,pagedRegion,loadResourcePage,loading,run,navigate,feedback,form,field,roleLabel,invalidate(){resources.clear();},
     finishLogin,
     verifyPasswordCode:otp=>api('/auth/password-reset/verify','POST',{challenge:passwordChallenge,otp}),
     get home(){return home();},get businessAccount(){return businessAccount();},registerCustomer:data=>registerFromModal(data,'customer'),registerDistributor:data=>registerFromModal(data,'distributor'),

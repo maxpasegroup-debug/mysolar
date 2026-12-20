@@ -53,3 +53,23 @@ input[name=otp]{letter-spacing:.22em;font-variant-numeric:tabular-nums}.auth-log
 .solar-loading-preview::after {width:82%;height:10px;margin-block-start:15px}
 [data-solar-loading=line]>.solar-loading-preview {min-height:1rem;padding:0;background:transparent}
 [data-solar-loading=line]>.solar-loading-preview::after {display:none}
+/* First paint precedes the workspace stylesheet and its Tailwind utilities. */
+.dashboard-startup,[data-loading-hero]:has([data-solar-loading=dashboard]) {
+  width:100%;max-width:none;min-height:100dvh;padding:clamp(16px,4vw,48px);background:#edf0ed;
+}
+.dashboard-startup-preview,[data-loading-hero] [data-solar-loading=dashboard]>.solar-loading-preview {
+  display:block;position:relative;overflow:hidden;width:min(100%,1080px);margin-inline:auto;
+  padding:0;height:76px;border-radius:18px;background:rgb(255 255 255/.8);
+  box-shadow:0 94px rgb(255 255 255/.8),0 188px rgb(255 255 255/.8),0 282px rgb(255 255 255/.8);
+}
+.dashboard-startup-preview::before,[data-loading-hero] [data-solar-loading=dashboard]>.solar-loading-preview::before {
+  content:"";position:absolute;inset-block-start:21px;inset-inline-start:22px;width:min(45%,220px);
+  height:13px;border:0;border-radius:8px;background:#dfe6df;box-shadow:0 22px #edf0ed;
+}
+[data-loading-hero] [data-solar-loading=dashboard]>.solar-loading-preview::after {display:none}
+@media (prefers-reduced-motion:no-preference) {
+  .dashboard-startup-preview,[data-loading-hero] [data-solar-loading=dashboard]>.solar-loading-preview {
+    animation:workspace-pulse 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes workspace-pulse {to {opacity:.65}}

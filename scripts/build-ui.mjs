@@ -34,6 +34,17 @@ await build({
   minify: true
 });
 
+// Keep the offline page independent of the workspace's network-loaded chunks.
+await build({
+  entryPoints: [resolve(root, 'client/components/ui/offline.jsx')],
+  outfile: resolve(output, 'offline.js'),
+  bundle: true,
+  format: 'iife',
+  jsx: 'automatic',
+  minify: true,
+  define: { 'process.env.NODE_ENV': '"production"' }
+});
+
 // Keep the presenters' shared lexical scope while Next compiles the browser entry and its chunks.
 const template = await readFile(resolve(root, 'client/legacy/index.html'), 'utf8');
 const names = [...template.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(match => clientFile(match[1]));

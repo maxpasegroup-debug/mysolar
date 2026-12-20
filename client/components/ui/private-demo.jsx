@@ -1,8 +1,9 @@
 'use client';
 
 import {useEffect, useState} from 'react';
-import {Button, Card, CardBody, Chip, Drawer, DrawerBody, DrawerContent, DrawerHeader, Input, Modal, ModalBody, ModalContent, ModalFooter,
-  ModalHeader, Pagination, Progress, Select, SelectItem, Skeleton} from '@heroui/react';
+import {Button, Card, CardBody, Chip, Drawer, DrawerBody, DrawerContent, DrawerHeader, Input, Progress, Select, SelectItem} from '@heroui/react';
+import {PreviewTable} from './preview-table.jsx';
+import {DashboardSkeleton} from './dashboard-skeleton.jsx';
 import {Activity, Bell, Boxes, BriefcaseBusiness, Building2, ChevronRight, CircleUserRound,
   ClipboardList, CreditCard, CornerUpLeft, FileText, FolderKanban, House, LogOut, Menu, MessagesSquare, Package,
   Receipt, Search, ShieldCheck, ShoppingBag, Users, Wrench} from 'lucide-react';
@@ -20,10 +21,6 @@ const icons = {
   team: Users, companies: Building2, listings: ClipboardList, products: Package,
   subscriptions: CreditCard, reviews: ShieldCheck, activity: Activity
 };
-const money = new Intl.NumberFormat('en-IN',{currency:'INR',style:'currency',maximumFractionDigits:0});
-const date = new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-const pageSize = 8;
-
 const overviewSections = {
   customer: ['enquiries','quotations','orders','projects'],
   owner: ['leads','quotations','orders','inventory'],
@@ -80,6 +77,12 @@ export function PrivateDemo({user, initialRole, workspacePath}) {
   const current = section===home ? sections[0] : sections.find(item=>item.id===section);
   const ready = Boolean(current && data.section===current.id);
 
+  const table=ready && {
+    label:current.label,statuses:data.statuses,
+    endpoint:'/auth/private-demo?view='+view+'&section='+current.id,
+    onSaved:data.canManage?updated=>setData(previous=>previous===data?updated:previous):undefined
+  };
+
   function navigation(){
     return <nav className="pd-section-nav" aria-label="Preview sections">
       {[{id:home,label:'Home'},...sections].map(item=>{
@@ -102,7 +105,7 @@ export function PrivateDemo({user, initialRole, workspacePath}) {
       <header className="pd-top pd-glass">
         <Button className="pd-menu" variant="light" isIconOnly aria-label="Open navigation"
           aria-expanded={drawerOpen} onPress={()=>setDrawerOpen(true)}><Menu size={20}/></Button>
-        <div className="pd-top-title"><small>Sample data</small><strong>{role.label} workspace</strong></div>
+        <div className="pd-top-title"><strong>{role.label} preview</strong></div>
         <Select aria-label="Preview role" disallowEmptySelection selectedKeys={[view]}
           classNames={{base:'pd-role-select',trigger:'pd-field'}}
           onSelectionChange={keys=>{const id=[...keys][0];if(id && id!==view)change(id);}}>
@@ -118,10 +121,10 @@ export function PrivateDemo({user, initialRole, workspacePath}) {
       <section className="pd-content" aria-busy={!ready && !error}>
         {error ? <Card shadow="none"><CardBody><p role="alert">{error}</p>
           <Button onPress={()=>{setError('');setRetry(r=>r+1);}}>Try again</Button></CardBody></Card> :
-          !ready ? <div aria-label="Loading sample records">{Array.from({length:4},(_,i)=><Skeleton className="pd-placeholder" key={i}/>)}</div> :
+          !ready ? <DashboardSkeleton kind={section===home?'dashboard':'dashboard-list'} label="Loading sample records"/> :
           section===home ? <Overview key={view} view={view} name={user.name} sections={sections}
-            current={current} items={data.items} openSection={id=>change(view,id)}/> :
-          <Records key={view+'-'+section} label={current.label} items={data.items} sectionIcon={icons[section]}/>}
+            table={table} current={current} items={data.items} openSection={id=>change(view,id)}/> :
+          <Records key={view+'-'+section} table={table} label={current.label} items={data.items} sectionIcon={icons[section]}/>}
       </section>
     </div>
   </div>
@@ -133,8 +136,7 @@ export function PrivateDemo({user, initialRole, workspacePath}) {
   </Drawer></div>;
 }
 
-function Overview({view,name,sections,current,items,openSection}) {
-  const [selected,setSelected]=useState(null);
+function Overview({view,name,sections,current,items,openSection,table}) {
   return <div className="pd-home" data-demo-home>
     <section className="pd-hero pd-glass">
       {view!=='owner' && <small>Home</small>}<h1>{view==='owner'?'Business overview':view==='admin'?'Platform overview':name?'Hello, '+name:'Welcome back'}</h1>
@@ -152,82 +154,46 @@ function Overview({view,name,sections,current,items,openSection}) {
     <section className="pd-glass pd-list">
       <div className="pd-list-heading"><h2>Recent {current.label.toLowerCase()}</h2>
         <Button variant="flat" size="sm" endContent={<ChevronRight size={15}/>} onPress={()=>openSection(current.id)}>View all</Button></div>
-      {items.slice(0,5).map(row=><RecordRow key={row.ref} row={row} onSelect={setSelected}/>)}
+      <PreviewTable {...table} records={items} recent/>
     </section>
-    <RecordDetails selected={selected} close={()=>setSelected(null)}/>
   </div>;
 }
 
-function Records({label,items,sectionIcon:SectionIcon}) {
+function Records({label,items,table,sectionIcon:SectionIcon}) {
   const [search,setSearch]=useState('');
   const [status,setStatus]=useState('all');
-  const [page,setPage]=useState(1);
-  const [selected,setSelected]=useState(null);
-  const statuses=[...new Set(items.map(row=>row.status))];
+  const {statuses}=table;
   const term=search.trim().toLowerCase();
   const filtered=items.filter(row=>(status==='all'||status===row.status) &&
     [row.ref,row.title,row.city,row.detail].some(text=>text.toLowerCase().includes(term)));
-  const rows=filtered.slice((page-1)*pageSize,page*pageSize);
-  function filter(value){setStatus(value);setPage(1);}
-  function query(value){setSearch(value);setPage(1);}
   return <motion.div initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:0.2}}>
     <div className="pd-heading pd-glass">
       <span className="pd-section-icon"><SectionIcon aria-hidden="true" size={22}/></span>
       <h1>{label}</h1>
-      <Chip variant="flat" className="pd-count">{items.length} samples</Chip>
+      <Chip variant="flat" className="pd-count">{items.length} records</Chip>
     </div>
     <div className="pd-stats" data-count={statuses.length}>
       {statuses.map(name=>{
         const count=items.filter(item=>item.status===name).length;
         return <Card key={name} isPressable shadow="none" aria-pressed={status===name}
-        className="pd-glass" onPress={()=>filter(status===name?'all':name)}>
+        className="pd-glass" onPress={()=>setStatus(status===name?'all':name)}>
         <CardBody><span>{name}</span><strong>{count}</strong>
-          <Progress disableAnimation size="sm" aria-label={name+' share'} value={count} maxValue={items.length}
+          <Progress disableAnimation size="sm" aria-label={name+' share'} value={count} maxValue={items.length||1}
             classNames={{indicator:'pd-current'}}/>
         </CardBody>
       </Card>;})}
     </div>
     <div className="pd-glass pd-list">
       <div className="pd-tools">
-        <Input isClearable aria-label="Search records" placeholder="Search records" value={search} onValueChange={query}
-          onClear={()=>query('')} startContent={<Search size={17}/>} classNames={{inputWrapper:'pd-field'}}/>
+        <Input isClearable aria-label="Search records" placeholder="Search records" value={search} onValueChange={setSearch}
+          onClear={()=>setSearch('')} startContent={<Search size={17}/>} classNames={{inputWrapper:'pd-field'}}/>
         <Select aria-label="Status" disallowEmptySelection selectedKeys={[status]}
-          onSelectionChange={keys=>filter([...keys][0]||'all')} classNames={{trigger:'pd-field'}}>
+          onSelectionChange={keys=>setStatus([...keys][0]||'all')} classNames={{trigger:'pd-field'}}>
           {['all',...statuses].map(value=><SelectItem key={value}>{value==='all'?'All statuses':value}</SelectItem>)}
         </Select>
-        <span aria-live="polite">{filtered.length} results</span>
-        {filtered.length>pageSize && <Pagination size="sm" isCompact showControls siblings={0} boundaries={1}
-          total={Math.ceil(filtered.length/pageSize)} page={page} onChange={setPage} classNames={{cursor:'pd-current'}}/>}
       </div>
-      {!rows.length && <div className="pd-empty">No matching records.
-        <Button onPress={()=>{query('');filter('all');}}>Clear filters</Button></div>}
-      {rows.map(row=><RecordRow key={row.ref} row={row} onSelect={setSelected}/>)}
+      <PreviewTable key={JSON.stringify([search,status])} {...table} records={filtered} limit={8}
+        clearFilters={(status!=='all'||search)?()=>{setSearch('');setStatus('all');}:undefined}/>
     </div>
-    <RecordDetails selected={selected} close={()=>setSelected(null)}/>
   </motion.div>;
-}
-
-function RecordRow({row,onSelect}) {
-  return <Button className="pd-row" variant="light" data-demo-ref={row.ref} onPress={()=>onSelect(row)}>
-        <span><b>{row.title}</b><small>{row.ref} · {row.detail}</small></span>
-        <span>{row.city}<small>{date.format(new Date(row.date))}</small></span>
-        <span>{row.amount!=null && money.format(row.amount)}</span>
-        <Chip size="sm" className="pd-status">{row.status}</Chip>
-        <ChevronRight size={17}/>
-      </Button>;
-}
-
-function RecordDetails({selected,close}) {
-  return <Modal isOpen={!!selected} onClose={close} placement="center" className="pd-dialog">
-      <ModalContent>{selected && <>
-        <ModalHeader>{selected.title}</ModalHeader>
-        <ModalBody>
-          <p>{selected.detail} · {selected.city}</p>
-          <p>{selected.ref} · {date.format(new Date(selected.date))}</p>
-          <p>{selected.status}{selected.amount!=null && ' · '+money.format(selected.amount)}</p>
-          <small>Sample record</small>
-        </ModalBody>
-        <ModalFooter><Button className="pd-current" onPress={close}>Done</Button></ModalFooter>
-      </>}</ModalContent>
-    </Modal>;
 }

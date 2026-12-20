@@ -1,3 +1,4 @@
+import {listingAreasMaxLength} from '../../../shared/listing-areas.js';
 // The existing registration, setup and review APIs retain ownership of each transition.
 export const steps=['Account','Verify','Company','Location','Listing','Products','Team','Review'];
 export function initialDraft(saved,user) {
@@ -38,7 +39,8 @@ export function checkStep(draft,step) {
   if(step===2){
     if(!f.listingDescription.trim()||!draft.listingServices.length)return 'Describe the company and select at least one service.';
     const locations=areas(f.serviceAreas);
-    if(!locations.length||locations.length>20||locations.some(v=>v.length>100))return 'Add 1–20 service areas, up to 100 characters each.';
+    if(!locations.length||locations.some(v=>v.length>100))return 'Add at least one service area, up to 100 characters each.';
+    if(locations.join(',').length>listingAreasMaxLength)return 'The service areas exceed the listing field length.';
   }
   if(step===3&&!draft.products.length&&!f.otherProducts.trim())return 'Choose at least one product or describe another product.';
   if(step===4){
@@ -53,7 +55,7 @@ export async function submitRegistration(account,draft,progress) {
   const businessType=window.Workspace.presetTypes[businessPreset];
   const workspacePlan={
     emergencyContact:f.emergencyContact,whatsapp:f.whatsapp||f.emergencyContact,website:f.website,
-    products:draft.products,otherProducts:f.otherProducts,team:draft.team
+    products:draft.products,otherProducts:f.otherProducts,team:draft.team.map(({role,count})=>({role,count}))
   };
   const publicListing={
     publicName:f.name,description:f.listingDescription,logoUrl:f.logoUrl,services:draft.listingServices,

@@ -1,5 +1,5 @@
 /* Keep routine workspace headings compact and reserve artwork for the customer overview. */
-.solar-dashboard-screen #main :is(.cd-home-heading, .page-heading, .precompany-welcome, .boss-welcome) {
+.solar-dashboard-screen #main :is(.cd-home-heading, .page-heading, .boss-welcome) {
   min-inline-size: 0;
   padding: 12px 0;
   border: 0;
@@ -7,14 +7,14 @@
   background: transparent;
   text-align: start;
 }
-.solar-dashboard-screen #main :is(.cd-home-heading, .page-heading, .precompany-welcome, .boss-welcome) h1 {
+.solar-dashboard-screen #main :is(.cd-home-heading, .page-heading, .boss-welcome) h1 {
   margin: 0;
   color: var(--dashboard-ink);
   font: 600 clamp(1.65rem, 2.5vw, 2.6rem)/1.12 var(--dashboard-font);
   letter-spacing: -.045em;
   overflow-wrap: anywhere;
 }
-.solar-dashboard-screen #main :is(.cd-home-heading, .page-heading, .precompany-welcome, .boss-welcome) h1 + p {
+.solar-dashboard-screen #main :is(.cd-home-heading, .page-heading, .boss-welcome) h1 + p {
   max-inline-size: 66ch;
   margin-block: .45em 0;
   color: var(--dashboard-muted);

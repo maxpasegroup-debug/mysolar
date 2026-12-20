@@ -1,0 +1,442 @@
+{
+  "en": {
+    "repo": "ResembleAI/chatterbox-turbo-ONNX",
+    "revision": "d21799bd0354adb85e348b8a0442a8405110a2cf",
+    "directory": "",
+    "files": [
+      {
+        "name": "conditional_decoder_quantized.onnx",
+        "remote": "onnx/conditional_decoder_quantized.onnx",
+        "bytes": 2202035,
+        "sha256": "2af3b150196d9d559cd3c91e03da80eb27a466032369dc2b57ea729cddad3ebb"
+      },
+      {
+        "name": "conditional_decoder_quantized.onnx_data",
+        "remote": "onnx/conditional_decoder_quantized.onnx_data",
+        "bytes": 326548688,
+        "sha256": "4918ca09e05e41d2b4aa1ace6201d1cd911ffc58a42801002bab177d495cfe0a"
+      },
+      {
+        "name": "speech_encoder_quantized.onnx",
+        "remote": "onnx/speech_encoder_quantized.onnx",
+        "bytes": 1205728,
+        "sha256": "5b6f15870a43cf97892df86fc550a0ef4763522d527cde72b2a4316f80a34de4"
+      },
+      {
+        "name": "speech_encoder_quantized.onnx_data",
+        "remote": "onnx/speech_encoder_quantized.onnx_data",
+        "bytes": 354676576,
+        "sha256": "d59861fb55e806fbeee731da9d4f8ff819fb5735de5d15e262d902594ee4dbb6"
+      }
+    ]
+  },
+  "multilingual": {
+    "repo": "Supertone/supertonic-3",
+    "revision": "3cadd1ee6394adea1bd021217a0e650ede09a323",
+    "directory": "supertonic-3",
+    "files": [
+      {
+        "name": "LICENSE",
+        "remote": "LICENSE",
+        "bytes": 15007,
+        "sha256": "0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f"
+      },
+      {
+        "name": "duration_predictor.onnx",
+        "remote": "onnx/duration_predictor.onnx",
+        "bytes": 3700147,
+        "sha256": "c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db"
+      },
+      {
+        "name": "text_encoder.onnx",
+        "remote": "onnx/text_encoder.onnx",
+        "bytes": 36416150,
+        "sha256": "c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff"
+      },
+      {
+        "name": "tts.json",
+        "remote": "onnx/tts.json",
+        "bytes": 8253,
+        "sha256": "42078d3aef1cd43ab43021f3c54f47d2d75ceb4e75f627f118890128b06a0d09"
+      },
+      {
+        "name": "unicode_indexer.json",
+        "remote": "onnx/unicode_indexer.json",
+        "bytes": 277676,
+        "sha256": "9bf7346e43883a81f8645c81224f786d43c5b57f3641f6e7671a7d6c493cb24f"
+      },
+      {
+        "name": "vector_estimator.onnx",
+        "remote": "onnx/vector_estimator.onnx",
+        "bytes": 256534781,
+        "sha256": "883ac868ea0275ef0e991524dc64f16b3c0376efd7c320af6b53f5b780d7c61c"
+      },
+      {
+        "name": "vocoder.onnx",
+        "remote": "onnx/vocoder.onnx",
+        "bytes": 101424195,
+        "sha256": "085de76dd8e8d5836d6ca66826601f615939218f90e519f70ee8a36ed2a4c4ba"
+      },
+      {
+        "name": "F1.json",
+        "remote": "voice_styles/F1.json",
+        "bytes": 292046,
+        "sha256": "bbdec6ee00231c2c742ad05483df5334cab3b52fda3ba38e6a07059c4563dbc2"
+      }
+    ]
+  },
+  "vocoder": {
+    "repo": "sulabhkatiyar/indic-tiny-tts-malayalam",
+    "revision": "4a95a196354826c52729065d46da2fa3d4d1dd31",
+    "directory": "indic-tiny/shared",
+    "files": [
+      {
+        "name": "vocoder.onnx",
+        "remote": "onnx/vocoder.onnx",
+        "bytes": 54150036,
+        "sha256": "44d36238a761750447038895ab194e2378f6f4ba2c2d089a4766fa52810ef353"
+      }
+    ]
+  },
+  "ml": {
+    "repo": "sulabhkatiyar/indic-tiny-tts-malayalam",
+    "revision": "4a95a196354826c52729065d46da2fa3d4d1dd31",
+    "directory": "indic-tiny/ml",
+    "files": [
+      {
+        "name": "config.json",
+        "remote": "config.json",
+        "bytes": 3339,
+        "sha256": "ed92c6bab592ca156d18914bc1610aceee42c17eae4a0feb9a3d1cc4aeacc91a"
+      },
+      {
+        "name": "lexicon.tsv.gz",
+        "remote": "indic_tiny_tts/textnorm/_translit/lexicon/ml.tsv.gz",
+        "bytes": 103176,
+        "sha256": "86f1e2c670a3e9da2aa12189bf782cda7f9e7c5061e5585b3dd32c7937b182e9"
+      },
+      {
+        "name": "text_encoder.onnx",
+        "remote": "onnx/text_encoder.onnx",
+        "bytes": 17697886,
+        "sha256": "0effe5e255503c531b4fdc53d7f77ce1e8d03055f5d99e1b8db9d98a335b2c75"
+      },
+      {
+        "name": "flow_decoder.onnx",
+        "remote": "onnx/flow_decoder.onnx",
+        "bytes": 19169253,
+        "sha256": "b8bed09b9c34d9dc8495e05a3b85ca1f8ad1fa0c8828cd8d6c0269a4d4b86ae8"
+      }
+    ]
+  },
+  "hi": {
+    "repo": "sulabhkatiyar/indic-tiny-tts-hindi",
+    "revision": "0ec944736087f6815201c3efc6403e58b24ae091",
+    "directory": "indic-tiny/hi",
+    "files": [
+      {
+        "name": "config.json",
+        "remote": "config.json",
+        "bytes": 3443,
+        "sha256": "7c0710fd9fa97e61c89459616dc3d7168fc051e3ba766497b201ac1a109e077f"
+      },
+      {
+        "name": "lexicon.tsv.gz",
+        "remote": "indic_tiny_tts/textnorm/_translit/lexicon/hi.tsv.gz",
+        "bytes": 81014,
+        "sha256": "2956d724f6fbd184e02ccf40de46ab9749b4764082c4e3d8570da09714fca4f5"
+      },
+      {
+        "name": "text_encoder.onnx",
+        "remote": "onnx/text_encoder.onnx",
+        "bytes": 17695838,
+        "sha256": "38df505ea822800d91a13bdc4a670f81ee964e9e0fe24a705590859fe7cfd08f"
+      },
+      {
+        "name": "flow_decoder.onnx",
+        "remote": "onnx/flow_decoder.onnx",
+        "bytes": 19169253,
+        "sha256": "923a0472ec4d4c05c43bfc8ea512f8f762cf447b9f6ce1f01043144e1f6d1252"
+      }
+    ]
+  },
+  "ta": {
+    "repo": "sulabhkatiyar/indic-tiny-tts-tamil",
+    "revision": "17681b67fe591d4594a9d2da2efe116ce49575fd",
+    "directory": "indic-tiny/ta",
+    "files": [
+      {
+        "name": "config.json",
+        "remote": "config.json",
+        "bytes": 3087,
+        "sha256": "d113ecb455b9936654f48e73553a267048944f9999437316322c834a87be14c8"
+      },
+      {
+        "name": "lexicon.tsv.gz",
+        "remote": "indic_tiny_tts/textnorm/_translit/lexicon/ta.tsv.gz",
+        "bytes": 104091,
+        "sha256": "c2ca3d4f461ec9c460f76ccf744513227a53302bbd52a95ac65e61efa5259e6f"
+      },
+      {
+        "name": "text_encoder.onnx",
+        "remote": "onnx/text_encoder.onnx",
+        "bytes": 17687134,
+        "sha256": "913df02b6f584c6725ee74c955d7c55544ae5aab62bf66e3f8eb422612f41b67"
+      },
+      {
+        "name": "flow_decoder.onnx",
+        "remote": "onnx/flow_decoder.onnx",
+        "bytes": 19169253,
+        "sha256": "0cd773b1069dae3a79b9925026a9529a2bb2c4277f219ff76d469a7fcab1eabe"
+      }
+    ]
+  },
+  "te": {
+    "repo": "sulabhkatiyar/indic-tiny-tts-telugu",
+    "revision": "135ea08dcf0ecae4c6df164598e9cc1d3091fbc4",
+    "directory": "indic-tiny/te",
+    "files": [
+      {
+        "name": "config.json",
+        "remote": "config.json",
+        "bytes": 3216,
+        "sha256": "ef321553a2be00d932d2741ed03c83d7fd01901aebe00b4fe6e43bafdaab67e0"
+      },
+      {
+        "name": "lexicon.tsv.gz",
+        "remote": "indic_tiny_tts/textnorm/_translit/lexicon/te.tsv.gz",
+        "bytes": 44176,
+        "sha256": "d43ce588b3f124e538c23f40ec8e59102c4f895e3ff8e89d484d8e1312f1b003"
+      },
+      {
+        "name": "text_encoder.onnx",
+        "remote": "onnx/text_encoder.onnx",
+        "bytes": 17692254,
+        "sha256": "728d9c2529e00d30de480c598369fad24919f83cd0ac44994a64724bbd3e3839"
+      },
+      {
+        "name": "flow_decoder.onnx",
+        "remote": "onnx/flow_decoder.onnx",
+        "bytes": 19169253,
+        "sha256": "a523c39fe6b5df3a8cc76953fce9572ea6b7d3b8677d9232a4d5968fec75c40d"
+      }
+    ]
+  },
+  "kn": {
+    "repo": "sulabhkatiyar/indic-tiny-tts-kannada",
+    "revision": "94eeabb26d06168ea4c9a0e5fe0b0cefa7a65bfa",
+    "directory": "indic-tiny/kn",
+    "files": [
+      {
+        "name": "config.json",
+        "remote": "config.json",
+        "bytes": 3358,
+        "sha256": "5176a5db4b2151441b5fbae047245917929f770618d47a8cf0316c10f3a32627"
+      },
+      {
+        "name": "lexicon.tsv.gz",
+        "remote": "indic_tiny_tts/textnorm/_translit/lexicon/kn.tsv.gz",
+        "bytes": 60831,
+        "sha256": "41f7ce1b102bcd168b192170efac262f2ac38e9d94bc845c5bfd441f77059f8b"
+      },
+      {
+        "name": "text_encoder.onnx",
+        "remote": "onnx/text_encoder.onnx",
+        "bytes": 17696862,
+        "sha256": "e730135421376088175852c081a6288ee70520fa7a162917cca7a5cd5573c668"
+      },
+      {
+        "name": "flow_decoder.onnx",
+        "remote": "onnx/flow_decoder.onnx",
+        "bytes": 19169253,
+        "sha256": "0d9d29de65f443c07e3f415537651145ed827c440a81bed8ce6c207570fb522c"
+      }
+    ]
+  },
+  "bn": {
+    "repo": "sulabhkatiyar/indic-tiny-tts-bengali",
+    "revision": "7e1ca2947179f676e964de3dc9ff484c6948f71a",
+    "directory": "indic-tiny/bn",
+    "files": [
+      {
+        "name": "config.json",
+        "remote": "config.json",
+        "bytes": 3210,
+        "sha256": "d1fb3a15c2a5d6c10de5111934bfada8c2c3cba18ca64bae7e07d18b200e4ee9"
+      },
+      {
+        "name": "lexicon.tsv.gz",
+        "remote": "indic_tiny_tts/textnorm/_translit/lexicon/bn.tsv.gz",
+        "bytes": 137172,
+        "sha256": "02a62002750c4da87cc81fda9e57efb49eb9b7b33c76f6d751ec32f47e00f811"
+      },
+      {
+        "name": "text_encoder.onnx",
+        "remote": "onnx/text_encoder.onnx",
+        "bytes": 17692254,
+        "sha256": "d045dfbf357db187f92cb8c231610f0d5e04134f3a5202dfc540e093405f20f6"
+      },
+      {
+        "name": "flow_decoder.onnx",
+        "remote": "onnx/flow_decoder.onnx",
+        "bytes": 19169253,
+        "sha256": "1e29b324d5ee35945b22932184f8e44ab4de8bd656e2528749602ac071e505cf"
+      }
+    ]
+  },
+  "mr": {
+    "repo": "sulabhkatiyar/indic-tiny-tts-marathi",
+    "revision": "350f922dbd6b0b6d4f54cbc26e804ce7f24bca6d",
+    "directory": "indic-tiny/mr",
+    "files": [
+      {
+        "name": "config.json",
+        "remote": "config.json",
+        "bytes": 3475,
+        "sha256": "3e1bc9c93e394a35e7277905b5992bfe435700f2895c4fa769a8ca83fd8aa73e"
+      },
+      {
+        "name": "lexicon.tsv.gz",
+        "remote": "indic_tiny_tts/textnorm/_translit/lexicon/mr.tsv.gz",
+        "bytes": 99538,
+        "sha256": "274ce93b15b944f3449e7d1a2db7b70476fd2b1943b9c43c664ff5e4e754ca81"
+      },
+      {
+        "name": "text_encoder.onnx",
+        "remote": "onnx/text_encoder.onnx",
+        "bytes": 17701470,
+        "sha256": "32d26cf216f744cb23e8899d1aae9250a54fbff6e5a6e1a7a2cac0e6b5cfd8e3"
+      },
+      {
+        "name": "flow_decoder.onnx",
+        "remote": "onnx/flow_decoder.onnx",
+        "bytes": 19169253,
+        "sha256": "a3c746cb8560955d478bef28b059ec25f719cffc72bc6eea014c2f42a356c806"
+      }
+    ]
+  },
+  "gu": {
+    "repo": "sulabhkatiyar/indic-tiny-tts-gujarati",
+    "revision": "95992eb98bdf0c1c173752f26783410747a9e724",
+    "directory": "indic-tiny/gu",
+    "files": [
+      {
+        "name": "config.json",
+        "remote": "config.json",
+        "bytes": 3299,
+        "sha256": "5458b348635d4788db3cd17f18c717dbadba45e7598e27ebd6e150f1dc8276d7"
+      },
+      {
+        "name": "lexicon.tsv.gz",
+        "remote": "indic_tiny_tts/textnorm/_translit/lexicon/gu.tsv.gz",
+        "bytes": 98687,
+        "sha256": "7c1730beb1c1f31d4bd94f987383ea48adeff9bf0f56d075d024b706d86f95a7"
+      },
+      {
+        "name": "text_encoder.onnx",
+        "remote": "onnx/text_encoder.onnx",
+        "bytes": 17694814,
+        "sha256": "275820514eace183d8028a8a726cd69c8c3fe2eeec9ba8bbc71cc03162b5bc63"
+      },
+      {
+        "name": "flow_decoder.onnx",
+        "remote": "onnx/flow_decoder.onnx",
+        "bytes": 19169253,
+        "sha256": "4bd15fafdc493974198a6cfa9e9797da3b6c7b00ff12536ae8a1283e2aa58f19"
+      }
+    ]
+  },
+  "or": {
+    "repo": "sulabhkatiyar/indic-tiny-tts-odia",
+    "revision": "e1791a9da17c5f9c53128823b1b3d2b4046525bf",
+    "directory": "indic-tiny/or",
+    "files": [
+      {
+        "name": "config.json",
+        "remote": "config.json",
+        "bytes": 3269,
+        "sha256": "e6f51bf979577f86d374b9e3f21598d2945629773262730d84eb2ade53e6d868"
+      },
+      {
+        "name": "lexicon.tsv.gz",
+        "remote": "indic_tiny_tts/textnorm/_translit/lexicon/or.tsv.gz",
+        "bytes": 63831,
+        "sha256": "4abe03ed360ca7186a4f34fd851b01a32b7490679ac598bf7154afca6ee2d9fc"
+      },
+      {
+        "name": "text_encoder.onnx",
+        "remote": "onnx/text_encoder.onnx",
+        "bytes": 17693790,
+        "sha256": "11d811b56c5f7a086d46a7b25c97249f2bc9e7275a43a6c8ecf3edd61908fc80"
+      },
+      {
+        "name": "flow_decoder.onnx",
+        "remote": "onnx/flow_decoder.onnx",
+        "bytes": 19169253,
+        "sha256": "dca3028f30a6f017d175577661fc69b8368fc70f17d46b1e91b277c81473c126"
+      }
+    ]
+  },
+  "pa": {
+    "repo": "sulabhkatiyar/indic-tiny-tts-punjabi",
+    "revision": "0a5769ef4ff9ec823cd64ba6b216bd6c8f3c4ca3",
+    "directory": "indic-tiny/pa",
+    "files": [
+      {
+        "name": "config.json",
+        "remote": "config.json",
+        "bytes": 3257,
+        "sha256": "60e8debacfc7cdd7e3f3005a27e189d4e52ab4757700b007cb7d80c8aa33a55a"
+      },
+      {
+        "name": "lexicon.tsv.gz",
+        "remote": "indic_tiny_tts/textnorm/_translit/lexicon/pa.tsv.gz",
+        "bytes": 76859,
+        "sha256": "d0f44c43fc76d3d3499ae4393085ca99148ca8c818d3ae27865149fdc2294bfe"
+      },
+      {
+        "name": "text_encoder.onnx",
+        "remote": "onnx/text_encoder.onnx",
+        "bytes": 17693278,
+        "sha256": "b4ba056dc085d64d159edffcf4c48638786f78d5724e26bccdfe03f5c0504abc"
+      },
+      {
+        "name": "flow_decoder.onnx",
+        "remote": "onnx/flow_decoder.onnx",
+        "bytes": 19169253,
+        "sha256": "3138e1ccd3d88dedcfee07633e574261c2735408eff23b7fac5e5c16e055af6a"
+      }
+    ]
+  },
+  "as": {
+    "repo": "sulabhkatiyar/indic-tiny-tts-assamese",
+    "revision": "4cdae62e0adf90d01f64751dd5cb98265613ac94",
+    "directory": "indic-tiny/as",
+    "files": [
+      {
+        "name": "config.json",
+        "remote": "config.json",
+        "bytes": 3319,
+        "sha256": "18c4e955b679f5d0714e624d6b4b8214ea6e679a2a7704f1dabd5e6c586cc67b"
+      },
+      {
+        "name": "lexicon.tsv.gz",
+        "remote": "indic_tiny_tts/textnorm/_translit/lexicon/as.tsv.gz",
+        "bytes": 65949,
+        "sha256": "364f37eead6b6d51a8c778abcf7dc64ff216af7dab05dcbe75c965c86378075e"
+      },
+      {
+        "name": "text_encoder.onnx",
+        "remote": "onnx/text_encoder.onnx",
+        "bytes": 17695838,
+        "sha256": "b8d19c5176fbb6ddde28914c5c3fafaeef5a390b30677bd779a966a72d8f668d"
+      },
+      {
+        "name": "flow_decoder.onnx",
+        "remote": "onnx/flow_decoder.onnx",
+        "bytes": 19169253,
+        "sha256": "fbf92804c9bd55ce282c2bef6da79a8ba0818e8902d7ad32cad6bf79078a3802"
+      }
+    ]
+  }
+}

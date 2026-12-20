@@ -48,8 +48,32 @@ test('company active list uses exactly the KPI predicate and retains company bin
 function ui(permissions=[]){
  const allowed=new Set(permissions),account={activeCompany:{id:company,name:'Company <unsafe>',role:'owner',lifecycle:'active'},session:{companies:[],permissions},isDemo:()=>false,navAllowed:url=>!url.includes('accounts')||allowed.has('finance.read'),person:()=>({name:'Owner <unsafe>',role:'Owner'}),feedback:()=>''};
  const ctx={window:{},Account:account,Workspace:{navigationMarkup:()=>''},Intl,Date,BigInt,document:{addEventListener(){}},escapeHTML:x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),t:x=>x,icon:x=>`<svg data-icon="${x}"></svg>`,I18n:{money:x=>'INR '+x},button:()=>'',link:(url,label,css='')=>`<a class="${css}" href="#${url}">${label}</a>`};
- vm.runInNewContext(readFileSync(new URL('../client/features/business/boss-dashboard.js',import.meta.url),'utf8'),ctx);return {boss:ctx.window.BossDashboard,account};
+ ctx.location={hash:'#/distributor/dashboard'};
+ ctx.URLSearchParams=URLSearchParams;
+ vm.runInNewContext(readFileSync(new URL('../client/features/business/boss-dashboard.js',import.meta.url),'utf8'),ctx);return {boss:ctx.window.BossDashboard,account,location:ctx.location};
 }
+test('owner Home opens chat while company selection, setup and overview keep their destinations',()=>{
+ const {boss,account,location}=ui();
+ assert.equal(boss.assistantPage('/distributor/dashboard'),true);
+ assert.equal(boss.assistantPage('/distributor/customers'),false);
+ for(const query of ['companies=1','setup=1','view=business','access=read-only']){
+  location.hash='#/distributor/dashboard?'+query;
+  assert.equal(boss.assistantPage('/distributor/dashboard'),false,query);
+ }
+ location.hash='#/distributor/dashboard';
+ account.activeCompany.role='sales';
+ assert.equal(boss.assistantPage('/distributor/dashboard'),false);
+ assert.equal(boss.assistantPage('/distributor/vceo'),false);
+ account.activeCompany=null;
+ account.businessAccount=true;
+ account.session.companies=[{role:'owner'}];
+ assert.equal(boss.assistantPage('/distributor/dashboard'),false);
+ assert.equal(boss.assistantPage('/distributor/vceo'),true);
+ account.session.companies=[];
+ assert.equal(boss.assistantPage('/distributor/dashboard'),true);
+ account.isDemo=()=>true;
+ assert.equal(boss.assistantPage('/distributor/dashboard'),false);
+});
 test('owner view preserves role boundary and uses real values with honest unavailable states',()=>{
  const {boss,account}=ui(['customers.manage','quotations.manage','members.read']);assert.equal(boss.enabled(),true);
  const html=boss.page({cards:[],priorities:[],outstanding:null,boss:{sales:null,activeQuotations:0,team:{activeEmployees:0,overdueTasks:null}}});

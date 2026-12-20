@@ -1,5 +1,5 @@
 import { randomUUID, createHash } from 'node:crypto';
-import { limit, randomToken, digest, safeEqual } from '../../auth/security.js';
+import { limit, releaseAttempt, randomToken, digest, safeEqual } from '../../auth/security.js';
 import { withCompany } from '../../tenancy/context.js';
 import { pool, audit, transaction } from '../../db/pool.js';
 import { lockedUser } from '../../auth/sessions.js';
@@ -7,15 +7,25 @@ import { privilegedProtection } from '../../auth/protection.js';
 import { requireBusiness } from '../../auth/account-type.js';
 import { withCustomer, active, receivedEnquiry, open, expect, sendMessage } from '../../purchase/service.js';
 import * as v from '../../validation.js';
-import { paragraph } from '../../setup/validation.js';
+import { list, listingAreas, paragraph, plain } from '../../setup/validation.js';
+import { setupCatalogue } from '../../setup/sia-plan.js';
 import { HttpError, badInput } from '../../errors.js';
 import { settings, providerAvailable } from '../../sia/config.js';
 import { definitions, available, validate, gather, customerPermissions } from '../../sia/tools.js';
-import { selectEvidence, transcribe } from '../../sia/provider.js';
+import { generateCompanyDescription, selectEvidence, transcribe, translateText } from '../../sia/provider.js';
+import { findChatLanguage } from '../../../shared/chat-languages.js';
+import { transcribeLocally, whisperAvailable } from '../../sia/whisper.js';
+import { voiceLanguage } from '../../../shared/voice-language.js';
+import { speechLanguage } from '../../../shared/speech-languages.js';
+import { codingReply } from '../../../shared/vceo-scope.js';
+import { ownerResources } from '../../../shared/vceo-owner.js';
+import { companySetupReply } from '../../sia/owner-records.js';
 import { directIntent, providerHistory } from '../../sia/dialogue.js';
 import { recordReply } from '../../sia/chat-records.js';
+import { availableSpeechLanguages, prepareSpeechModel, speechAvailable, speechLanguages, speechHums, synthesizeSpeech } from '../../sia/speech.js';
+import { directLanguages } from '../../sia/speech-models.js';
 import {
-  canSaveChat, chatPage, checkConversation, companyReply, conversationScope,
+  canSaveChat, chatPage, checkConversation, clearConversations, companyReply, conversationScope,
   listConversations, protectReply, readConversation, recentTurns, removeConversation, smallTalk
 } from '../../sia/conversations.js';
 import { reserveSia, policy, enabled } from '../../commercial/policy.js';
@@ -40,7 +50,8 @@ const unavailable = () =>
     'SIA_UNAVAILABLE',
     'Ummukulsu is unavailable for this account or company. Existing business screens remain available.'
   );
-function authorize(req, company, work) {
+const textGenerationAvailable = () => ['cohere', 'openai'].includes(settings.adapter) && providerAvailable();
+function authorize(req, company, work, {manualTranslation=false}={}) {
   if (!settings.enabled) throw unavailable();
   const run = (db, ctx) => {
     req.siaContext = ctx;
@@ -56,7 +67,16 @@ function authorize(req, company, work) {
     return run(db,{userId:user.id,companyId:null,role:'business',channel:'setup',permissions:[]});
   });
   return company
-    ? withCompany(req, 'sia.read', (db, ctx) => {
+    ? withCompany(req, 'sia.read', async (db, ctx) => {
+        // Keep manual translation compatible with older reply cards. Only
+        // the setup router can open a conversation before activation.
+        if ((company==='company-setup' || manualTranslation) && ['draft','onboarding','pending_review'].includes(ctx.lifecycle)) {
+          if (!settings.setupChat || ctx.role!=='owner' || !ctx.permissions.includes('company.setup.read')) throw unavailable();
+          const verified=await db.query('SELECT 1 FROM users WHERE id=$1 AND email_verified_at IS NOT NULL',[ctx.userId]);
+          if (!verified.rowCount) throw unavailable();
+          return run(db,{...ctx,channel:'setup'});
+        }
+        if (company==='company-setup') throw unavailable();
         active(ctx);
         return run(db, { ...ctx, channel: 'company' });
       })
@@ -80,21 +100,16 @@ const event = (db, ctx, id, name) =>
   ]);
 async function budget(db, ctx) {
   await db.query('SAVEPOINT sia_budget');
-  for (const [scope, cap] of [
-    ['user:' + ctx.userId, settings.userDaily],
-    ...(ctx.companyId ? [['company:' + ctx.companyId, settings.companyDaily]] : [])
+  for (const scope of [
+    'user:' + ctx.userId,
+    ...(ctx.companyId ? ['company:' + ctx.companyId] : [])
   ]) {
-    const r = await db.query(
-      'INSERT INTO sia_usage(scope_key,requests) VALUES($1,1) ON CONFLICT(scope_key,day) DO UPDATE SET requests=sia_usage.requests+1 WHERE sia_usage.requests<$2 RETURNING requests',
-      [scope, cap]
+    await db.query(
+      'INSERT INTO sia_usage(scope_key,requests) VALUES($1,1) ON CONFLICT(scope_key,day) DO UPDATE SET requests=sia_usage.requests+1',
+      [scope]
     );
-    if (!r.rowCount) {
-      await db.query('ROLLBACK TO SAVEPOINT sia_budget');
-      await db.query('RELEASE SAVEPOINT sia_budget');
-      return false;
-    }
   }
-  // The optional pre-company guide has a user quota only and no access to company tools.
+  // Unlimited chat: usage is counted for visibility, without a daily/monthly cap.
   if (ctx.channel !== 'setup' && !(await reserveSia(db, ctx))) {
     await db.query('ROLLBACK TO SAVEPOINT sia_budget');
     await db.query('RELEASE SAVEPOINT sia_budget');
@@ -104,8 +119,66 @@ async function budget(db, ctx) {
   return true;
 }
 
+async function translateReply(req,res,live,authorizeReply) {
+  const text = req.body.text;
+  const language = findChatLanguage(req.body.language);
+  if (!language) throw badInput('Choose a language to translate into.');
+  if (typeof text !== 'string' || !text.trim() || text.trim().length > settings.translateMaxChars ||
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(text))
+    throw badInput('Choose a message that can be translated.');
+  if (!live) await limit(req,'sia-translate',req.session.user_id,settings.translatePerMinute,60);
+  const scope = await authorizeReply(async (db,ctx,identity)=>{
+    if (!textGenerationAvailable())
+      throw new HttpError(503,'TRANSLATION_UNAVAILABLE','Translation is unavailable right now.');
+    if (!await budget(db,ctx))
+      throw new HttpError(503,'TRANSLATION_UNAVAILABLE','Translation is temporarily unavailable. Please try again later.');
+    await event(db,ctx,null,'translation_requested');
+    if (live && req.apiAttempt) await releaseAttempt(db,req.apiAttempt);
+    return identity;
+  });
+  let translation;
+  try { translation = await translateText(text.trim(),language); }
+  catch (error) {
+    await authorizeReply((db,ctx)=>event(db,ctx,null,'translation_failed')).catch(()=>{});
+    if (error?.message === 'rate_limited')
+      throw new HttpError(429,'TRANSLATION_BUSY','Translation is busy right now. Please try again in a moment.',5);
+    if (error?.message === 'timeout')
+      throw new HttpError(504,'TRANSLATION_TIMEOUT','Translation took too long. Please try again.');
+    throw new HttpError(503,'TRANSLATION_UNAVAILABLE','Couldn’t translate this message. Please try again.');
+  }
+  await authorizeReply(async (db,ctx,identity)=>{
+    if (identity!==scope) throw unavailable();
+    await event(db,ctx,null,'translation_completed');
+  });
+  res.set('Cache-Control','no-store');
+  res.json({translation,language:language.code});
+}
+
 export function siaControllers(company) {
-  const setup = company === 'setup';
+  const companySetup = company === 'company-setup';
+  const setup = company === 'setup' || companySetup;
+  // Hands-free turns can span multiple recordings and audio clips. Do not
+  // charge each part against a quota for manual button presses.
+  function handsFree(body) {
+    if (body.voiceMode === undefined) return false;
+    if (!company || typeof body.voiceMode !== 'boolean') throw badInput();
+    return body.voiceMode;
+  }
+
+  // The shared IP guard still runs before authentication and body parsing.
+  // Refund only a validated live request in its authorization transaction.
+  async function acceptLiveRequest(db,req) {
+    if (req.apiAttempt) await releaseAttempt(db,req.apiAttempt);
+  }
+
+  // Recheck the same permission after a slow translation or voice generation.
+  async function checkAccess(db,ctx) {
+    if (!canSaveChat(ctx)) throw unavailable();
+    if (setup) return;
+    const access = await policy(db,ctx.companyId || null);
+    if (company ? !enabled(access,'sia_ceo') : access.customerAssistantEnabled !== true) throw unavailable();
+  }
+
   return {
     getOptions: async (req, res) => {
       v.body(req.query, ['tool', 'search'], ['tool']);
@@ -152,52 +225,71 @@ export function siaControllers(company) {
     getStatus: async (req, res) => {
       v.body(req.query, []);
       if (!settings.enabled)
-        return res.json({ enabled: false, providerAvailable: false, provider: null, tools: [], history: [], limits: null });
-      res.json(
-        await authorize(req, company, async (db, ctx) => {
-          const access = setup ? {status:'setup',limits:{siaDaily:settings.userDaily}} : await policy(db, ctx.companyId || null),
-            general = setup && ['cohere','openai'].includes(settings.adapter),
-            commercialAllowed = setup ? general : company
-              ? enabled(access, 'sia_ceo')
-              : access.customerAssistantEnabled === true;
-          const usage = (
-            await db.query(
-              "SELECT requests FROM sia_usage WHERE scope_key=$1 AND day=(now() AT TIME ZONE 'UTC')::date",
-              ['user:' + ctx.userId]
-            )
-          ).rows[0];
-          const canUseProvider = commercialAllowed && providerAvailable();
-          return {
-            enabled: true,
-            providerAvailable: canUseProvider,
-            provider: canUseProvider ? settings.adapter : null,
-            savedChats: canSaveChat(ctx),
-            commercialAccess: {
-              status: access.status,
-              externalAllowed: commercialAllowed,
-              limits: company
-                ? access.limits
-                : { siaDaily: access.customerSiaDaily, siaMonthly: access.customerSiaMonthly }
-            },
-            tools: setup ? [] : available(ctx.channel, ctx.permissions),
-            actor: { name: 'You', role: ctx.role },
-            canPropose:
-              company === true &&
-              enabled(access, 'sia_ceo') &&
-              enabled(access, 'crm') &&
-              ctx.permissions.includes('enquiries.manage') &&
-              ctx.permissions.includes('leads.read'),
-            limits: {
-              perMinute: settings.perMinute,
-              userDaily: settings.userDaily,
-              companyDaily: company === true ? settings.companyDaily : null,
-              providerAttemptsToday: usage?.requests || 0
-            },
-            retention: (canSaveChat(ctx) ? 'Virtual CEO saves questions and encrypted replies for 30 days. ' : '') +
-              'Other briefing tools keep prompts and request metadata until cleared or removed under retention policy. Action and usage audit records are retained separately.'
-          };
-        })
-      );
+        return res.json({ enabled: false, providerAvailable: false, provider: null, tools: [], history: [], limits: null, voiceReplies: false, translationAvailable: false });
+      const status = await authorize(req, company, async (db, ctx) => {
+        const access = setup ? {status:'setup',limits:{siaDaily:settings.userDaily}} : await policy(db, ctx.companyId || null),
+          general = setup && ['cohere','openai'].includes(settings.adapter),
+          commercialAllowed = setup ? general : company
+            ? enabled(access, 'sia_ceo')
+            : access.customerAssistantEnabled === true;
+        const usage = (
+          await db.query(
+            "SELECT requests FROM sia_usage WHERE scope_key=$1 AND day=(now() AT TIME ZONE 'UTC')::date",
+            ['user:' + ctx.userId]
+          )
+        ).rows[0];
+        const canUseProvider = commercialAllowed && providerAvailable();
+        const savedChats = canSaveChat(ctx);
+        return {
+          enabled: true,
+          providerAvailable: canUseProvider,
+          provider: canUseProvider ? settings.adapter : null,
+          voiceReplies: savedChats && (setup || commercialAllowed) && speechAvailable(),
+          voiceTranscriber: savedChats && (setup || commercialAllowed) && whisperAvailable()
+            ? 'whisper' : savedChats && canUseProvider && settings.adapter === 'cohere' ? 'cohere' : null,
+          translationAvailable: savedChats && canUseProvider && textGenerationAvailable(),
+          savedChats,
+          commercialAccess: {
+            status: access.status,
+            externalAllowed: commercialAllowed,
+            limits: company
+              ? access.limits
+              : { siaDaily: access.customerSiaDaily, siaMonthly: access.customerSiaMonthly }
+          },
+          tools: setup ? [] : available(ctx.channel, ctx.permissions),
+          actor: { name: 'You', role: ctx.role },
+          canPropose:
+            company === true &&
+            enabled(access, 'sia_ceo') &&
+            enabled(access, 'crm') &&
+            ctx.permissions.includes('enquiries.manage') &&
+            ctx.permissions.includes('leads.read'),
+          limits: {
+            perMinute: settings.perMinute,
+            voiceModePerMinute: null,
+            userDaily: null,
+            companyDaily: null,
+            unlimited: true,
+            providerAttemptsToday: usage?.requests || 0
+          },
+          retention: (canSaveChat(ctx) ? 'Virtual CEO saves questions and encrypted replies for 30 days. ' : '') +
+            'Other briefing tools keep prompts and request metadata until cleared or removed under retention policy. Action and usage audit records are retained separately.'
+        };
+      });
+      if (status.voiceReplies) {
+        status.voiceLanguages = availableSpeechLanguages();
+        status.directVoiceLanguages = directLanguages;
+        status.voicePreload = settings.voicePreload;
+        status.voicePauses = speechHums().length > 0;
+        status.voiceMaxChars = settings.voiceMaxChars;
+      }
+      res.json(status);
+      if (status.voiceReplies && settings.voicePreload) {
+        prepareSpeechModel().catch(() => {
+          // A click can retry a transient model or filesystem error.
+          console.warn('Voice warm-up failed. Read aloud will retry when requested.');
+        });
+      }
     },
 
     getChats: async (req,res) => {
@@ -207,34 +299,151 @@ export function siaControllers(company) {
     },
 
     postTranscribe: async (req,res) => {
-      v.body(req.body,['pcm','expectedProvider','confirm']);
-      if (req.body.confirm !== true || req.body.expectedProvider !== 'cohere' ||
-          settings.adapter !== 'cohere' || !providerAvailable()) throw unavailable();
+      const required=['pcm','expectedProvider','confirm'];
+      v.body(req.body,[...required,'voiceMode','language'],required);
+      const live=handsFree(req.body);
+      const auto=req.body.language==='auto';
+      if (req.body.language!==undefined && (!live || !auto)) throw badInput();
+      const local=req.body.expectedProvider==='whisper';
+      if (req.body.confirm!==true || (local ? !auto || !whisperAvailable() :
+          req.body.expectedProvider!=='cohere' || settings.adapter!=='cohere' || !providerAvailable()))
+        throw unavailable();
       // Mono 16 kHz, signed little-endian 16-bit samples, maximum 45 seconds.
       if (typeof req.body.pcm !== 'string' || req.body.pcm.length>1920000) throw badInput();
       const pcm = Buffer.from(req.body.pcm,'base64');
       if (pcm.length<3200 || pcm.length%2 || pcm.toString('base64')!==req.body.pcm) throw badInput();
-      await limit(req,'sia-user',req.session.user_id,settings.perMinute,60);
+      if (!live) await limit(req,'sia-user',req.session.user_id,settings.perMinute,60);
       const scope = await authorize(req,company,async (db,ctx)=>{
-        if (!canSaveChat(ctx)) throw unavailable();
-        if (!await budget(db,ctx)) throw new HttpError(429,'VOICE_LIMIT','Your assistant usage limit has been reached.');
+        await checkAccess(db,ctx);
+        if (!local && !await budget(db,ctx)) throw new HttpError(503,'VOICE_UNAVAILABLE','The assistant is temporarily unavailable. Please try again later.');
         await event(db,ctx,null,'transcription_requested');
+        if (live) await acceptLiveRequest(db,req);
         return conversationScope(ctx);
       });
-      let text;
-      try { text = await transcribe(pcm); }
-      catch { throw new HttpError(503,'VOICE_UNAVAILABLE','Couldn’t transcribe this recording. Try live dictation or type your message.'); }
+      if (res.destroyed) return;
+      const controller=new AbortController();
+      const cancel=()=>controller.abort();
+      res.once('close',cancel);
+      let result;
+      try {
+        result=local ? await transcribeLocally(pcm,controller.signal) : await transcribe(pcm,settings,auto);
+      } catch {
+        if (controller.signal.aborted) return;
+        throw new HttpError(503,'VOICE_UNAVAILABLE','Couldn’t transcribe this recording. Try live dictation or type your message.');
+      } finally { res.off('close',cancel); }
+      if (res.destroyed) return;
       await authorize(req,company,async (db,ctx)=>{
-        if (conversationScope(ctx)!==scope || (!setup && !enabled(await policy(db,ctx.companyId),'sia_ceo'))) throw unavailable();
+        if (conversationScope(ctx)!==scope) throw unavailable();
+        await checkAccess(db,ctx);
         await event(db,ctx,null,'transcription_completed');
       });
-      res.json({text});
+      res.json(auto ? {text:result.text,language:voiceLanguage(result.text,result.language)} : result);
+    },
+
+    getSpeechPauses: async (req,res) => {
+      v.body(req.query,[]);
+      await authorize(req,company,async (db,ctx)=>{
+        await checkAccess(db,ctx);
+        if (!speechAvailable()) throw new HttpError(503,'VOICE_UNAVAILABLE','Voice replies are unavailable right now.');
+      });
+      res.set('Cache-Control','no-store');
+      res.json({kind:'hmm',clips:speechHums()});
+    },
+
+    postSpeech: async (req,res) => {
+      v.body(req.body,['text','language','voiceMode'],['text']);
+      const live=handsFree(req.body);
+      const text = req.body.text;
+      if (typeof text !== 'string' || !text.trim() || text.trim().length > settings.voiceMaxChars ||
+          /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(text) || /<\/?[a-z][^>]*>/iu.test(text))
+        throw badInput('Choose a reply that can be read aloud.');
+      const language = req.body.language === undefined ? speechLanguage(text) : findChatLanguage(req.body.language)?.code;
+      if (!speechLanguages.includes(language)) throw badInput('Choose a supported voice language.');
+      if (!live) await limit(req,'sia-voice',req.session.user_id,settings.voicePerMinute,60);
+      const scope = await authorize(req,company,async (db,ctx)=>{
+        await checkAccess(db,ctx);
+        if (!speechAvailable(language))
+          throw new HttpError(503,'VOICE_UNAVAILABLE','Voice replies are unavailable right now.');
+        await event(db,ctx,null,'voice_requested');
+        if (live) await acceptLiveRequest(db,req);
+        return conversationScope(ctx);
+      });
+      if (res.destroyed) return;
+      const controller = new AbortController();
+      const cancel = () => controller.abort();
+      res.once('close',cancel);
+      let audio;
+      try { audio = await synthesizeSpeech(text.trim(),language,controller.signal,live); }
+      catch (error) {
+        if (controller.signal.aborted) return;
+        if (error?.message === 'voice_busy' || error?.code === 'voice_busy')
+          throw new HttpError(429,'VOICE_BUSY','The voice is busy right now. Please try again in a moment.',5);
+        throw new HttpError(503,'VOICE_UNAVAILABLE','Couldn’t prepare voice audio. Please try again.');
+      } finally { res.off('close',cancel); }
+      if (res.destroyed) return;
+      await authorize(req,company,async (db,ctx)=>{
+        if (conversationScope(ctx) !== scope) throw unavailable();
+        await checkAccess(db,ctx);
+        await event(db,ctx,null,'voice_completed');
+      });
+      res.set('Content-Type','audio/wav');
+      res.set('Content-Length',String(audio.length));
+      res.set('Cache-Control','no-store');
+      res.send(audio);
+    },
+
+    postDescription: async (req,res) => {
+      const input=v.body(req.body,['name','businessPreset','district','services','areas','language','confirm']);
+      if (!setup || input.confirm!==true) throw badInput();
+      const types={installer:'Solar installer / EPC',dealer:'Solar dealer',distributor:'Solar distributor',both:'Solar distributor and installer'};
+      const languages={en:'English',ml:'Malayalam',ta:'Tamil'};
+      const language=languages[v.choice(input.language,Object.keys(languages),'language')];
+      const catalogue=new Map(setupCatalogue.services);
+      const details={
+        name:plain(input.name,'company name',100,1),
+        businessType:types[v.choice(input.businessPreset,Object.keys(types),'business type')],
+        district:plain(input.district,'district',100,1),
+        services:input.services?.length===0 && Array.isArray(input.services) ? [] :
+          list(input.services,'services',[...catalogue.keys()]).map(id=>catalogue.get(id)),
+        serviceAreas:input.areas?.length===0 && Array.isArray(input.areas) ? [] : listingAreas(input.areas)
+      };
+      await limit(req,'sia-description',req.session.user_id,settings.perMinute,60);
+      const scope=await authorize(req,company,async(db,ctx)=>{
+        await checkAccess(db,ctx);
+        if (!textGenerationAvailable() || !await budget(db,ctx)) throw unavailable();
+        await event(db,ctx,null,'description_requested');
+        return conversationScope(ctx);
+      });
+      let description;
+      try {
+        description=await generateCompanyDescription(details,language);
+      } catch {
+        throw new HttpError(503,'DESCRIPTION_UNAVAILABLE','Ummukulsu couldn’t draft a description. Try again or write your own.');
+      }
+      await authorize(req,company,async(db,ctx)=>{
+        if (conversationScope(ctx)!==scope) throw unavailable();
+        await checkAccess(db,ctx);
+        await event(db,ctx,null,'description_completed');
+      });
+      res.set('Cache-Control','no-store').json({description});
+    },
+
+    postTranslate: async (req,res) => {
+      v.body(req.body,['text','language','voiceMode'],['text','language']);
+      const live=handsFree(req.body);
+      return translateReply(req,res,live,work=>authorize(req,company,async (db,ctx)=>{
+        if (!companySetup && ctx.channel==='setup' && ctx.companyId) return work(db,ctx,ctx.membershipId);
+        await checkAccess(db,ctx);
+        return work(db,ctx,conversationScope(ctx));
+      },{manualTranslation:!live}));
     },
 
     getChat: async (req,res) => {
-      v.body(req.query,['before'],[]);
-      const before = req.query.before ? v.uuid(req.query.before) : null;
-      res.json(await authorize(req,company,(db,ctx) => readConversation(db,ctx,v.uuid(req.params.id),before)));
+      const latest=req.params.id==='latest';
+      v.body(req.query,latest ? [] : ['before'],[]);
+      const id=latest ? null : v.uuid(req.params.id);
+      const before=req.query.before ? v.uuid(req.query.before) : null;
+      res.json(await authorize(req,company,(db,ctx)=>readConversation(db,ctx,id,before)));
     },
 
     getHistory: async (req, res) => {
@@ -275,7 +484,8 @@ export function siaControllers(company) {
             await event(db,ctx,id,'conversation_deleted');
             return {message:'Chat deleted.'};
           }
-          await db.query('DELETE FROM sia_requests WHERE user_id=$1 AND access_key=$2 AND (conversation_id IS NULL OR conversation_scope=$3)', [
+          if (companySetup) await clearConversations(db,ctx);
+          else await db.query('DELETE FROM sia_requests WHERE user_id=$1 AND access_key=$2 AND (conversation_id IS NULL OR conversation_scope=$3)', [
             ctx.userId,
             key(ctx),
             conversationScope(ctx)
@@ -296,18 +506,32 @@ export function siaControllers(company) {
 
     postMessages: async (req, res) => {
       const required = ['requestId', 'prompt', 'tool', 'input', 'useProvider'];
-      v.body(req.body, [...required, 'expectedProvider', 'conversationId'], required);
+      v.body(req.body, [...required, 'expectedProvider', 'conversationId', 'voiceMode', 'voiceLanguage', 'pageRecord'], required);
       const conversationId = req.body.conversationId === undefined ? null : v.uuid(req.body.conversationId);
+      const pageRecord=req.body.pageRecord;
+      if (pageRecord!==undefined) {
+        if (company!==true || !conversationId) throw badInput();
+        v.body(pageRecord,['resource','id']);
+        v.choice(pageRecord.resource,Object.keys(ownerResources),'record type');
+        v.uuid(pageRecord.id);
+      }
       if (setup) {
-        if (!conversationId || req.body.tool !== 'setup' || req.body.useProvider !== true ||
-            !['cohere','openai'].includes(req.body.expectedProvider)) throw badInput();
+        if (companySetup && req.body.useProvider) throw badInput();
+        if (!conversationId || req.body.tool !== 'setup' || (req.body.useProvider &&
+            !['cohere','openai'].includes(req.body.expectedProvider))) throw badInput();
         v.body(req.body.input,[]);
       } else if (conversationId && (!company || req.body.tool !== 'business')) throw badInput();
+      if (req.body.voiceMode!==undefined && !conversationId) throw badInput();
+      const voiceMode=handsFree(req.body);
+      const language=findChatLanguage(req.body.voiceLanguage)?.code;
+      if (req.body.voiceLanguage!==undefined && (!voiceMode || !language)) throw badInput();
       const dashboardOnly = conversationId && !req.body.useProvider;
       const id = v.uuid(req.body.requestId),
         prompt = paragraph(req.body.prompt, 'question'),
-        tool = setup ? 'setup' : v.choice(req.body.tool, Object.keys(definitions), 'assistance'),
-        input = setup ? {} : validate(tool, req.body.input, company ? 'company' : 'customer');
+        // Company conversations are stored as business turns. Only the setup
+        // router can mark one as visible before activation (client input is empty).
+        tool = companySetup ? 'business' : setup ? 'setup' : v.choice(req.body.tool, Object.keys(definitions), 'assistance'),
+        input = companySetup ? {mode:'setup'} : setup ? {} : validate(tool, req.body.input, company ? 'company' : 'customer');
       if (!prompt || prompt.length > 1200) throw badInput('Write a question of up to 1200 characters.');
       if (typeof req.body.useProvider !== 'boolean') throw badInput('Choose whether to request external AI.');
       // A question addressed to one provider must never be forwarded to a different one.
@@ -316,12 +540,12 @@ export function siaControllers(company) {
         throw new HttpError(409, 'PROVIDER_CHANGED', 'The AI provider changed. Reopen the chat and try again.');
       }
       try {
-        await limit(req, 'sia-user', req.session.user_id, settings.perMinute, 60);
+        if (!voiceMode) await limit(req, 'sia-user', req.session.user_id, settings.perMinute, 60);
       } catch (error) {
         await authorize(req, company, (db, ctx) => event(db, ctx, id, 'rate_limit_reached'));
         throw error;
       }
-      const fingerprint = hash({ prompt, tool, input, useProvider: req.body.useProvider, ...(conversationId ? {conversationId} : {}),
+      const fingerprint = hash({ prompt, tool, input, pageRecord, useProvider: req.body.useProvider, ...(voiceMode ? {voiceMode} : {}), ...(language ? {voiceLanguage:language} : {}), ...(conversationId ? {conversationId} : {}),
         ...(req.body.expectedProvider === undefined ? {} : {expectedProvider:req.body.expectedProvider}) });
       const chat = conversationId && req.body.useProvider && ['cohere','openai'].includes(settings.adapter);
       const daily = chat && /\btoday\b|ഇന്ന/u.test(prompt.toLowerCase()) && !/\b(month|week|yesterday)\b|മാസ|ആഴ്ച/i.test(prompt);
@@ -331,7 +555,7 @@ export function siaControllers(company) {
         // Tool reads check module permissions/ownership before a request can be claimed.
         const scope = conversationId ? await checkConversation(db,ctx,conversationId,id) : null;
         const turns = conversationId && conversationId !== id ? await recentTurns(db,ctx,conversationId) : [];
-        const direct = conversationId && directIntent(prompt,turns);
+        const direct = conversationId && (directIntent(prompt,turns,pageRecord) || (setup && dashboardOnly ? {kind:'setup'} : null));
         const context = direct ? {facts:[],questions:[]} : await contextFor(db,ctx),
           access = key(ctx);
         const existing = (
@@ -352,6 +576,7 @@ export function siaControllers(company) {
         );
         req.siaClaimedId = id;
         await event(db, ctx, id, 'request_initiated');
+        if (voiceMode) await acceptLiveRequest(db,req);
         await event(db, ctx, id, 'tool_' + tool);
         const providerRequested = !direct && req.body.useProvider && providerAvailable(),
           allowed = !providerRequested || (await budget(db, ctx));
@@ -371,11 +596,11 @@ export function siaControllers(company) {
           requestId: id
         });
       const selection = prepared.direct ? {mode:'rules'} : prepared.allowed
-        ? await selectEvidence({ prompt, ...prepared.context, ...(chat ? {chat:{setup,history:prepared.history}} : {}) }, req.body.useProvider)
+        ? await selectEvidence({ prompt, ...prepared.context, ...(chat ? {chat:{setup,workspaceActions:!setup,voiceMode,voiceLanguage:language,history:prepared.history}} : {}) }, req.body.useProvider)
         : {
             mode: 'rules',
             reason:
-              'AI access or a configured daily/monthly allowance is unavailable. Rule-based assistance is shown; no charge was created.'
+              'AI access is unavailable for this account. Rule-based assistance is shown; no charge was created.'
           };
       res.json(
         await authorize(req, company, async (db, ctx) => {
@@ -399,10 +624,19 @@ export function siaControllers(company) {
           }
           let reply;
           if (conversationId) {
-            if (prepared.direct) {
+            if (prepared.direct?.kind==='coding' || selection.coding) {
+              reply = codingReply(prompt,language);
+            } else if (companySetup) {
+              const greeting = smallTalk(prompt);
+              reply = greeting ? {text:greeting,source:'MY SOLAR'} : await companySetupReply(db,ctx,prompt,prepared.direct);
+            } else if (prepared.direct) {
               reply = await recordReply(db,ctx,prepared.direct);
+            } else if (selection.mode==='ai_selection' && selection.suggestion) {
+              // Re-read the user's actual records in this authorization transaction.
+              // The suggested action is never a write and model prose is discarded.
+              reply = await recordReply(db,ctx,selection.suggestion);
             } else if (selection.event==='unsupported_action') {
-              reply = {text:'I can help you prepare a draft, but I can’t change records or send messages from chat. No action was taken.'};
+              reply = {text:'No action was taken. Name the record and the change you want so you can review it before saving.'};
             } else if (selection.event==='unverified_figure' && selection.factIds.length) {
               reply = {source:'Company records',notice:selection.reason,
                 facts:current.facts.filter(fact=>selection.factIds.includes(fact.id))};
@@ -414,7 +648,7 @@ export function siaControllers(company) {
                 reply.actions = [{label:'Set up company',path:'/distributor/setup'}];
             } else {
               if (setup && !smallTalk(prompt)) {
-                if (!prepared.allowed) throw new HttpError(429,'CHAT_UNAVAILABLE','Your assistant usage limit has been reached.');
+                if (!prepared.allowed) throw new HttpError(503,'CHAT_UNAVAILABLE','The assistant is temporarily unavailable. Please try again later.');
                 // Throwing rolls back this transaction. Record the reason in
                 // handleError, alongside the failed request, after rollback.
                 const failure = selection.failure || 'unavailable';
@@ -430,7 +664,7 @@ export function siaControllers(company) {
               const greeting = smallTalk(prompt);
               reply = greeting ? {text:greeting,source:'MY SOLAR'} : await companyReply(db,ctx,prompt);
               if (!dashboardOnly) reply.notice = !prepared.allowed
-                ? 'Assistant limit reached. Showing a basic reply.'
+                ? 'Showing rule-based assistance.'
                 : selection.event ? 'Full chat is temporarily unavailable.' : 'Your records changed. Here’s the latest update.';
             }
           }

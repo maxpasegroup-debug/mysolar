@@ -1,13 +1,15 @@
 'use client';
 
 import {ui} from './vceo-copy.js';
+import {DashboardSkeleton} from './dashboard-skeleton.jsx';
+import {UmmukulsuAvatar} from './ummukulsu-avatar.jsx';
 import {useEffect, useState} from 'react';
 import {Button, Select, SelectItem} from '@heroui/react';
-import {Activity, ArrowUpRight, Bot, Boxes, CalendarCheck, ChartNoAxesCombined, CircleDollarSign,
+import {Activity, ArrowUpRight, Boxes, CalendarCheck, ChartNoAxesCombined, CircleDollarSign,
   ClipboardCheck, FileChartColumn, Radar, Settings, Users, WandSparkles, Workflow} from 'lucide-react';
 
 export const VIEWS = [
-  {key:'chat', title:'Talk to Ummukulsu', shortTitle:'Chat', Icon:Bot, description:'Executive briefing'},
+  {key:'chat', title:'Talk to Ummukulsu', shortTitle:'Chat', Icon:UmmukulsuAvatar, description:'Executive briefing'},
   {key:'overview', title:'Business Pulse', shortTitle:'Pulse', Icon:Activity, description:'Owner command centre'},
   {key:'priorities', title:'Today’s Priorities', shortTitle:'Priorities', Icon:CalendarCheck, description:'Daily work'},
   {key:'approvals', title:'Boss Approvals', shortTitle:'Approvals', Icon:ClipboardCheck, description:'Executive decisions'},
@@ -23,7 +25,9 @@ export const VIEWS = [
 ];
 
 export function WorkflowLink({label,path,primary=false}) {
-  return <Button as="a" href={'#' + path} size="sm" variant="flat" className={primary?'vc-primary':'vc-link'}>
+  // Saved conversations may predate the chat-first Home screen.
+  const target = path==='/distributor/dashboard' ? '/distributor/dashboard?view=business' : path;
+  return <Button as="a" href={'#' + target} size="sm" variant="flat" className={primary?'vc-primary':'vc-link'}>
     {label}<ArrowUpRight size={14} aria-hidden="true"/>
   </Button>;
 }
@@ -76,7 +80,7 @@ export function BusinessPulse({snapshot,status,name,selectView,onRetry}) {
   const outlook = snapshot.hasDashboard ? (lead?.title || ui('No priorities flagged today.')) : status;
   return <>
     <section className="vc-panel vc-welcome">
-      <Bot size={28} aria-hidden="true"/>
+      <UmmukulsuAvatar size={52}/>
       <div>
         <h2>{document.documentElement.lang==='en' ? greeting : ui('Hello')}, <bdi>{name.trim().split(/\s+/)[0]}</bdi>.</h2>
         <p role="status">{outlook}</p>
@@ -173,7 +177,7 @@ function Resource({endpoint,children}) {
     return ()=>controller.abort();
   },[endpoint,attempt,companyId]);
   if(result?.endpoint!==endpoint || result.attempt!==attempt || result.companyId!==companyId)
-    return <p role="status">Loading company records…</p>;
+    return <DashboardSkeleton kind="dashboard-list" label="Loading company records…"/>;
   if(result.error)return <div role="status"><p>Company records could not be loaded.</p>
     <Button size="sm" className="vc-link" onPress={()=>setAttempt(n=>n+1)}>{ui('Try again')}</Button></div>;
   return children(result.data);
@@ -260,7 +264,7 @@ export function WorkspaceSettings({home,setHome,allowed}) {
   const account=window.Account;
   return <div className="vc-detail">
     <section className="vc-panel vc-preferences">
-      <div><h2>Opening screen</h2><p>Saved in this browser for your workspace.</p></div>
+      <div><h2>Ummukulsu AI shortcut</h2><p>Choose what opens from the sidebar logo. Owner Home always opens chat.</p></div>
       <Select label="Default view" disallowEmptySelection selectedKeys={[home]} onSelectionChange={keys=>{
         const key=Array.from(keys)[0];
         if(VIEWS.some(item=>item.key===key))setHome(key);

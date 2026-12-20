@@ -63,9 +63,13 @@ Setting variables alone has no effect on login. Setup never creates accounts or 
 
 ## Private sample workspace
 
-Verified customer and Business accounts can open the sample workspace at `/account/preview` from Account security. **Return to workspace** opens their regular dashboard. Each role preview shows read-only fictional records. Opening a preview preserves the account’s company memberships and permissions.
+Verified Business accounts without a company see twelve interactive sample charts at `/distributor/dashboard?view=business`. Each chart covers 180 days. The customer, quotation, order, purchase, service and supplier bill charts use the same samples as their menus. All 36 operational menu previews include searchable, paginated records and status filters. Owners can edit their own preview records, change statuses, and confirm deletions. The six record-backed charts retain the daily timeline after a deletion. The API creates each account’s snapshots on first use through `/api/auth/business-preview` using the existing `private_demo_sections` table. These samples never create live invoices, company memberships or other operational records.
 
-On first use of each role preview, the API stores 108 sample records per section for the signed-in user. There are seven customer sections, eight Business owner sections and six platform admin sections. GraphQL and REST reads share authorization and data isolation at `/api/auth/private-demo?view=owner&section=leads`. The snapshots use the existing `062_private_demo.sql` migration.
+Deploy the client and API together with migration 062 applied. Each environment prepares its own snapshots for the signed-in account. No password, production seed job or demo email setting is needed.
+
+Verified customer and Business accounts can open the sample workspace at `/account/preview` from Account security. **Return to workspace** opens their regular dashboard. The role previews show fictional records. The owner preview lets verified business owners manage their own records. Customer, staff and platform previews remain read-only. Opening a preview preserves the account’s company memberships and permissions.
+
+On first use of each role preview, the API stores 108 sample records per section for the signed-in user. There are seven customer sections, eight Business owner sections and six platform admin sections. GraphQL and REST reads share authorization and data isolation at `/api/auth/private-demo?view=owner&section=leads`. Both preview APIs accept owner-only PATCH and DELETE requests with a record reference and revision. The snapshots use the existing `062_private_demo.sql` migration.
 
 An existing `PRIVATE_DEMO_EMAIL` setting restricts the matching Business account to samples. Use an empty value for normal account behavior. Clearing an existing value and restarting the API restores that account’s ordinary workspace according to its existing permissions. Development and production keep separate verification and account state.
 

@@ -1,9 +1,11 @@
+import {setupIntent,ownerIntent,followUpRecord,teamIntent,rosterDraft} from '../../shared/vceo-owner.js';
+import {codingRequest,containsProgram} from '../../shared/vceo-scope.js';
+
 // Conversation context is never evidence that a business operation succeeded.
 // Only the owner may see their earlier draft, and only inside this same chat.
 const compact = text => text.trim().replace(/\s+/gu,' ');
 const identifier = /^[\p{L}\p{M}][\p{L}\p{M} .’'-]{0,79}$/u;
-const people = /\b(?:employees?|staff|team members?|roster|workers?)\b/i;
-const change = /^(?:(?:hi|please|can you|could you|would you|help me|i want to|i need to|how do i|how can i|how to) )*(?:add|create|register|invite|save|onboard|insert)\b/i;
+export {rosterDraft};
 const overviewWords = new Set(('please show me tell us give check what is are the a current latest my our company '+
   'total of all how many status summary overview count number do we have right now today customers customer contacts contact clients client').split(' '));
 
@@ -19,31 +21,25 @@ export function claimsWrite(text) {
     || /(?:ചേർത്തു|ചേർത്തിട്ടുണ്ട്|ചേർക്കാം|സേവ് ചെയ്തു|സേവ് ചെയ്യാം|ചേർക്കുന്നതാണ്)/u.test(text);
 }
 
-// Recognize the name/role/shift format used by older chats. Never use the
-// contact details or freeform notes to look up, create or identify an account.
-export function rosterDraft(text) {
-  const fields = text.split(/[,;\n]/u).map(compact);
-  const [name,role,shift] = fields.slice(0,3).map(value=>value.replace(/^(?:name|role|shift)\s*[:=-]\s*/i,''));
-  const labelled = /^name\s*[:=-]/i.test(fields[0]) && /^role\s*[:=-]/i.test(fields[1] || '');
-  if (!name || !role || !identifier.test(name) || !identifier.test(role)) return null;
-  if (!labelled && !(/shift/i.test(shift) || /^(?:day|night|morning|evening|afternoon|full time|part time)$/i.test(shift))) return null;
-  return {name,role,shift:shift && /^[\p{L}\p{M} /-]{1,40}$/u.test(shift) ? shift : ''};
-}
-
-export function directIntent(prompt, turns) {
+export function directIntent(prompt, turns, page) {
+  if (codingRequest(prompt)) return {kind:'coding'};
   const text = compact(prompt).toLowerCase().replace(/[?.!]+$/u,'');
-  const draft = rosterDraft(prompt);
-  if (draft) return {kind:'draft',draft};
-  if (people.test(text) && change.test(text) && !/\b(?:plan|guide|template|draft|example|checklist)\b/.test(text))
-    return {kind:'add'};
-  if (people.test(text) && /\b(?:how many|count|headcount|available|availability|present|attendance|on duty|working now|total)\b/.test(text)
-      && !/\b(?:yesterday|tomorrow|last|next|should|need|hire|forecast|target)\b/.test(text))
-    return {kind:'team'};
+  const setup = setupIntent(prompt);
+  if (setup) return setup;
+  if (turns.at(-1)?.reply.review?.resource==='setup' &&
+      /^(?:and |so )?(?:what(?:['’]s| is) (?:next|pending|left|missing)|check again|show progress|is it ready|what else is left)$/.test(text))
+    return {kind:'setup'};
+  const followUp=followUpRecord(prompt,turns.at(-1)?.reply.match,page);
+  if (followUp) return followUp;
+  const team = teamIntent(prompt);
+  if (team) return team;
   if (/\b(?:customers?|clients?|contacts?)\b/.test(text) &&
       /\b(?:status|how many|summary|overview|count|total|number)\b/.test(text) &&
       text.split(' ').every(word=>overviewWords.has(word)))
     return {kind:'customers'};
 
+  const action = ownerIntent(prompt);
+  if (action) return action;
   const pronoun = /\b(?:him|her|his|them|their|he|she|that employee|this employee|this person)\b/.test(text);
   const lookup = /\b(?:who|what|which|about|remember|role|shift|status|added|add|saved|details|roster|employee|is|did)\b|ആരാണ്|ആരാ|ഷിഫ്റ്റ്/u.test(text);
   const drafts = new Map();
@@ -93,7 +89,8 @@ export function providerHistory(turns, provider) {
     if (topic?.provider===provider && Object.hasOwn(topics,topic.kind)) {
       return [{question:topics[topic.kind],answer:'We discussed this topic. No changes were made. Use current facts for counts.'}];
     }
-    if (reply.provider!==provider || !reply.text || rosterDraft(question)) return [];
+    if (reply.provider!==provider || !reply.text || rosterDraft(question) ||
+        codingRequest(question) || containsProgram(reply.text)) return [];
     return [{question,answer:claimsWrite(reply.text)
       ? 'Correction: this chat did not change any business records.' : reply.text.slice(0,1400)}];
   });

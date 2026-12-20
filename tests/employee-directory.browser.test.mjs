@@ -23,7 +23,7 @@ test('owner manages a real employee in the production Next client on desktop and
   await as(owner);
   await t.test('the retired workspace chooser leads to Home with a working company menu',async()=>{
     await go('/workspace/companies');
-    await find('[data-home-company-trigger]');assert.equal(await js('return location.pathname'),'/distributor/dashboard');
+    await waitFor(()=>js("return location.pathname==='/distributor/dashboard' && !!document.querySelector('[data-home-company-trigger]')"),'company chooser redirected to Home');
     await click('[data-home-company-trigger]');await find('[role="menuitemradio"],[role="menuitem"]');
     assert.match(await js('return document.body.innerText'),/Register another company/);
   });
@@ -57,6 +57,7 @@ test('owner manages a real employee in the production Next client on desktop and
     await waitFor(loaded,'mobile employee list');
     await wd('POST','/refresh',{});await waitFor(loaded,'employee after refresh');
     assert.ok(await js('return document.documentElement.scrollWidth <= innerWidth + 1'));
+    assert.equal(await js("return getComputedStyle(document.querySelector('.tm-table td:nth-child(2)'), '::before').opacity"),'1');
     await shot('employees-mobile');
     await go('/distributor/team?view=tree');await waitFor(loaded,'mobile organization tree');await shot('organization-tree-mobile');
   });
@@ -86,6 +87,19 @@ test('owner manages a real employee in the production Next client on desktop and
       assert.ok(nav.some(href=>href.includes('/distributor/tasks')));
       assert.ok(!nav.some(href=>href.includes('/distributor/team')));
       await go('/distributor/tasks');await waitFor(()=>js('return document.querySelector("main")?.innerText.toLowerCase().includes("task")'),'employee task module');
+      assert.ok(await js("return document.querySelector('.vc-brand bdi')?.textContent===Account.activeCompany.role_label"));
+      await click('.vc-page-trigger');
+      await type('.vc-page-assistant .vc-compose textarea','List my open tasks');
+      await waitFor(()=>js(`
+        const button=document.querySelector('.vc-page-assistant .vc-send[data-ready=true] button');
+        if(!button)return false;
+        const rect=button.getBoundingClientRect();
+        return rect.right<=innerWidth && button.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2));
+      `),'assistant send button in view');
+      await click('.vc-page-assistant .vc-send[data-ready=true] button');
+      await waitFor(()=>js("return document.querySelector('.vc-log')?.textContent.includes('matching records')"),'assigned tasks in role assistant');
+      assert.ok(await js("return !!document.querySelector('.vc-voice-mode-trigger') && !document.querySelector('.vc-history,.vc-archive')"));
+      await shot('employee-assistant');
       await go('/distributor/team');await waitFor(()=>js('return document.querySelector("main")?.innerText.includes("does not grant access")'),'team access denial');
       assert.equal(await js('return document.querySelectorAll("[data-team-view]").length'),0);
     } finally {
@@ -150,5 +164,22 @@ test('owner manages a real employee in the production Next client on desktop and
     assert.equal((await owner.request('/companies/current/team/directory')).data.invitations.find(i=>i.employeeId===employee.id).status,'pending');
     await selectRevoke();await press('Confirm','[role="dialog"] ');
     await waitFor(async()=>(await owner.request('/companies/current/team/directory')).data.invitations.find(i=>i.employeeId===employee.id)?.status==='revoked','revoked shared invitation');
+  });
+  await t.test('owner can cancel and confirm an employee status change from the table',async()=>{
+    await go('/distributor/team?view=employees');
+    const target='[aria-label="Manage Browser Employee"]';
+    await find(target);
+    await shot('employee-table');
+    for (const button of ['Cancel','Confirm']){
+      await click(target);
+      const item=await waitFor(()=>js(`return [...document.querySelectorAll('[role=menuitem]')].find(el=>el.innerText.includes('Deactivate employee'))`),'deactivate employee action');
+      await wd('POST','/element/'+item[elemKey]+'/click',{});
+      await press(button,'[role=dialog] ');
+      await waitFor(()=>js("return !document.querySelector('.tm-dialog')"),'confirmation closed');
+      if (button==='Cancel') assert.ok(await js("return document.querySelector(arguments[0]).closest('tr').innerText.includes('Active')",target));
+    }
+    await waitFor(()=>js("return document.querySelector(arguments[0])?.closest('tr').innerText.includes('Inactive')",target),'updated employee row');
+    const {data}=await owner.request('/companies/current/team/directory');
+    assert.equal(data.employees.find(e=>e.name==='Browser Employee').status,'inactive');
   });
 });

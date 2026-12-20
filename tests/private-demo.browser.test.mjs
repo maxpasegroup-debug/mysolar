@@ -57,7 +57,7 @@ test('private demo in production Next on desktop and mobile',{
     assert.equal(initialAccess.type,'business');
     assert.equal(initialAccess.company,null);
     assert.deepEqual(initialAccess.platform,[]);
-    assert.match(await js('return document.querySelector(".private-demo").innerText'),/sample data/i);
+    assert.doesNotMatch(await js('return document.querySelector(".private-demo").innerText'),/sample data/i);
     assert.equal(await js('return document.querySelectorAll("[data-demo-home] [data-demo-ref]").length'),5);
     await find('[data-demo-home] [data-demo-ref="LED-1001"]');
     const beside = await js(`const sidebar = document.querySelector('.private-demo aside');
@@ -72,7 +72,7 @@ test('private demo in production Next on desktop and mobile',{
     await click('.pd-stats button');
     await waitFor(()=>js('return document.querySelector(".pd-stats button").getAttribute("aria-pressed")==="true"'),'filter selected');
     await click('.pd-stats button');
-    await click('.pd-tools [role=button][aria-label*="2"]');
+    await click('.record-pages [role=button][aria-label*="2"]');
     await find('[data-demo-ref="ENQ-1009"]');
     for(const [section,ref] of [['quotations','QTN'],['orders','ORD'],['projects','PRJ'],['invoices','INV'],['service','SRV'],['notifications','MSG']]){
       await openSection(section,ref+'-1001');
@@ -82,7 +82,7 @@ test('private demo in production Next on desktop and mobile',{
     await type('input[aria-label="Search records"]','INV-1042');
     await click('[data-demo-ref="INV-1042"]');
     await find('[role=dialog]');
-    assert.match(await js('return document.querySelector("[role=dialog]").innerText'),/sample/i);
+    assert.match(await js('return document.querySelector("[role=dialog]").innerText'),/INV-1042/);
     await press('Done');
     await selectRole('Platform admin','admin');
     await find('[data-demo-home] [data-demo-ref="ORG-1001"]');

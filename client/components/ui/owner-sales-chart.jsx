@@ -1,6 +1,7 @@
 'use client';
 
-import {useEffect, useRef} from 'react';
+import {useEffect, useRef, useState} from 'react';
+import {PlotSkeleton} from './dashboard-skeleton.jsx';
 
 const axisCurrency = new Intl.NumberFormat('en-IN', {
   style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 2
@@ -25,10 +26,13 @@ function plotLayout(host, style, allZero) {
 
 export function OwnerSalesChart({source, children}) {
   const plot = useRef(null);
+  const [loading,setLoading] = useState(true);
   const title = source.getAttribute('aria-label');
 
   useEffect(() => {
     const host = plot.current;
+    host.hidden = false;
+    setLoading(true);
     let disposed = false;
     let chart, observer, frame;
     async function draw() {
@@ -49,7 +53,7 @@ export function OwnerSalesChart({source, children}) {
           ...layout.chart, type: 'bar', parentHeightOffset: 0, redrawOnParentResize: false, redrawOnWindowResize: false,
           fontFamily: style.fontFamily, foreColor: token('muted'),
           toolbar: {show: false}, zoom: {enabled: false},
-          animations: {enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches, speed: 300},
+          animations: {enabled: false},
           accessibility: {enabled: false}
         },
         series: [{name: title, data: points}],
@@ -61,6 +65,7 @@ export function OwnerSalesChart({source, children}) {
       });
       await chart.render();
       if (disposed) return;
+      setLoading(false);
       // The rail and the viewport can resize independently. Measure the plot's
       // own box so the SVG, bar direction and axis type size change together.
       let lastWidth = layout.chart.width, lastHeight = layout.chart.height, lastSize = layout.tooltip.style.fontSize;
@@ -84,7 +89,7 @@ export function OwnerSalesChart({source, children}) {
       observer.observe(host);
     }
     // The text totals remain visible if the chart chunk cannot be loaded.
-    draw().catch(() => { if (!disposed) host.hidden = true; });
+    draw().catch(() => { if (!disposed) {host.hidden = true;setLoading(false);} });
     return () => {
       disposed = true;
       observer?.disconnect();
@@ -95,6 +100,6 @@ export function OwnerSalesChart({source, children}) {
 
   return <figure className="boss-sales-figure" aria-label={title}>
     {children}
-    <div className="boss-sales-plot" aria-hidden="true"><div ref={plot}/></div>
+    <div className="boss-sales-plot" aria-hidden="true"><div ref={plot} data-loading={loading}/>{loading && <PlotSkeleton/>}</div>
   </figure>;
 }

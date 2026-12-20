@@ -1,5 +1,6 @@
 import {accountEmail} from '../mail/account-email.js';
-import {readPrivateDemo} from './private-demo.js';
+import {changePrivateDemo,readPrivateDemo} from './private-demo.js';
+import {changeBusinessPreview,readBusinessPreview} from './business-preview.js';
 import {setupDraft} from './setup-draft.js';
 import {publicCatalogue} from '../legal/catalogue.js';
 import {businessSignup} from './business-signup.js';
@@ -67,6 +68,17 @@ auth.get('/session',async(req,res)=>{
 auth.get('/private-demo',requireUser,async(req,res)=>{
   res.json(await transaction(async db=>readPrivateDemo(db,await lockedUser(db,req),req.query)));
 });
+auth.get('/business-preview',requireUser,async(req,res)=>{
+  res.json(await transaction(async db=>readBusinessPreview(db,await lockedUser(db,req),req.query.menu)));
+});
+for (const method of ['patch','delete']) {
+  auth[method]('/business-preview',requireUser,csrf,async(req,res)=>{
+    res.json(await transaction(async db=>changeBusinessPreview(db,await lockedUser(db,req),req.query.menu,req.method,req.body)));
+  });
+  auth[method]('/private-demo',requireUser,csrf,async(req,res)=>{
+    res.json(await transaction(async db=>changePrivateDemo(db,await lockedUser(db,req),req.query,req.method,req.body)));
+  });
+}
 auth.use(emailRegistration);
 auth.use('/setup-draft',setupDraft);
 auth.use(businessSignup);

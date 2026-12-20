@@ -3,6 +3,7 @@
 .verification/
 .pilot/
 .npm-cache/
+.voice-cache/
 node_modules/
 .env
 .env.*

@@ -3,6 +3,44 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {companyLocation} from '../server/setup/location.js';
+import {setupAddressAt} from '../server/setup/address-lookup.js';
+
+test('setup resolves the street and city separately from Indian district and PIN boundaries',async t=>{
+ const point={latitude:9.966713,longitude:76.242512};
+ let lookup;
+ t.mock.method(globalThis,'fetch',async url=>{
+  lookup=url;
+  return Response.json({features:[
+   {properties:{countrycode:'IN',postcode:'600001',street:'Wrong PIN Road'}},
+   {properties:{countrycode:'IN',name:'Unrelated shop',housenumber:'55',district:'Fort Kochi',city:'Kochi'}},
+   {properties:{countrycode:'IN',type:'street',name:'Princess Street',locality:'Fort Kochi',city:'Kochi'}}
+  ]});
+ });
+ assert.deepEqual(await setupAddressAt(point),{
+  address:'Princess Street, Fort Kochi, Kochi',state:'Kerala',district:'Ernakulam',pin:'682001',hasStreetAndCity:true
+ });
+ assert.equal(lookup.searchParams.get('lat'),'9.9667');
+ assert.equal(lookup.searchParams.get('lon'),'76.2425');
+});
+
+test('setup keeps a nearby street and uses the local postal boundary when postcodes disagree',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>Response.json({features:[{properties:{
+  countrycode:'IN',street:'Wayanad Road',city:'Kozhikode',postcode:'673032'
+ }}]}));
+ assert.deepEqual(await setupAddressAt({latitude:11.2588,longitude:75.7804}),{
+  address:'Wayanad Road, Kozhikode',state:'Kerala',district:'Kozhikode',pin:'673001',hasStreetAndCity:true
+ });
+});
+
+test('setup keeps local fields when street lookup fails and skips unsupported locations',async t=>{
+ const fetch=t.mock.method(globalThis,'fetch',async()=>{throw Error('offline');});
+ assert.equal(await setupAddressAt({latitude:51.507,longitude:-0.128}),null);
+ await assert.rejects(setupAddressAt({latitude:'9.9667',longitude:76.2425}),{status:400});
+ assert.equal(fetch.mock.callCount(),0);
+ assert.deepEqual(await setupAddressAt({latitude:9.9667,longitude:76.2425}),{
+  address:'',state:'Kerala',district:'Ernakulam',pin:'682001',hasStreetAndCity:false
+ });
+});
 
 test('India directory contains all states/UTs, Kerala districts and unique labels',()=>{
  assert.equal(Object.keys(globalThis.IndiaGeography).length,36);

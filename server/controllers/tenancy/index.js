@@ -75,7 +75,7 @@ export async function postCompanies(req, res) {
       }),
       id = creation.id;
     if (creation.replayed) {
-      await completePrivateDraft(db, user.id, input.operationKey);
+      await completePrivateDraft(db, user.id, input.operationKey, id, workspacePlan);
       const company = (await db.query(`SELECT ${companyFields} FROM companies WHERE id=$1`, [id])).rows[0];
       await db.query('UPDATE sessions SET active_company_id=$1 WHERE token_hash=$2', [
         id,
@@ -136,7 +136,7 @@ export async function postCompanies(req, res) {
       target: id,
       metadata: { businessType, businessPreset, creationFingerprint: creation.fingerprint }
     });
-    await completePrivateDraft(db, user.id, input.operationKey);
+    await completePrivateDraft(db, user.id, input.operationKey, id, workspacePlan);
     return { company: result.rows[0], replayed: false };
   });
   res.status(result.replayed ? 200 : 201).json(result);

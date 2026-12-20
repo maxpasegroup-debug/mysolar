@@ -16,7 +16,7 @@ function cityNames() {
   for (const row of source.split('\n')) {
     if (!row || row.startsWith('#')) continue;
     const [name,state,district,lat,lon,aliases=''] = row.split('\t');
-    const point = {name:nameKey(name),state:nameKey(state),district:nameKey(district.replace(/\bdistrict\b/gi,'')),
+    const point = {label:name,name:nameKey(name),state:nameKey(state),district:nameKey(district.replace(/\bdistrict\b/gi,'')),
       lat:Number(lat),lon:Number(lon)};
     for (const key of new Set([point.name,...aliases.split('|').map(nameKey)])) {
       if (!key) continue;
@@ -26,6 +26,18 @@ function cityNames() {
   }
   index = entries;
   return index;
+}
+
+export function matchingCities(query) {
+  const key=nameKey(query);
+  if (!key) return [];
+  const entries=cityNames();
+  const matches=new Set(entries.get(key));
+  for (const [name,points] of entries) {
+    if (matches.size>=8) break;
+    if (name.startsWith(key)) for (const point of points) matches.add(point);
+  }
+  return Array.from(matches,point=>({name:point.label,lat:point.lat,lon:point.lon,exact:entries.get(key)?.includes(point)}));
 }
 
 function companyCity({city,state,district}) {

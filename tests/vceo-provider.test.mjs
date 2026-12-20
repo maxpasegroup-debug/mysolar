@@ -1,7 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {providerSettings} from '../server/sia/config.js';
-import {selectEvidence} from '../server/sia/provider.js';
+import {generateCompanyDescription, selectEvidence} from '../server/sia/provider.js';
+import {fitDescription} from '../server/sia/description-length.js';
+
+test('company descriptions fit 300 characters without cutting a sentence or padding with spaces',()=>{
+  const opening='MAXPASE is a solar distributor located in Kozhikode.';
+  const example=fitDescription(opening,'English');
+  assert.equal(example.length,300);
+  assert.ok(example.startsWith(opening+' '));
+  assert.equal(fitDescription(example,'English'),example);
+  assert.equal(fitDescription(example+' Extra sentence.','English'),example);
+  for(const language of ['English','Malayalam','Tamil']){
+    for(let length=20;length<=210;length++){
+      const start='A'.repeat(length-1)+'.';
+      const result=fitDescription(start,language);
+      assert.equal(result.length,300);
+      assert.ok(result.startsWith(start+' '));
+      assert.doesNotMatch(result,/\s{2,}|\s$/u);
+      assert.match(result,/\.$/u);
+    }
+  }
+});
 
 const context = {prompt:'Company summary', facts:[{id:'f1',text:'Two open tasks',label:'Tasks',href:'/private-link'}], questions:[]};
 const ids = {factIds:['f1'], questionIds:[]};
@@ -16,6 +36,44 @@ const vendors = {
 for (const [adapter,vendor] of Object.entries(vendors)) {
   const config = {...providerSettings({SIA_PROVIDER:adapter, SIA_PROVIDER_URL:'https://wrong.invalid', SIA_MODEL:'fixture',
     COHERE_API_KEY:'fixture-cohere', OPENAI_API_KEY:'fixture-openai'}),timeout:1000};
+  test(adapter+' writes one bounded, editable listing paragraph',async t=>{
+    const facts={name:'Example Energy',businessType:'Solar installer',district:'Ernakulam',services:[],serviceAreas:[]};
+    let output={description:'Example Energy\ninstalls solar panels.'};
+    t.mock.method(globalThis,'fetch',async(url,options)=>{
+      const {messages}=JSON.parse(options.body);
+      assert.equal(url,vendor.url);
+      assert.equal(messages.length,2);
+      assert.deepEqual(JSON.parse(messages[1].content),facts);
+      assert.match(messages[0].content,/English/);
+      return Response.json(vendor.envelope(JSON.stringify(output)));
+    });
+    const generate=()=>generateCompanyDescription(facts,'English',config);
+    const description=await generate();
+    assert.equal(description.length,300);
+    assert.ok(description.startsWith('Example Energy installs solar panels. '));
+    for(output of [{description:''},{description:'A'.repeat(501)},{description:'<script>bad</script>'},
+      {description:'www.example.invalid'},{description:'Example',action:'send'},{translation:'Wrong field'}]){
+      await assert.rejects(generate(),/invalid_completion/);
+    }
+  });
+  test(adapter+' can suggest a review but cannot supply a target outside the prompt, a route or a confirmation',async t=>{
+    const request={...context,prompt:'Please put Call Mira on my plate',chat:{workspaceActions:true}};
+    const valid={resource:'tasks',operation:'create',target:'Call Mira'};
+    let workspaceAction=valid;
+    t.mock.method(globalThis,'fetch',async()=>Response.json(vendor.envelope(JSON.stringify({
+      answer:'I saved it.',factIds:[],questionIds:[],workspaceAction
+    }))));
+    const reply=await selectEvidence(request,true,config);
+    assert.equal(reply.suggestion.value,'Call Mira');
+    assert.equal(reply.answer,undefined);
+    for(const invalid of [{target:'Somebody else'},{operation:'adjustment'},{resource:'../auth'},
+      {operation:'send'},{path:'/anything'},{confirm:true},{target:5}]){
+      workspaceAction={...valid,...invalid};
+      assert.equal((await selectEvidence(request,true,config)).failure,'invalid_selection');
+    }
+    workspaceAction=valid;
+    assert.equal((await selectEvidence({...request,chat:{setup:true}},true,config)).failure,'invalid_selection');
+  });
   test(adapter+' translates the evidence contract without exposing source links', async t => {
     const mock = t.mock.method(globalThis,'fetch',async (url,options) => {
       assert.equal(url,vendor.url);
@@ -49,6 +107,39 @@ for (const [adapter,vendor] of Object.entries(vendors)) {
     const mock = t.mock.method(globalThis,'fetch',async () => responses.shift());
     for (let i=0;i<4;i++) assert.equal((await selectEvidence(context,true,config)).event,'provider_failed');
     assert.equal(mock.mock.callCount(),4);
+  });
+
+  test(adapter+' requests conversational answers only for voice turns',async t=>{
+    const systems=[];
+    t.mock.method(globalThis,'fetch',async (url,options)=>{
+      const request=JSON.parse(options.body);
+      systems.push(request.messages[0].content);
+      return Response.json(vendor.envelope(JSON.stringify({...ids,answer:'Your tasks are ready.'})));
+    });
+    for (const voiceMode of [false,true])
+      await selectEvidence({...context,chat:{setup:false,history:[],voiceMode}},true,config);
+    assert.doesNotMatch(systems[0],/live voice conversation/);
+    assert.match(systems[0],/Stay within MY SOLAR/);
+    assert.match(systems[0],/decline unrelated requests/);
+    assert.match(systems[0],/language of the latest question/);
+    assert.ok(systems[1].startsWith(systems[0]));
+    assert.match(systems[1],/one or two short sentences/);
+  });
+
+  test(adapter+' discards programming output even for an apparently ordinary follow-up',async t=>{
+    const replies = [
+      {answer:'Here is an example.\n```python\nprint(5 + 7)\n```'},
+      {answer:'def add_numbers(a,b):\n    return a+b'},
+      {answer:'Your quotes are ready.',followUp:'console.log(42)'}
+    ];
+    t.mock.method(globalThis,'fetch',async()=>Response.json(vendor.envelope(JSON.stringify({...ids,...replies.shift()}))));
+    while (replies.length) {
+      const result=await selectEvidence({...context,chat:{setup:false,history:[]}},true,config);
+      assert.equal(result.mode,'rules');
+      assert.equal(result.coding,true);
+      assert.equal(result.answer,undefined);
+      assert.equal(result.followUp,undefined);
+    }
   });
 
   test(adapter+' keeps complete recent turns and the current request within the byte limit',async t=>{

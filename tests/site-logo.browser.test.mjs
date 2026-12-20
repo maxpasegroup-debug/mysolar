@@ -77,7 +77,8 @@ test('MY SOLAR branding is visible on desktop and mobile, including the compact 
     await as(owner);
     await resize(1440);
     await go('/distributor/dashboard');
-    await logo('.sidebar');
+    await waitFor(()=>js("return document.querySelector('.vceo-sidebar .vc-nav-divider')?.getBoundingClientRect().height===1"),'owner sidebar divider');
+    assert.ok(await js("return !!document.querySelector('.vceo-sidebar .vc-brand') && !document.querySelector('.vceo-sidebar .site-logo')"));
     await shot('owner');
     const admin=app.client();
     await admin.register('logo-admin','business');

@@ -1,0 +1,226 @@
+.workspace:has(.precompany-dashboard) .precompany-header .breadcrumbs {font-size:.86rem}
+.workspace:has(.precompany-dashboard) .precompany-header .breadcrumbs strong {font-size:.94rem;font-weight:600}
+.precompany-dashboard {
+  --area-gap:clamp(12px,1.25vw,20px);
+  display:grid;
+  gap:var(--area-gap);
+  font-family:var(--dashboard-font);
+  color:var(--dashboard-ink);
+  container-type:inline-size;
+}
+.precompany-dashboard :is(.overview-intro,.overview-companies,.overview-area) {
+  min-width:0;
+  border:0;
+  border-radius:var(--dashboard-panel-radius);
+  background:var(--dashboard-glass);
+  -webkit-backdrop-filter:var(--dashboard-blur);
+  backdrop-filter:var(--dashboard-blur);
+  box-shadow:var(--dashboard-glass-shadow);
+  color:var(--dashboard-ink);
+  text-align:start;
+}
+.precompany-dashboard :is(h1,h2) {
+  margin:0;
+  font:650 1.2rem/1.3 var(--dashboard-font);
+  letter-spacing:-.03em;
+  color:var(--dashboard-ink);
+}
+.precompany-dashboard .overview-intro {
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  padding:clamp(20px,2.5cqi,34px);
+  background:linear-gradient(110deg,var(--dashboard-floating-glass),color-mix(in srgb,var(--dashboard-accent) 21%,var(--dashboard-glass)));
+}
+.overview-intro::before {
+  content:"";position:absolute;inset-block:0;inset-inline-end:0;width:60%;z-index:-1;
+  background:url('/assets/dashboard-solar-home.webp') right 48% / cover no-repeat;
+  mask-image:linear-gradient(to right,transparent,#000 52%);
+}
+.overview-intro:dir(rtl)::before,.precompany-dashboard:dir(rtl) :is(.overview-arrow,.overview-action .lucide-arrow-right,.lucide-chevron-right) {transform:scaleX(-1)}
+.precompany-dashboard .overview-intro p {
+  max-width:48%;margin:6px 0 0;text-wrap:balance;
+  font-size:.9rem;line-height:1.5;color:var(--dashboard-muted);
+}
+.overview-actions,.overview-company-heading {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.overview-actions {margin-top:20px}
+.precompany-dashboard :is(.overview-action,.overview-plans) {
+  display:inline-flex;gap:9px;align-items:center;justify-content:center;
+  min-width:0;min-height:42px;height:auto;padding:10px 18px;border:0;
+  font:600 .85rem/1.4 var(--dashboard-font);text-decoration:none;white-space:normal;
+}
+#main .overview-action {background:var(--dashboard-action);color:var(--dashboard-paper)}
+#main .overview-plans {background:var(--dashboard-tile);color:var(--dashboard-action)}
+.precompany-dashboard .overview-companies {display:grid;gap:18px;padding:22px}
+.overview-company-heading {justify-content:space-between}
+.overview-company-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px}
+.precompany-dashboard .overview-company {
+  display:flex;align-items:center;justify-content:flex-start;gap:12px;
+  background:var(--dashboard-tile);color:var(--dashboard-action);text-align:start;
+  padding:14px;min-width:0;height:auto;border:none;white-space:normal;
+}
+.overview-company span {flex:1;min-width:0;overflow-wrap:anywhere}
+.overview-areas {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--area-gap)}
+.precompany-dashboard .overview-area {
+  display:grid;grid-template-columns:1fr auto;align-items:center;
+  gap:clamp(16px,2.3cqi,30px) 12px;padding:clamp(18px,2cqi,28px);
+  text-decoration:none;opacity:1;
+}
+.overview-icon {
+  display:grid;place-items:center;width:46px;height:46px;border-radius:15px;
+  background:color-mix(in srgb,var(--dashboard-accent) 41%,var(--dashboard-paper));
+  color:var(--dashboard-action);
+}
+.overview-arrow {grid-column:2;grid-row:1;color:var(--dashboard-muted)}
+.overview-copy {grid-column:1/-1;align-self:start}
+.overview-copy strong {font:650 1.05rem/1.4 var(--dashboard-font);letter-spacing:-.02em}
+.overview-copy small,.overview-company small {display:block;margin-top:4px;color:var(--dashboard-muted);font-size:.84rem;line-height:1.5}
+.precompany-dashboard :is(button,a):is(:focus-visible,[data-focus-visible=true]) {
+  outline:2px solid var(--dashboard-action);outline-offset:3px;
+}
+.precompany-dashboard .overview-area:is(:hover,:focus-visible) {background:var(--dashboard-floating-glass)}
+.overview-area:is(:hover,:focus-visible) .overview-icon {background:var(--dashboard-accent)}
+@media (prefers-reduced-motion:no-preference) {
+  .precompany-dashboard .overview-area,.overview-icon {transition:background-color .2s,transform .25s cubic-bezier(.2,.78,.22,1)}
+  .overview-area[data-hover=true] {transform:translateY(-3px)}
+}
+@container (max-width:820px) {
+  .overview-areas {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .overview-intro::before {width:52%}
+  .precompany-dashboard .overview-intro p {max-width:52%}
+}
+@container (max-width:600px) {
+  .precompany-dashboard .overview-intro {padding:18px}
+  .overview-intro::before {width:100%;opacity:.43;mask-image:linear-gradient(to right,transparent 52%,rgb(0 0 0 / .25) 75%,#000)}
+  .precompany-dashboard .overview-intro p {max-width:80%;font-size:.84rem}
+  .overview-actions {margin-top:15px;gap:8px}
+  .precompany-dashboard :is(.overview-action,.overview-plans) {font-size:.81rem;padding:10px 14px}
+  .overview-areas {grid-template-columns:minmax(0,1fr);gap:9px}
+  .precompany-dashboard .overview-area {grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:15px;border-radius:16px}
+  .overview-copy,.overview-arrow {grid-column:auto;grid-row:auto;align-self:center}
+  .overview-icon {width:40px;height:40px;border-radius:13px}
+  .overview-copy strong {font-size:.95rem}
+  .overview-copy small {margin-top:2px;font-size:.79rem}
+}
+@media (max-width:900px) {
+  .workspace:has(.precompany-dashboard) .precompany-header .breadcrumbs > :is(span,svg) {display:none}
+}
+
+/* Business sample analytics */
+.precompany-dashboard:has(.overview-filters) {
+  --area-gap:clamp(12px,1.1vw,18px);
+  --overview-pad:clamp(16px,1.7cqi,24px);
+  --overview-mid:color-mix(in srgb,var(--dashboard-action) 44%,var(--dashboard-accent));
+}
+@container (min-width:940px) {
+  .precompany-dashboard:has(.overview-filters) .overview-intro {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+    padding:19px 25px;padding-inline-end:28%;column-gap:12px;
+  }
+  .precompany-dashboard:has(.overview-filters) .overview-intro::before {width:37%}
+  .precompany-dashboard:has(.overview-filters) .overview-intro p {max-width:none;margin-top:3px;text-wrap:pretty;font-size:.83rem}
+  .precompany-dashboard:has(.overview-filters) .overview-actions {margin:0;grid-column:2;grid-row:1/3}
+}
+/* Keep the first skeleton in place while Apex measures the final grid behind it. */
+.overview-stage,.overview-content {display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:var(--area-gap)}
+.overview-stage > * {grid-area:1 / 1;align-self:start}
+.overview-content[aria-hidden=true] {visibility:hidden}
+.overview-charts {grid-auto-rows:minmax(calc(238px + 2 * var(--overview-pad)),auto)}
+.overview-details {grid-auto-rows:minmax(calc(260px + 2 * var(--overview-pad)),auto)}
+.overview-filters {font-size:.83rem;line-height:20px;color:var(--dashboard-muted);font-weight:500}
+.overview-period {padding:4px;background:var(--dashboard-glass);box-shadow:var(--dashboard-glass-shadow)}
+.precompany-dashboard .overview-period button {
+  background:transparent;border:0;min-width:54px;height:44px;padding-inline:11px;
+  font:600 .77rem/1 var(--dashboard-font);color:var(--dashboard-muted);
+}
+.precompany-dashboard .overview-period button[aria-pressed=true] {color:var(--dashboard-ink)}
+.overview-period button > .absolute {background:var(--dashboard-accent)}
+.overview-period button:hover {color:var(--dashboard-action);background:var(--dashboard-tile)}
+.precompany-dashboard :is(.overview-chart,.overview-breakdown,.overview-records) {
+  display:flex;flex-direction:column;min-width:0;height:100%;padding:var(--overview-pad);
+  background:var(--dashboard-glass);backdrop-filter:var(--dashboard-blur);
+  box-shadow:var(--dashboard-glass-shadow);border-radius:var(--dashboard-panel-radius);
+  border:0;color:var(--dashboard-ink);font-family:var(--dashboard-font);
+}
+.precompany-dashboard .overview-chart-title,
+.precompany-dashboard .overview-chart .overview-area {
+  width:100%;min-width:0;display:flex;align-items:center;gap:10px;
+  background:transparent;backdrop-filter:none;border-radius:8px;box-shadow:none;padding:0;
+  color:var(--dashboard-ink);transform:none;letter-spacing:-.02em;
+}
+.overview-chart-title strong {font:650 .99rem/1.28 var(--dashboard-font)}
+.overview-chart-title .overview-icon {width:34px;height:34px;border-radius:11px}
+.overview-chart-title .overview-arrow {margin-inline-start:auto}
+.overview-chart-title:hover .overview-arrow {color:var(--dashboard-action)}
+.overview-stat {min-height:36px;margin:12px 0 4px;flex-wrap:wrap;color:var(--dashboard-muted);font-size:.8rem}
+.overview-stat strong {font-size:clamp(1.42rem,2.3cqi,1.85rem);font-weight:600;line-height:1.18;letter-spacing:-.045em;color:var(--dashboard-ink)}
+.overview-change {
+  margin-inline-start:auto;font-size:.73rem;font-weight:600;line-height:1.45;padding:4px 8px;background:var(--dashboard-tile);
+}
+.overview-change[data-up=true] {background:color-mix(in srgb,var(--dashboard-accent) 36%,var(--dashboard-paper));color:var(--dashboard-action)}
+.overview-trend,.overview-distribution,.overview-horizontal {display:grid;align-items:center;min-width:0;flex:1;grid-template-columns:minmax(0,1fr)}
+.overview-plot {grid-area:1 / 1;height:105px;min-width:0;direction:ltr}
+.overview-plot .apexcharts-tooltip {border-radius:12px;box-shadow:var(--dashboard-glass-shadow);text-align:left}
+.overview-plot .apexcharts-tooltip.apexcharts-theme-light {background:var(--dashboard-floating-glass);border:0;backdrop-filter:var(--dashboard-blur)}
+.overview-plot .apexcharts-tooltip.apexcharts-theme-light .apexcharts-tooltip-title {background:var(--dashboard-tile);border:0}
+.overview-dates {display:flex;justify-content:space-between;direction:ltr;font-size:.68rem;color:var(--dashboard-muted)}
+.overview-chart-error {font-size:.8rem;color:var(--dashboard-muted)}
+.overview-chart .overview-legend {display:flex;gap:4px;flex-wrap:wrap;list-style:none;margin:5px -6px -7px;padding:0}
+.overview-legend li {display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--dashboard-muted)}
+#main .overview-chart .overview-series {
+  min-width:0;min-height:32px;height:32px;gap:6px;padding-inline:7px;border:0;
+  font:500 .75rem/1.2 var(--dashboard-font);background:transparent;color:var(--dashboard-muted);
+}
+#main .overview-chart .overview-series:is(:hover,[aria-pressed=true]) {color:var(--dashboard-ink);background:var(--dashboard-tile)}
+.overview-legend li span[aria-hidden],.overview-statuses button > span {display:block;flex:none;width:9px;height:9px;border-radius:50%}
+.overview-legend li:first-child span[aria-hidden],.overview-statuses button:first-child > span,.overview-segments span:first-child {background:var(--dashboard-action)}
+.overview-legend li:nth-child(2) span[aria-hidden],.overview-statuses button:nth-child(2) > span,.overview-segments span:nth-child(2) {background:var(--dashboard-accent)}
+.overview-legend li:nth-child(3) > span,.overview-statuses button:nth-child(3) > span,.overview-segments span:nth-child(3) {background:var(--dashboard-muted)}
+.overview-statuses button:nth-child(4) > span,.overview-segments span:nth-child(4) {background:var(--overview-mid)}
+.overview-distribution {grid-template-columns:minmax(0,1fr) minmax(122px,1fr);gap:12px}
+.overview-distribution .overview-plot,.overview-horizontal .overview-plot {height:148px}
+.overview-share {grid-area:1 / 1}
+.overview-share {justify-self:center;pointer-events:none;font-weight:650;font-size:1.12rem;z-index:1}
+.overview-legend .overview-running {margin-inline-start:auto;padding-inline-end:6px;font-size:.69rem}
+.overview-distribution .overview-legend {display:grid;margin:0;gap:14px}
+.overview-distribution b {margin-inline-start:auto;color:var(--dashboard-ink);font-weight:600}
+
+.precompany-dashboard .activation-preview {max-width:none;align-items:stretch}
+.precompany-dashboard .activation-preview p {margin:5px 0 0;font-size:.83rem;color:var(--dashboard-muted)}
+.overview-details {display:grid;gap:var(--area-gap);grid-template-columns:repeat(2,minmax(0,1fr))}
+.overview-details .overview-plot {height:126px}
+.overview-details :is(.overview-distribution,.overview-horizontal) .overview-plot {height:174px}
+.overview-segments {margin-block:18px 22px}
+.overview-segments span {height:20px;border-radius:5px}
+.precompany-dashboard :is(.overview-page,.overview-statuses) button {
+  min-width:0;border:0;color:var(--dashboard-action);background:var(--dashboard-tile);
+}
+.precompany-dashboard .overview-statuses button {justify-content:flex-start;padding-inline:12px;gap:8px;white-space:normal;font:550 .8rem/1.3 var(--dashboard-font)}
+.overview-statuses button b {margin-inline-start:auto}
+.precompany-dashboard .overview-statuses button[aria-pressed=true] {color:var(--dashboard-paper);background:var(--dashboard-action)}
+.overview-statuses button[aria-pressed=true] > span {box-shadow:0 0 0 1px var(--dashboard-paper)}
+.precompany-dashboard .overview-search {max-width:276px}
+.precompany-dashboard .overview-search-wrap {background:var(--dashboard-tile);box-shadow:none;border:none}
+.overview-search-wrap [data-slot=inner-wrapper] {gap:8px}
+#main .overview-search-wrap input {padding:0;border:0;box-shadow:none;min-height:0;color:var(--dashboard-ink);background:transparent}
+@layer theme {#main .overview-search-wrap input {outline:none!important}}
+.overview-search-wrap:focus-within {box-shadow:0 0 0 2px var(--dashboard-action)}
+@media (prefers-reduced-motion:no-preference) {
+  .overview-search-wrap {transition:box-shadow .18s ease}
+}
+@container (max-width:960px) {
+  .overview-charts {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width:665px) {
+  .overview-charts,.overview-details {grid-template-columns:minmax(0,1fr)}
+  .overview-filters {gap:10px}
+  .overview-period {width:100%}
+  .precompany-dashboard .overview-period button {flex:1}
+  .overview-stat strong {font-size:1.6rem}
+  .precompany-dashboard .overview-search {max-width:none}
+}
+@container (max-width:350px) {
+  .overview-filters {font-size:.75rem}
+  .precompany-dashboard .overview-statuses button {padding-inline:7px;gap:5px;font-size:.72rem}
+  .overview-distribution {gap:6px}
+  #main .overview-chart .overview-series {padding-inline:4px;gap:4px;font-size:.71rem}
+}

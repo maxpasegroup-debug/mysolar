@@ -2,13 +2,17 @@
 
 import {useEffect, useId, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {Button, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger} from '@heroui/react';
+import {Button, Drawer, DrawerBody, DrawerContent, DrawerHeader, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger} from '@heroui/react';
 import {
-  ArrowLeft, ArrowUpRight, Bot, Boxes,
-  ChevronDown, ClipboardCheck, Rocket, TrendingUp, Users, Wallet
+  ArrowUpRight, Boxes, BrainCog, LayoutDashboard, LogOut,
+  ChevronDown, ClipboardCheck, Rocket, TrendingUp, Users, Wallet, X
 } from 'lucide-react';
 
 import {dashboardSnapshot} from '../../../shared/vceo-briefing.js';
+import {DashboardSkeleton} from './dashboard-skeleton.jsx';
+import {HomeCompanyMenu} from './home-company-menu.jsx';
+import {SidebarGroup} from './sidebar-group.jsx';
+import {UmmukulsuAvatar} from './ummukulsu-avatar.jsx';
 import {ui} from './vceo-copy.js';
 import {useInterfaceLanguage} from './interface-language.js';
 import {VceoChat} from './vceo-chat.jsx';
@@ -16,6 +20,46 @@ import {AutomationView, BusinessPulse, RecordView, ReportsView, VIEWS, Workspace
 
 const EMPTY_SNAPSHOT = {kpis: [], team: [], attention: [], groups: [], events: [], hasDashboard: false};
 const SHORTCUTS = VIEWS.filter(item => item.shortTitle);
+const TOOLS = VIEWS.filter(item => item.key !== 'chat');
+function canReadWorkspace(account) {
+  const company=account.activeCompany;
+  return company?.lifecycle==='active' && account.session.permissions.includes('workspace.read')
+    && !(company.osAccess?.managed && !company.osAccess.unlocked);
+}
+
+// Keep the current page and any unsaved work mounted. A closed panel never
+// starts a chat, requests a microphone or loads the speech model.
+export function WorkspaceAssistant({account}) {
+  useInterfaceLanguage();
+  const [open,setOpen]=useState(false);
+  const [heading,setHeading]=useState(null);
+  const canRead=canReadWorkspace(account);
+  if (!canRead) return null;
+  const label=ui('Talk to Ummukulsu');
+  return <>
+    <Button radius="full" variant="flat" className="vc-page-trigger"
+      aria-label={label} title={label} aria-haspopup="dialog" onPress={()=>setOpen(true)}>
+      <UmmukulsuAvatar size={28}/><span>Ummukulsu</span>
+    </Button>
+    <Drawer isOpen={open} onOpenChange={setOpen} placement="right" size="lg" hideCloseButton
+      classNames={{base:'vc-page-assistant'}} isDismissable={false}>
+      <DrawerContent>
+        <DrawerHeader className="vc-page-heading">
+          <strong>Ummukulsu</strong>
+          <div ref={setHeading}/>
+          <Button isIconOnly radius="full" variant="light" aria-label={ui('Close')} onPress={()=>setOpen(false)}>
+            <X size={19} aria-hidden="true"/>
+          </Button>
+        </DrawerHeader>
+        <DrawerBody className="vc-workspace">
+          {heading && open && <VceoChat active account={account} canRead={canRead} headingHost={heading}
+            allowedPath={allowedPath} onReturn={()=>setOpen(false)}/>}
+        </DrawerBody>
+      </DrawerContent>
+    </Drawer>
+  </>;
+}
+
 function allowedPath(path) {
   const base = path.split('?')[0];
   if (window.Account?.activeCompany) return Boolean(window.Account?.navAllowed?.(base));
@@ -98,7 +142,55 @@ const PLAYBOOKS = [
   }
 ];
 
-export function VceoPanel({host, headingHost, shortcutHost, closeMenu}) {
+// The same navigation stays available on business pages without mounting the
+// conversation, opening a microphone or fetching assistant data on those pages.
+export function OwnerNavigation({view,selectView,children}) {
+  useInterfaceLanguage();
+  const account = window.Account;
+  const person = account.person();
+  const tool = TOOLS.find(item=>item.key===view);
+  const toolsLabel = ui('Ummukulsu tools');
+  const showCompany = view!=='business' && account.activeCompany;
+  function open(key) {
+    if (selectView) selectView(key);
+    else account.navigate('/distributor/vceo?view='+key);
+  }
+  return <>
+    <nav aria-label={ui('Business workspace')} className="vc-nav">
+      <Button variant="light" className="nav-item solar-button vc-chat-link"
+        title={ui('Talk to Ummukulsu')} aria-current={view==='chat'?'page':undefined} onPress={()=>open('chat')}>
+        <UmmukulsuAvatar className="icon"/><span>{ui('Talk to Ummukulsu')}</span>
+      </Button>
+      <SidebarGroup className="vc-tools-group" title={toolsLabel} current={tool?.key}
+        summary={<><BrainCog className="icon" aria-hidden="true"/><span>{toolsLabel}</span></>}>
+        {TOOLS.map(({key,title,Icon})=>
+          <Button key={key} variant="light" className="nav-item solar-button" title={ui(title)}
+            aria-current={view===key?'page':undefined} onPress={()=>open(key)}>
+            <Icon className="icon" aria-hidden="true"/><span>{ui(title)}</span>
+          </Button>)}
+      </SidebarGroup>
+      <div className="vc-nav-divider" role="separator"/>
+      <Button as="a" href="#/distributor/dashboard?view=business" variant="light" className="nav-item solar-button vc-overview"
+        aria-current={view==='business'?'page':undefined} title={ui('Business overview')}>
+        <LayoutDashboard className="icon" aria-hidden="true"/><span>{ui('Business overview')}</span>
+      </Button>
+      {children}
+    </nav>
+    {showCompany && <div className="vc-company"><HomeCompanyMenu/></div>}
+    <div className="sidebar-bottom vc-account-links">
+      <Button as="a" href="#/account-security" className="workspace-person vc-owner" variant="light"
+        aria-label={ui('Account security')} title={person.name}>
+        <span className="person">{person.name.slice(0,2).toUpperCase()}</span>
+        <span><strong>{person.name}</strong><small>{ui('Business owner')}</small></span>
+      </Button>
+      <Button isIconOnly radius="full" variant="light" data-account-action="logout" aria-label={ui('Sign out')} title={ui('Sign out')}>
+        <LogOut size={17} aria-hidden="true"/>
+      </Button>
+    </div>
+  </>;
+}
+
+export function VceoPanel({host, headingHost, shortcutHost, closeMenu,initialView,children}) {
   useInterfaceLanguage();
   const account = window.Account;
   const company = account.activeCompany;
@@ -108,15 +200,14 @@ export function VceoPanel({host, headingHost, shortcutHost, closeMenu}) {
       const saved = localStorage.getItem(preferenceKey);
       if (VIEWS.some(item => item.key === saved)) return saved;
     } catch { /* Browser storage is optional. */ }
-    return 'overview';
+    return 'chat';
   });
-  const [view, setView] = useState(home);
+  const [view, setView] = useState(() => VIEWS.some(item=>item.key===initialView) ? initialView : home);
   const [chatPreset, setChatPreset] = useState(null);
   const [snapshot, setSnapshot] = useState(EMPTY_SNAPSHOT);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const canRead = company?.lifecycle === 'active' && account.session.permissions.includes('workspace.read')
-    && !(company.osAccess?.managed && !company.osAccess.unlocked);
+  const canRead = canReadWorkspace(account);
   const title = useRef(null);
   const titleId = useId();
 
@@ -142,33 +233,20 @@ export function VceoPanel({host, headingHost, shortcutHost, closeMenu}) {
     .filter(group => group.links.length);
   const person = account.person();
   const current = VIEWS.find(item => item.key === view);
+  const recordsView = ['priorities','people','sales','ops','money','risks'].includes(view);
+  const loadingSummary = (view==='overview'||recordsView) && canRead && !error && !snapshot.hasDashboard;
   const status = error || (!company ? ui('Set up or select a company to see its business figures.')
     : !canRead ? 'Company figures appear when dashboard access is active.'
     : !snapshot.hasDashboard ? 'Loading company figures…' : 'No metrics are available for this workspace.');
 
   return <>
-    <nav aria-label={'Ummukulsu · '+ui('Virtual CEO')} className="vc-nav">
-      {VIEWS.map(({key,title:label,Icon}) =>
-        <Button key={key} variant="light" className={'nav-item solar-button'+(view===key?' active':'')}
-          title={ui(label)} aria-label={ui(label)} aria-current={view===key?'page':undefined} onPress={() => selectView(key)}>
-          <Icon className="icon" aria-hidden="true"/><span>{ui(label)}</span>
-        </Button>)}
-      <Button as="a" href="#/distributor/dashboard" className="nav-item solar-button vc-return" variant="light"
-        aria-label={ui('Business workspace')} title={ui('Business workspace')}>
-        <ArrowLeft className="icon" aria-hidden="true"/><span>{ui('Business workspace')}</span>
-      </Button>
-    </nav>
+    <OwnerNavigation view={view} selectView={selectView}>{children}</OwnerNavigation>
     {shortcutHost && createPortal(SHORTCUTS.map(({key,title:label,shortTitle,Icon}) =>
       <Button key={key} variant="light" className={'solar-button vc-shortcut'+(view===key?' active':'')}
         title={ui(label)} aria-current={view===key?'page':undefined} onPress={() => selectView(key)}>
         <Icon className="icon" aria-hidden="true"/><span>{ui(shortTitle)}</span>
       </Button>
     ),shortcutHost)}
-    <Button as="a" href="#/account-security" className="workspace-person vc-owner" variant="light"
-      aria-label={ui('Account security')} title={person.name}>
-      <span className="person">{person.name.slice(0,2).toUpperCase()}</span>
-      <span><strong>{person.name}</strong><small>{company?.name || ui('Business owner')}</small></span>
-    </Button>
     {createPortal(<>
       <div className="vc-heading">
         <h1 ref={title} id={titleId} tabIndex={-1}>
@@ -177,15 +255,16 @@ export function VceoPanel({host, headingHost, shortcutHost, closeMenu}) {
         {view!=='chat' && <span className="vc-subtitle">{ui(current.description)}</span>}
       </div>
       {view!=='chat' && <Button className="vc-primary vc-talk" onPress={() => selectView('chat')} aria-label={ui('Talk to Ummukulsu')}>
-        <Bot size={17} aria-hidden="true"/><span>{ui('Talk to Ummukulsu')}</span>
+        <UmmukulsuAvatar size={26}/><span>{ui('Talk to Ummukulsu')}</span>
       </Button>}
     </>,headingHost)}
     {createPortal(<section className="vc-workspace" aria-labelledby={titleId}>
-      {view==='overview' && <BusinessPulse snapshot={snapshot} status={status} name={person.name} selectView={selectView}
+      {loadingSummary && <DashboardSkeleton kind={recordsView?'dashboard-list':'dashboard'} label={status}/>}
+      {view==='overview' && !loadingSummary && <BusinessPulse snapshot={snapshot} status={status} name={person.name} selectView={selectView}
         onRetry={error ? ()=>{setError('');setAttempt(n=>n+1);} : undefined}/>}
       <VceoChat active={view==='chat'} account={account} canRead={canRead} allowedPath={allowedPath}
         key={preferenceKey} headingHost={headingHost} preset={chatPreset} selectView={selectView}/>
-      {['priorities','people','sales','ops','money','risks'].includes(view) &&
+      {recordsView && !loadingSummary &&
         <RecordView view={view} snapshot={snapshot} group={playbooks.find(group=>group.key===view && group.steps)} status={status}/>}
       {(view==='automation'||view==='approvals') && <AutomationView approvals={view==='approvals'} allowed={allowedPath} canRead={canRead}/>}
       {view==='reports' && <ReportsView available={canRead && allowedPath('/distributor/reports')}/>}

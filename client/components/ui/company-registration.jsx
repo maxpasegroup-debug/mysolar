@@ -5,6 +5,8 @@ import {ArrowLeft,ArrowRight,Check,CheckCircle2,Save,X} from 'lucide-react';
 import {motion} from 'framer-motion';
 import {AuthInput} from './auth-input.jsx';
 import {LocationPreview} from './location-preview.jsx';
+import {CompanyDescription} from './company-description.jsx';
+import {ServiceAreaField} from './service-area-field.jsx';
 import {steps,areas,initialDraft,checkStep,submitRegistration} from './company-registration.js';
 
 export function RegistrationProgress({index}){
@@ -47,9 +49,16 @@ function Plan({catalogue,team,update}){
       {department.roles.map(([id,label])=>{
         const selected=team.find(item=>item.role===id);
         return <div key={id}>
-          <Checkbox isSelected={!!selected} onValueChange={checked=>update(checked?[...team,{role:id,count:1}]:team.filter(item=>item.role!==id))}>{label}</Checkbox>
-          {selected&&<AuthInput name={id} label="People" aria-label={label+' count'} type="number" isRequired min={1} max={100} step={1}
-            value={String(selected.count||'')} onValueChange={value=>update(team.map(item=>item.role===id?{role:id,count:Number(value)}:item))}/>}
+          <div>
+            <Checkbox isSelected={!!selected} onValueChange={checked=>update(checked?[...team,{role:id,count:1}]:team.filter(item=>item.role!==id))}>{label}</Checkbox>
+            {selected?.names?.map(name=><div key={name}>
+              <Button size="sm" variant="light" type="button" aria-label={'Remove '+name+' from '+label}
+                endContent={<X size={14}/>} onPress={()=>update(team.flatMap(item=>item!==selected?[item]:
+                  item.count<=1?[]:[{...item,count:item.count-1,names:item.names.filter(n=>n!==name)}]))}>{name}</Button>
+            </div>)}
+          </div>
+          {selected&&<AuthInput name={id} label="People" aria-label={label+' count'} type="number" isRequired min={selected.names?.length||1} max={100} step={1}
+            value={String(selected.count||'')} onValueChange={value=>update(team.map(item=>item.role===id?{...item,count:Math.max(Number(value),item.names?.length||0)}:item))}/>}
         </div>;
       })}
     </fieldset>)}
@@ -66,7 +75,7 @@ function Review({draft,catalogue,edit,locked}){
     [f.listingDescription,names(catalogue.services,draft.listingServices),areas(f.serviceAreas).join(', '),f.logoUrl,
       draft.marketplaceRequested?'Request marketplace review':'Keep off the marketplace'],
     [names(catalogue.products,draft.products),f.otherProducts],
-    draft.team.length?draft.team.map(({role,count})=>roles.get(role)+' × '+count):['Owner only']
+    draft.team.length?draft.team.map(({role,count,names})=>roles.get(role)+' × '+count+(names?.length?' · '+names.join(', '):'')):['Owner only']
   ];
   return <div className="cr-review">{entries.map((entry,i)=><div key={i}><div><strong>{steps[i+2]}</strong>
     {entry.filter(Boolean).map((text,j)=><span key={j}>{text}</span>)}</div>
@@ -107,7 +116,29 @@ export function CompanyRegistration({saved,navigate,setBusy}){
   },[step,done]);
   function patch(changes){setDraft(prev=>({...prev,...changes}));setError('');setConfirmed(false);}
   const fields=draft?.fields||{};
-  function update(changes){patch({fields:{...fields,...changes}});}
+  function update(changes){
+    setDraft(prev=>({...prev,fields:{...prev.fields,...changes}}));
+    setError('');setConfirmed(false);
+  }
+  function applyLocation(location){
+    if(working.current||step!==1)return false;
+    const {address,state,district,pin}=location;
+    const savedDistrict=fields.districtOther||fields.district;
+    if((fields.state&&state&&fields.state!==state)||
+      (savedDistrict&&district&&savedDistrict!==district)||
+      (fields.pin&&pin&&fields.pin!==pin))return false;
+    const changes={};
+    if(!fields.address.trim()&&address)changes.address=address;
+    if(!fields.pin&&pin)changes.pin=pin;
+    if(!fields.state&&state)changes.state=state;
+    if(state&&district&&!fields.district){
+      const listed=window.IndiaGeography[state]?.includes(district);
+      changes.district=listed?district:'__other__';
+      changes.districtOther=listed?'':district;
+    }
+    update(changes);
+    return true;
+  }
   function move(next){patch({step:next});}
   const field=(name,label,props={})=><AuthInput name={name} iconName={name==='name'?'companyName':name} label={label} value={fields[name]} isRequired maxLength={100}
     onValueChange={value=>update({[name]:value})} {...props}/>;
@@ -182,17 +213,19 @@ export function CompanyRegistration({saved,navigate,setBusy}){
             {step===1&&<>
               <p className="cr-note">Enter your registered business address in India.</p>
               {field('address','Street address and city',{maxLength:300,autoComplete:'street-address'})}
-              <LocationPreview/>
+              <LocationPreview onLocation={applyLocation}/>
               <div className="cr-pair">{choice('state','State / Union territory',choices(Object.keys(window.IndiaGeography)))}
                 {choice('district','District',[...choices(window.IndiaGeography[fields.state]||[]),['__other__','Other district']])}</div>
               {fields.district==='__other__'&&field('districtOther','District name')}
               {field('pin','Postal PIN',{maxLength:6,inputMode:'numeric',autoComplete:'postal-code'})}
             </>}
             {step===2&&<>
-              {text('listingDescription','Company description',true)}
+              <CompanyDescription fields={fields} services={draft.listingServices} pending={pending}
+                onChange={listingDescription=>update({listingDescription})}/>
               {catalogue.logoHosts?.length>0&&field('logoUrl','Logo URL (optional)',{type:'url',maxLength:500,isRequired:false,description:catalogue.logoHosts.join(', ')})}
               <Options label="Services" options={catalogue.services} selected={draft.listingServices} change={listingServices=>patch({listingServices})}/>
-              {field('serviceAreas','Service areas',{maxLength:2020,placeholder:'Separate towns or districts with commas'})}
+              <ServiceAreaField value={fields.serviceAreas} pin={fields.pin} pending={pending}
+                onChange={serviceAreas=>update({serviceAreas})}/>
               <Checkbox isSelected={draft.marketplaceRequested} onValueChange={marketplaceRequested=>patch({marketplaceRequested})}>Request marketplace listing review</Checkbox>
               <p className="cr-note">If published, customers can contact you at {fields.email}. Company approval alone does not publish your listing.</p>
             </>}

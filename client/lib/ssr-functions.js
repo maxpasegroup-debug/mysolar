@@ -16,12 +16,18 @@ const requestHeaders = ['content-type', 'accept', 'cookie', 'origin', 'sec-fetch
   'x-account-id', 'x-company-id', 'x-razorpay-signature', 'x-razorpay-event-id', 'range', 'if-none-match', 'if-modified-since'];
 const hopByHop = new Set(['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'proxy-connection', 'trailer', 'te']);
 
-function upstream(path, {method = 'GET', headers = {}, body, signal} = {}) {
+const defaultTimeout = 30000;
+// Local voice synthesis waits for the model before the first byte is written.
+const speechTimeout = 600000;
+// External translation can involve a reasoning model turn before returning text.
+const translateTimeout = 120000;
+
+function upstream(path, {method = 'GET', headers = {}, body, signal, timeout = defaultTimeout} = {}) {
   const destination = serverOrigin();
   // The HTTP origin and the origin-form request target are supplied separately.
   return new Promise((resolve, reject) => {
     const transport = destination.protocol === 'https:' ? https : http;
-    const req = transport.request(destination, {method, path, headers, signal, timeout:30000}, res => {
+    const req = transport.request(destination, {method, path, headers, signal, timeout}, res => {
       const out = new Headers();
       for (const [key, value] of Object.entries(res.headers)) {
         if (value == null || hopByHop.has(key)) continue;
@@ -60,8 +66,10 @@ async function relay(request, tenantOnly) {
     }
   }
   try {
+    const timeout = /\/sia\/speech$/.test(url.pathname) ? speechTimeout
+      : /\/sia\/translate$/.test(url.pathname) ? translateTimeout : defaultTimeout;
     return await upstream(url.pathname + url.search, {method:request.method, headers,
-      body:tenantOnly ? undefined : request.body, signal:request.signal});
+      body:tenantOnly ? undefined : request.body, signal:request.signal, timeout});
   } catch {
     return Response.json({error:{code:'API_UNAVAILABLE', message:'The server is unavailable. Please try again.'}},
       {status:502, headers:{'Cache-Control':'no-store'}});

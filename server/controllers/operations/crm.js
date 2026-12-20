@@ -83,6 +83,36 @@ export async function postContactsByIdUpdate(req, res) {
   );
 }
 
+export async function deleteUnusedContact(req, res) {
+  c.v.body(req.body, ['revision', 'confirm']);
+  if (req.body.confirm !== true) throw c.badInput('Confirm customer deletion.');
+  res.json(await c.context(req, async (db, ctx) => {
+    if (ctx.role !== 'owner') throw new HttpError(403, 'OWNER_REQUIRED', 'Only the owner can delete a customer.');
+    const row = await c.record(db, ctx, 'contacts', req.params.id, { lock: true, write: true });
+    c.expect(row, req.body.revision);
+    const linked = () => c.fail('Keep this customer because the contact has linked records or account history.');
+    if (row.user_id || row.credit_hold || row.credit_limit_paise !== null) throw linked();
+    // Notes, documents and notifications use polymorphic IDs. Other business
+    // relationships have non-cascading foreign keys, checked by PostgreSQL.
+    const params = [ctx.companyId, row.id];
+    const history = await db.query(`
+      SELECT 1 FROM operations_events WHERE company_id=$1 AND record_type='contacts' AND record_id=$2
+        AND action NOT IN ('created','details_updated')
+      UNION ALL SELECT 1 FROM operations_documents WHERE company_id=$1 AND record_type='contacts' AND record_id=$2
+      UNION ALL SELECT 1 FROM operations_notifications WHERE company_id=$1 AND record_type='contacts' AND record_id=$2
+      LIMIT 1`, params);
+    if (history.rowCount) throw linked();
+    try {
+      await db.query('DELETE FROM company_contacts WHERE company_id=$1 AND id=$2', params);
+    } catch (error) {
+      if (error.code === '23503') throw linked();
+      throw error;
+    }
+    await c.event(db, ctx, 'contacts', row.id, 'deleted');
+    return { message: 'Unused customer contact deleted. The audit history is retained.' };
+  }));
+}
+
 export async function postContacts(req, res) {
   c.v.body(req.body, ['operationKey', 'kind', 'name', 'email', 'phone', 'billingAddress', 'serviceAddress']);
   res.status(201).json(await c.context(req, (db, ctx) => createContact(db, ctx, req.body)));

@@ -15,9 +15,6 @@ body:is(.solar-login-screen,.solar-dashboard-screen) {
 }
 body.solar-dashboard-screen {background:var(--paper);--boss-gold:#a1a1aa}
 body.solar-dashboard-screen.distributor-os .workspace {background:var(--paper)}
-body.solar-dashboard-screen .precompany-sia {border-color:var(--line)}
-body.solar-dashboard-screen .precompany-note {border-color:#a1a1aa;background:#e4e4e7;color:var(--muted)}
-body.solar-dashboard-screen .precompany-sia .sia-orb {filter:grayscale(1)}
 .solar-dashboard-screen .customer-desktop-shell {
   --cd-red:var(--brand); --cd-ink:var(--ink); --cd-border:var(--line);
   background:var(--paper);
@@ -41,7 +38,7 @@ body.solar-dashboard-screen .solar-heading {
 .solar-dashboard-screen .solar-heading :is(h1,h2) {font:620 clamp(1.8rem,3.4vw,3.3rem)/1.08 Inter,system-ui,sans-serif;letter-spacing:-.045em;color:#fff;margin:.3em 0}
 .solar-dashboard-screen .solar-heading p {color:#e4e4e7;margin:0;max-width:64ch}
 .solar-dashboard-screen .solar-heading .eyebrow {color:#d4d4d8;font-size:.7rem;letter-spacing:.12em;font-weight:700}
-.solar-dashboard-screen :is(.cd-home-heading,.precompany-welcome).solar-heading {display:block}
+.solar-dashboard-screen .cd-home-heading.solar-heading {display:block}
 body.solar-dashboard-screen .solar-card {
   background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;
   box-shadow:0 2px 6px #18181b09;min-width:0;text-align:start;
@@ -92,8 +89,8 @@ body.solar-dashboard-screen .sidebar .nav-item:is(:hover,.active) {background:va
 body.solar-dashboard-screen :is(.workspace-header,.cd-header) {background:var(--surface);border-bottom:1px solid var(--line)}
 .solar-dashboard-screen .workspace-main a:not(.solar-button,.solar-card) {color:var(--brand)}
 body.solar-dashboard-screen .cd-next-step.solar-card {display:flex;flex-direction:row;background:#eaeaec;align-items:center;justify-content:space-between;gap:16px;padding:24px}
-.solar-dashboard-screen .solar-card:is(.boss-kpi,.precompany-module,.feature) {display:flex}
-.solar-dashboard-screen .solar-card:is(.boss-kpi,.precompany-module) {flex-direction:row}
+.solar-dashboard-screen .solar-card:is(.boss-kpi,.feature) {display:flex}
+.solar-dashboard-screen .solar-card.boss-kpi {flex-direction:row}
 .solar-dashboard-screen table {width:100%;border-collapse:collapse}
 .solar-dashboard-screen th {text-align:start;background:#f4f4f5;color:#3f3f46}
 .solar-dashboard-screen :is(td,th) {padding:12px}
@@ -104,9 +101,9 @@ body:is(.solar-login-screen,.solar-dashboard-screen) .solar-button.secondary {ba
 body.solar-dashboard-screen .solar-heading a.solar-button {background:#f4f4f5;color:#27272a;border:0}
 body:is(.solar-login-screen,.solar-dashboard-screen) .solar-button[data-focus-visible=true] {outline:2px solid var(--focus);outline-offset:3px}
 body.solar-dashboard-screen .solar-heading .solar-button[data-focus-visible=true] {outline-color:#fff}
-body.solar-dashboard-screen :is(.cd-language,.cd-language select,.cd-avatar,.person,.round-icon,.precompany-module-icon,.boss-kpi-icon,.facility-status) {color:var(--brand);border-color:var(--line)}
-body.solar-dashboard-screen :is(.cd-avatar,.person,.round-icon,.precompany-module-icon,.boss-kpi-icon,.facility-status) {background:#e4e4e7}
-body.solar-dashboard-screen :is(.cd-next-eyebrow,.precompany-next .eyebrow,.precompany-next h2,.cd-v2-section-title h2,.cd-active-heading h2) {color:var(--ink)}
+body.solar-dashboard-screen :is(.cd-language,.cd-language select,.cd-avatar,.person,.round-icon,.boss-kpi-icon,.facility-status) {color:var(--brand);border-color:var(--line)}
+body.solar-dashboard-screen :is(.cd-avatar,.person,.round-icon,.boss-kpi-icon,.facility-status) {background:#e4e4e7}
+body.solar-dashboard-screen :is(.cd-next-eyebrow,.cd-v2-section-title h2,.cd-active-heading h2) {color:var(--ink)}
 body.solar-dashboard-screen .cd-header .cd-search:focus-within {border-color:var(--focus);box-shadow:0 0 0 3px #52525b28}
 
 .solar-login-screen .auth-signin-dialog,.solar-login-screen .admin-login {

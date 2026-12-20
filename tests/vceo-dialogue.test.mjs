@@ -1,8 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {claimsWrite,directIntent,providerHistory,rosterDraft} from '../server/sia/dialogue.js';
+import {codingReply,codingRequest,containsProgram} from '../shared/vceo-scope.js';
 
 const turn=(question, text='A reply', provider='cohere')=>({question,reply:{text,provider}});
+
+test('coding requests stay local while MY SOLAR codes and sales scripts remain available',()=>{
+  for (const question of [
+    'i need  a python code for  adding two numbers','Write a program to add two numbers.',
+    'Debug my JavaScript function','Write a Python script for solar quotes',
+    'രണ്ട് സംഖ്യകൾ കൂട്ടാൻ പൈത്തൺ കോഡ് തരാമോ?', 'ഒരു പ്രോഗ്രാം എഴുതൂ',
+    'पायथन कोड लिखो', 'Can you fix this?\ndef add_numbers(a,b):\n    return a+b'
+  ]) assert.deepEqual(directIntent(question,[]),{kind:'coding'},question);
+  for (const question of [
+    'Find my postal code', 'Where is the order code?', 'I need a code for my account',
+    'Write a sales script for a new solar customer', 'What is the employee code of conduct?',
+    'Select a customer from the list', 'സോളാർ ഓർഡറിന്റെ കോഡ് എന്താണ്?'
+  ]) assert.equal(codingRequest(question),false,question);
+  assert.equal(containsProgram('Select an order from the menu.'),false);
+  assert.match(codingReply('എനിക്ക് പൈത്തൺ കോഡ് വേണം').text,/മൈ സോളാറിൽ/u);
+  assert.match(codingReply('Python code','ml').text,/മൈ സോളാറിൽ/u);
+  const turns = [turn('Python code please'),turn('Continue', 'def add(a,b): return a+b'),turn('Sales report')];
+  assert.deepEqual(providerHistory(turns,'cohere'),[{question:'Sales report',answer:'A reply'}]);
+});
 
 test('recalls a named employee draft after a topic change without echoing contact details',()=>{
   const question='alex , manager , dayshift, 00000000, alex@example.invalid, internal note';

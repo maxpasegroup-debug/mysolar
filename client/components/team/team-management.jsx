@@ -129,7 +129,7 @@ export default function TeamManagement({view,employeeKey}){
     {!data&&!error&&<LoadingSkeleton kind="panel" count={3} label="Loading team records"/>}
     {data&&<>
       {selectedView==='overview'&&<Overview data={data}/>}
-      {['employees','department-employees'].includes(selectedView)&&<EmployeeList data={data} initialDepartment={selectedView==='department-employees'?employeeKey:''}/>}
+      {['employees','department-employees'].includes(selectedView)&&<EmployeeList data={data} write={write} initialDepartment={selectedView==='department-employees'?employeeKey:''}/>}
       {selectedView==='add'&&<EmployeeForm data={data} refresh={refresh} created={finish}/>}
       {selectedView==='edit'&&(selectedEmployee?<EditEmployee key={selectedEmployee.id} id={selectedEmployee.id} data={data} refresh={refresh} created={finish}/>:<Panel heading="Employee unavailable"><Empty>Open the employee list to select a record in this company.</Empty></Panel>)}
       {selectedView==='departments'&&<Departments data={data} write={write} showDepartment={id=>go('department-employees',id)}/>}

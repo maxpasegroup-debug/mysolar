@@ -23,9 +23,19 @@ test('navigation keeps the five workspace sections and a single permission-filte
   const groups=w.navigation(()=>true,'/distributor/vceo');
   assert.deepEqual(Array.from(groups,g=>g.title),[...sections,'V-CEO']);
   assert.deepEqual(Array.from(groups.at(-1).items,item=>item[0]),['/distributor/vceo']);
+  assert.ok(!groups.find(group=>group.title==='More').items.some(([url])=>url==='/sia'));
   assert.equal(groups.at(-1).open,true);
   const urls=groups.flatMap(g=>g.items.map(i=>i[0]));
   assert.equal(new Set(urls).size,urls.length);
+});
+test('owner sidebar embeds the permitted business groups without duplicate Home or V-CEO links',()=>{
+ const options={groupsOnly:true};
+ const merged=workspace(['company.setup.read']).navigationMarkup('/distributor/customers',options);
+ assert.equal((merged.match(/<details/g)||[]).length,5);
+ assert.match(merged,/href="#\/distributor\/customers"/);
+ assert.match(merged,/href="#\/distributor\/team"/);
+ assert.doesNotMatch(merged,/href="#\/distributor\/(?:dashboard|vceo)"/);
+ assert.equal(workspace().navigationMarkup('/distributor/dashboard',options),'');
 });
 test('facility states use publication and lifecycle facts rather than invented plan dates',()=>{const w=workspace(['company.setup.read']);assert.match(w.facilities({lifecycle:'active',marketplace_status:'pending',storefront_published:false}),/Awaiting marketplace review/);assert.doesNotMatch(w.facilities({lifecycle:'pending_review',marketplace_status:'approved',storefront_published:true}),/>Published</);assert.match(w.facilities({lifecycle:'active',marketplace_status:'approved',storefront_published:true}),/>Published</);assert.doesNotMatch(w.facilities({}),/ELITE|renew|Live|₹/);assert.doesNotMatch(workspace().facilities({}),/Manage public profile|Request a consultation/);});
 test('WhatsApp prepares a correctly encoded message without claiming submission',()=>{const markup=workspace().consultation({name:'Company & Sons'});const url=markup.match(/href="([^"]+)"/)[1];assert.equal(new URL(url).pathname,'/918136906653');assert.match(new URL(url).searchParams.get('text'),/Company & Sons/);assert.match(markup,/does not submit or record/);assert.match(markup,/noopener noreferrer/);});

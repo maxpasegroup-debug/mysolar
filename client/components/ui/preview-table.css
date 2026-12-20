@@ -1,0 +1,157 @@
+.record-grid {
+  container-type:inline-size;
+  min-width:0;
+  width:100%;
+  color:var(--dashboard-ink);
+  font-family:var(--dashboard-font);
+}
+.record-grid .overview-page {
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  margin-block:12px 14px;min-height:32px;
+  color:var(--dashboard-muted);font-size:.82rem;font-variant-numeric:tabular-nums;
+}
+.record-grid .overview-page button {
+  background:var(--dashboard-tile);border:0;color:var(--dashboard-action);font:600 .78rem var(--dashboard-font);
+}
+.record-pages {margin:0;margin-inline-start:auto;max-width:100%;min-width:0;padding:0;overflow:visible}
+.record-pages [data-slot=wrapper] {margin:0;gap:4px;padding:0;list-style:none}
+.record-pages [data-slot=item],.record-pages [data-slot=cursor] {
+  width:32px;min-width:0;height:32px;font:600 .8rem var(--dashboard-font);border:0;box-shadow:none;
+  color:var(--dashboard-action);background:var(--dashboard-tile);
+}
+.record-pages [data-slot=cursor],.record-pages [data-active=true] {
+  color:var(--dashboard-ink);background:var(--dashboard-accent);
+}
+.record-pages [data-slot=item][data-disabled=true] {opacity:.42}
+.record-grid .overview-list {width:100%;min-width:0;overflow:visible}
+.record-grid .record-table {
+  width:100%;min-width:0;table-layout:fixed;white-space:normal;
+  border-collapse:separate;border-spacing:0;color:var(--dashboard-ink);text-align:start;
+}
+.record-grid .record-table :is(th,td) {
+  text-align:start;white-space:normal;vertical-align:middle;overflow-wrap:anywhere;
+  padding:10px clamp(7px,1.25cqi,16px);border:0;line-height:1.4;
+}
+.record-grid .record-table th {
+  height:38px;font:600 .77rem/1.3 var(--dashboard-font);background:var(--dashboard-tile);
+  color:var(--dashboard-muted);
+}
+.record-grid .record-table td {font:450 .84rem/1.4 var(--dashboard-font);color:var(--dashboard-ink)}
+.record-grid .record-table tbody tr+tr td {border-block-start:1px solid color-mix(in srgb,var(--dashboard-line) 70%,transparent)}
+.record-grid .record-table thead::after {content:none}
+.record-grid .record-table tbody tr:hover {background:color-mix(in srgb,var(--dashboard-tile) 68%,transparent)}
+.record-table th:first-child {border-start-start-radius:10px;border-end-start-radius:10px}
+.record-table th:last-child {border-start-end-radius:10px;border-end-end-radius:10px}
+.record-grid .record-table .record-action-col {text-align:center;width:76px}
+.record-grid .record-table .record-status-col {width:clamp(144px,17cqi,204px)}
+.record-grid .record-table .record-date-col {width:clamp(110px,15cqi,180px)}
+.record-grid .record-table .record-amount-col {width:clamp(109px,14cqi,160px);font-variant-numeric:tabular-nums}
+.record-grid .record-table small {display:block;font:450 .76rem/1.35 var(--dashboard-font);margin-block-start:3px;color:var(--dashboard-muted)}
+.record-grid .record-table button {border:0;min-width:0;min-height:0;box-shadow:none;color:var(--dashboard-action)}
+.record-grid .record-table .record-title {
+  display:block;text-align:start;max-width:100%;height:auto;min-height:0;padding:0;
+  background:transparent;color:var(--dashboard-ink);font:650 .88rem/1.4 var(--dashboard-font);
+  border-radius:4px;white-space:normal;overflow-wrap:anywhere;
+}
+.record-grid .record-title:hover {text-decoration:underline;text-underline-offset:3px}
+.record-grid .record-table .record-more {width:32px;height:32px;padding:0;background:var(--dashboard-tile)}
+.record-grid .record-table .overview-badge {
+  background:var(--dashboard-tile);color:var(--dashboard-action);max-width:100%;
+  padding:7px 10px;gap:6px;font:550 .76rem/1.3 var(--dashboard-font);white-space:normal;height:auto;
+}
+.record-grid .record-table button:is(.overview-badge,.record-more):hover {
+  background:color-mix(in srgb,var(--dashboard-accent) 48%,var(--dashboard-tile));
+}
+.record-grid .record-table .overview-badge svg {flex:none}
+.record-dot {display:block;flex:none;width:7px;height:7px;border-radius:50%;background:var(--dashboard-action)}
+.record-dot[data-index="1"] {background:var(--dashboard-accent);box-shadow:inset 0 0 0 1px rgb(18 61 28 / .18)}
+.record-dot[data-index="2"] {background:var(--dashboard-muted)}
+.record-dot[data-index="3"] {background:color-mix(in srgb,var(--dashboard-action) 44%,var(--dashboard-accent))}
+.record-grid [role=alert],.record-dialog [role=alert],.record-menu .record-delete {color:#922e2e;font-size:.86rem}
+.record-menu,.record-dialog {
+  font-family:var(--dashboard-font);color:var(--dashboard-ink);background:var(--dashboard-floating-glass);
+  backdrop-filter:var(--dashboard-blur);border:0;box-shadow:var(--dashboard-glass-shadow),0 10px 36px rgb(19 56 29 / .14);
+}
+.record-menu [role=menuitem] {gap:10px;min-height:37px}
+.record-menu [role=menuitem][data-hover=true] {background:var(--dashboard-tile);color:var(--dashboard-action)}
+.record-dialog,.record-menu {background:color-mix(in srgb,var(--dashboard-floating-glass) 40%,var(--dashboard-paper))}
+.record-dialog {max-width:min(94vw,27rem);border-radius:var(--dashboard-panel-radius);overflow-wrap:anywhere}
+.record-dialog :is(dl,p,dd) {margin:0}
+.record-dialog dl>div {display:flex;align-items:baseline;justify-content:space-between;gap:18px;padding-block:8px}
+.record-dialog :is(small,dt) {font-size:.84rem;color:var(--dashboard-muted)}
+.record-dialog dd {text-align:end;font-weight:550}
+.record-dialog form {gap:10px;width:100%}
+.record-dialog .record-input {border:0;box-shadow:none;background:var(--dashboard-tile);color:var(--dashboard-ink)}
+.record-dialog .record-input:focus-within {box-shadow:0 0 0 2px var(--dashboard-action)}
+.record-dialog .record-input input {
+  background:transparent!important;min-height:0;padding:0;margin:0;color:var(--dashboard-ink);
+  border:0!important;box-shadow:none!important;outline:0!important;
+}
+.record-dialog button {border:0}
+.record-dialog .record-save {background:var(--dashboard-action);color:var(--dashboard-paper)}
+:is(.record-grid,.record-dialog,.record-menu,.record-pages) :is(button:not(.record-input),[role=button],[role=menuitem]):is(:focus-visible,[data-focus-visible=true]) {
+  outline:2px solid var(--dashboard-action);outline-offset:2px;
+}
+@container (max-width:690px) {
+  .record-grid .record-table, .record-grid .record-table tbody {display:block}
+  .record-grid .record-table thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .record-grid .record-table tbody tr {
+    display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;
+    gap:5px 8px;padding:12px 0;border-block-start:1px solid var(--dashboard-line);
+  }
+  .record-grid .record-table tbody tr td[class] {
+    width:auto;padding:0;border:0;min-width:0;line-height:1.35;font-size:.79rem;
+  }
+  .record-grid .record-table td.record-record-col {grid-column:1/3;grid-row:1}
+  .record-grid .record-table td.record-action-col {grid-column:3;grid-row:1;justify-self:end}
+  .record-grid .record-table td.record-detail-col {grid-column:1/4;grid-row:2;color:var(--dashboard-muted)}
+  .record-grid .record-table td.record-date-col {grid-column:1;grid-row:3;color:var(--dashboard-muted)}
+  .record-grid .record-table td.record-status-col {grid-column:2/4;grid-row:3;justify-self:end}
+  .record-grid .record-table td.record-amount-col {grid-column:2/4;grid-row:2;text-align:end;font-weight:600}
+  .record-grid .record-table tr:has(.record-amount-col) .record-detail-col {grid-column:1}
+  .record-grid .record-table td small {display:inline;font-size:.72rem}
+  .record-grid .record-table td small:before {content:' · '}
+  .record-grid .record-table .record-title {display:inline}
+  .record-grid .record-table td[colspan] {grid-column:1/-1}
+}
+@container (max-width:430px) {
+  .record-grid .overview-page {margin-block:10px}
+  .record-grid .record-pages {margin-inline:auto}
+  .record-pages [data-slot=wrapper] {gap:2px}
+  .record-pages [data-slot=item],.record-pages [data-slot=cursor] {width:clamp(25px,11.5cqi,32px)}
+}
+
+/* Dashboard tables supplied by the route presenters, including import reviews. */
+.screen-table {container-type:inline-size;min-width:0;width:100%}
+.screen-table .record-pages {width:fit-content;margin-block:12px}
+.solar-dashboard-screen #main .screen-table table {
+  width:100%;min-width:0;table-layout:fixed;white-space:normal;overflow-wrap:anywhere;
+  border-spacing:0;border-collapse:separate;font:.87rem/1.45 var(--dashboard-font);
+}
+.solar-dashboard-screen #main .screen-table :is(td,th) {
+  padding:12px;white-space:normal;color:var(--dashboard-ink);border:0;
+}
+.solar-dashboard-screen #main .screen-table th {background:var(--dashboard-tile);color:var(--dashboard-muted);font-size:.8rem}
+.solar-dashboard-screen #main .screen-table tbody tr+tr td {border-top:1px solid var(--dashboard-line)}
+.solar-dashboard-screen #main .screen-table td strong {font:600 .88rem/1.4 var(--dashboard-font);color:inherit}
+.solar-dashboard-screen #main .screen-table td :is(.status,.text-link) {max-width:100%;white-space:normal}
+@container(max-width:700px) {
+  .solar-dashboard-screen #main .screen-table :is(table,tbody) {display:block}
+  .solar-dashboard-screen #main .screen-table table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .solar-dashboard-screen #main .screen-table tbody tr {display:block;padding-block:10px;border-top:1px solid var(--dashboard-line)}
+  .solar-dashboard-screen #main .screen-table tbody tr td[data-label] {
+    display:grid;grid-template-columns:33% minmax(0,1fr);gap:4px 10px;padding:5px 0;border:0;min-width:0;
+  }
+  .screen-table td:before {content:attr(data-label);position:static;opacity:1;background:none;font-size:.76rem;color:var(--dashboard-muted)}
+  .screen-table td>* {grid-column:2;min-width:0}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .screen-table tbody,.tm-table tbody,.platform-workspace-main [data-admin-page-view][aria-busy=false] tbody {animation:rows-enter .18s ease-out}
+  @keyframes rows-enter {from{opacity:.5;transform:translateY(4px)}}
+}
+
+/* The legacy settings panel limits form width, including the import table. */
+.solar-dashboard-screen #main .settings-panel:has(> [data-import-review]) {
+  width:100%;max-width:none;min-width:0;box-sizing:border-box;
+}
+.solar-dashboard-screen #main .settings-panel:has(> [data-import-review]) .release-form {max-width:40rem}

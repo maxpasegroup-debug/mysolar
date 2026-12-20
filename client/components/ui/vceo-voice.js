@@ -1,4 +1,36 @@
-import {useEffect, useRef, useState} from 'react';
+import {pcmBase64} from './vceo-live-input.js';
+import {useCallback, useEffect, useRef, useState} from 'react';
+import {createClipLoader, createPausePlayer, createSectionBuffer, localVoice, playbackError, readPlan, unsupportedLanguage, voiceMeter} from './vceo-playback.js';
+
+// Keep recent clips in memory for this conversation only. Replays stay inside
+// the button's user gesture, including on browsers that restrict audio.play().
+export function createSpeechCache(maxEntries = 8) {
+  const clips = new Map();
+  let bytes = 0;
+  function remove(text) {
+    const blob = clips.get(text);
+    if (blob) bytes -= blob.size;
+    clips.delete(text);
+  }
+  return {
+    get(text) {
+      const blob = clips.get(text);
+      if (blob) {
+        clips.delete(text);
+        clips.set(text,blob);
+      }
+      return blob;
+    },
+    put(text,blob) {
+      remove(text);
+      clips.set(text,blob);
+      bytes += blob.size;
+      while (clips.size > maxEntries || bytes > 10 * 1024 * 1024) remove(clips.keys().next().value);
+    },
+    remove,
+    clear() { clips.clear(); bytes = 0; }
+  };
+}
 
 const errors = {
   'not-allowed':'Allow microphone access, then try again.',
@@ -15,28 +47,32 @@ async function encodeAudio(recording) {
   const decoded = await decoder.decodeAudioData(await recording.arrayBuffer());
   const samples = decoded.getChannelData(0);
   if (samples.length < 1600 || samples.length > 45*16000) throw new Error('Invalid duration');
-  const pcm = new DataView(new ArrayBuffer(samples.length*2));
-  for (let i=0;i<samples.length;i++)
-    pcm.setInt16(i*2,Math.round(Math.max(-1,Math.min(samples[i],1))*32767),true);
-  const bytes = new Uint8Array(pcm.buffer);
-  let binary = '';
-  for (let i=0;i<bytes.length;i+=8192) binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
-  return btoa(binary);
+  return pcmBase64(samples);
 }
 
-// Both transcription modes edit a draft. Sending it to chat is a separate action.
-export function useVoice(active, setDraft, setError, account, base, allowCohere) {
-  const [preference,setLanguage] = useState(null);
+// The single microphone button always edits a draft. Live conversation
+// owns its longer-lived microphone separately from the shared speech player.
+export function useVoice(active, setDraft, setError, account, base, allowCohere, status, chatKey,initialLanguage=null) {
+  const allowServerSpeech = Boolean(status?.voiceReplies);
+  const [preference,setLanguage] = useState(initialLanguage);
   const canRecord = Boolean(allowCohere && navigator.mediaDevices?.getUserMedia &&
-    window.MediaRecorder && window.OfflineAudioContext);
+    (setDraft ? window.MediaRecorder && window.OfflineAudioContext : window.AudioContext && window.AudioWorkletNode));
   const language = preference === 'ml-IN' ? preference :
     canRecord && preference !== 'en-IN' ? 'cohere' : 'en-IN';
   const [listening,setListening] = useState('');
   const [elapsed,setElapsed] = useState(0);
   const [speaking,setSpeaking] = useState(null);
+  const [preparing,setPreparing] = useState(null);
+  // Speaking spans the entire reply. Only an audible section drives the lips.
+  const [lipSource,setLipSource] = useState(null);
   const recognition = useRef(null);
-  const utterance = useRef(null);
+  const [clips] = useState(()=>createSpeechCache(24));
+  const [loader] = useState(()=>createClipLoader(clips));
+  const [pauses] = useState(createPausePlayer);
+  const playback = useRef(null);
+  const preloadRevision = useRef(0);
   const levels = useRef(null);
+  const canSpeak = Boolean(allowServerSpeech || (typeof window !== 'undefined' && 'speechSynthesis' in window));
 
   useEffect(()=>{
     if (listening !== 'Recording') return;
@@ -49,9 +85,12 @@ export function useVoice(active, setDraft, setError, account, base, allowCohere)
   // routing it to the speakers. Live dictation uses a simple activity animation.
   useEffect(()=>{
     if (listening !== 'Recording' || !window.AudioContext) return;
-    const stream = recognition.current?.stream;
+    const session=recognition.current;
+    const stream=session?.stream;
     const node = levels.current;
-    if (!stream || !node || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    if (!stream || !node || reduced.matches) return;
+    const meter=voiceMeter(node);
     let audio, timer;
     try {
       audio = new AudioContext();
@@ -59,63 +98,167 @@ export function useVoice(active, setDraft, setError, account, base, allowCohere)
       analyser.fftSize = 1024;
       audio.createMediaStreamSource(stream).connect(analyser);
       const samples = new Float32Array(analyser.fftSize);
-      const bars = Array.from(node.children);
-      const amplitudes = new Float32Array(Math.ceil(bars.length/2));
       timer = setInterval(()=>{
+        if (recognition.current!==session || session.confirmed) return;
         analyser.getFloatTimeDomainData(samples);
         let energy = 0;
         for (const sample of samples) energy += sample * sample;
-        // New samples start in the middle, which stays visible on narrow screens.
-        amplitudes.copyWithin(1,0);
-        amplitudes[0] = Math.min(1,.12 + 7*Math.sqrt(energy/samples.length));
-        const centre = (bars.length-1)/2;
-        bars.forEach((bar,i)=>{
-          const distance = Math.floor(Math.abs(i-centre));
-          const idle = .16 + .08*Math.sin(performance.now()/180-distance);
-          bar.style.setProperty('--level',Math.max(idle,amplitudes[distance]));
-        });
-        node.dataset.live='true';
+        const rms=Math.sqrt(energy/samples.length);
+        if (!reduced.matches) meter.draw(7*rms,performance.now());
       },65);
     } catch { /* The activity animation still works without a level meter. */ }
     return ()=>{
       clearInterval(timer);
-      delete node.dataset.live;
+      meter.clear();
       audio?.close().catch(()=>{});
     };
   },[listening]);
 
-  function silence() {
-    if (utterance.current) {
-      utterance.current = null;
-      window.speechSynthesis.cancel();
-      setSpeaking(null);
+  function releaseAudio(token) {
+    if (token.audio) {
+      token.audio.onended = token.audio.onerror = null;
+      token.audio.pause();
+      token.audio.removeAttribute('src');
+      token.audio.load();
+      token.audio = null;
+    }
+    if (token.url) {
+      URL.revokeObjectURL(token.url);
+      token.url = null;
     }
   }
 
-  function speak(message) {
-    const stop = message.id === speaking;
+  function silence(id) {
+    const current = playback.current;
+    if (!current || (id !== undefined && id !== current.id)) return;
+    playback.current = null;
+    clearTimeout(current.loader);
+    current.cancelPause?.();
+    current.buffer?.clear();
+    if (current.speech) {
+      current.speech.onstart = current.speech.onend = current.speech.onerror = null;
+      window.speechSynthesis.cancel();
+    }
+    releaseAudio(current);
+    setLipSource(null);
+    setPreparing(null);
+    setSpeaking(null);
+  }
+
+  function finishPlayback(token,error) {
+    if (playback.current !== token) return;
+    token.speech = null;
+    silence();
+    if (error) setError(error.code && error.message ? error.message : playbackError);
+    else token.onEnded?.();
+  }
+
+  const warm = useCallback((text,target)=>{
+    if (!active || !status?.voicePreload || !allowServerSpeech || document.hidden ||
+        navigator.connection?.saveData || playback.current) return;
+    const plan = readPlan(text,target,status,document.documentElement.lang);
+    if (!plan.clips.length) return;
+    const revision = preloadRevision.current;
+    let job;
+    const timer = setTimeout(()=>{
+      // A quick Play / Stop must not restart the cancelled request.
+      if (document.hidden || playback.current || revision !== preloadRevision.current) return;
+      job = loader.get(account,base,plan.language,plan.clips[0],false,!setDraft);
+    },280);
+    return ()=>{
+      clearTimeout(timer);
+      if (job && !job.claimed) loader.abort(job);
+    };
+  },[active,status,allowServerSpeech,loader,account,base,chatKey,setDraft]);
+
+  async function speakServer(token,plan) {
+    token.loader=setTimeout(()=>{
+      if (playback.current===token) setPreparing(token.id);
+    },200);
+    try {
+      const live=!setDraft;
+      const thinking=live && plan.clips.length>1 && status?.voicePauses;
+      if (thinking) {
+        token.audio=new Audio();
+        pauses.prepare(account,base);
+      }
+      token.buffer=createSectionBuffer(plan.clips,
+        clip=>loader.get(account,base,plan.language,clip,true,live),loader.abort);
+      const blob=await token.buffer.prepare(thinking ?
+        (job,previous)=>pauses.waitForSection(token,job,previous) : null);
+      if (playback.current!==token) return;
+      token.url=URL.createObjectURL(blob);
+      const audio=token.audio || new Audio(token.url);
+      if (token.audio) audio.src=token.url;
+      token.audio=audio;
+      audio.onerror=()=>{
+        if (playback.current===token) {
+          for (const clip of plan.clips) clips.remove(plan.language+'\0'+clip);
+        }
+        finishPlayback(token,audio.error || true);
+      };
+      audio.onended=()=>finishPlayback(token);
+      await audio.play();
+      if (playback.current!==token) return;
+      setLipSource({audio,blob,levels});
+      clearTimeout(token.loader);
+      setPreparing(null);
+    } catch (error) {
+      finishPlayback(token,error);
+    }
+  }
+
+  function speak(id,text,targetLanguage,onEnded) {
+    preloadRevision.current++;
+    const stop = playback.current?.id === id;
     silence();
     if (stop) return;
-    const speech = new SpeechSynthesisUtterance(message.text);
-    speech.lang = /[\u0d00-\u0d7f]/u.test(message.text) ? 'ml-IN' : 'en-IN';
-    const voice = window.speechSynthesis.getVoices().find(v => v.lang === speech.lang);
-    if (voice) speech.voice = voice;
-    utterance.current = speech;
-    setSpeaking(message.id);
-    speech.onend = speech.onerror = event => {
-      if (utterance.current !== speech) return;
-      utterance.current = null;
-      setSpeaking(null);
-      if (event.error) setError('Audio playback is unavailable for this voice.');
-    };
-    window.speechSynthesis.speak(speech);
+    setError('');
+    const plan = readPlan(text,targetLanguage,status,document.documentElement.lang);
+    const token = {id,onEnded};
+    playback.current = token;
+    setSpeaking(id);
+    if (plan.server) {
+      if (!plan.clips.length) return finishPlayback(token,true);
+      return speakServer(token,plan);
+    }
+    // Don't silently replace the selected cloned voice with a device voice.
+    // A server with voice replies disabled can still use local device speech.
+    if ((allowServerSpeech && status?.voiceLanguages) || plan.language === 'und') {
+      silence();
+      return setError(unsupportedLanguage);
+    }
+    try {
+      const voices = window.speechSynthesis.getVoices();
+      const {voice,locale} = localVoice(voices,plan.language);
+      if (!voice && voices.length) {
+        silence();
+        return setError(unsupportedLanguage);
+      }
+      const speech = token.speech = new SpeechSynthesisUtterance(plan.text);
+      speech.lang = locale;
+      if (voice) speech.voice = voice;
+      speech.onstart = () => {
+        if (playback.current === token) setLipSource({speech,started:performance.now(),levels});
+      };
+      speech.onend = () => finishPlayback(token);
+      speech.onerror = () => finishPlayback(token,true);
+      window.speechSynthesis.speak(speech);
+    } catch (error) {
+      finishPlayback(token,error);
+    }
   }
+
+  useEffect(()=>()=>{silence();loader.clear();pauses.clear();},[active,chatKey,allowServerSpeech,loader,pauses]);
+
+
 
   function cancel() {
     const session = recognition.current;
     if (!session) return;
     recognition.current = null;
     clearTimeout(session.timer);
+    session.controller?.abort();
     session.input?.abort();
     session.stopRecording?.();
     setDraft(session.original);
@@ -146,7 +289,7 @@ export function useVoice(active, setDraft, setError, account, base, allowCohere)
   }
 
   async function record(original) {
-    const session = {original};
+    const session = {original,controller:new AbortController()};
     recognition.current = session;
     setListening('Starting…');
     try {
@@ -162,7 +305,8 @@ export function useVoice(active, setDraft, setError, account, base, allowCohere)
         try {
           const pcm = await encodeAudio(new Blob(chunks,{type:recorder.mimeType}));
           if (recognition.current !== session) return;
-          const result = await account.api(base+'/transcribe','POST',{pcm,expectedProvider:'cohere',confirm:true});
+          const result = await account.api(base+'/transcribe','POST',{pcm,expectedProvider:'cohere',confirm:true},
+            {signal:session.controller.signal});
           if (recognition.current !== session) return;
           const value = [original.trimEnd(),result.text].filter(Boolean).join(' ');
           setDraft(value.slice(0,1200));
@@ -210,7 +354,9 @@ export function useVoice(active, setDraft, setError, account, base, allowCohere)
       setError('Live dictation is unavailable. Try another voice option or type your message.');
       return;
     }
-    const input = new Recognition();
+    let input;
+    try { input = new Recognition(); }
+    catch { return setError(errors['audio-capture']); }
     const session = {input,original,heard:false};
     recognition.current = session;
     input.lang = language;
@@ -253,7 +399,7 @@ export function useVoice(active, setDraft, setError, account, base, allowCohere)
 
   useEffect(()=>{
     if (!active) return;
-    const stop = () => {cancel();silence();};
+    const stop = () => {cancel();silence();loader.cancelBackground();};
     const hidden = () => {if (document.hidden) stop();};
     document.addEventListener('visibilitychange',hidden);
     return () => {
@@ -262,5 +408,6 @@ export function useVoice(active, setDraft, setError, account, base, allowCohere)
     };
   },[active]);
 
-  return {start,cancel,finish,language,setLanguage,canRecord,listening,speak,silence,speaking,levels,elapsed};
+  const directLanguages = status?.directVoiceLanguages;
+  return {start,cancel,finish,language,setLanguage,canRecord,canSpeak,listening,speak,silence,warm,speaking,preparing,lipSource,levels,elapsed,directLanguages};
 }

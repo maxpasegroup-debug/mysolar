@@ -1,7 +1,10 @@
 import {Card, Skeleton} from '@heroui/react';
 import {CustomerQuotationSkeleton} from './customer-quotation-controls.jsx';
+import {DashboardSkeleton} from './dashboard-skeleton.jsx';
 
 export function LoadingSkeleton({kind='panel', count=1, label}) {
+  if (['dashboard','customer-dashboard','platform-dashboard','dashboard-list'].includes(kind))
+    return <DashboardSkeleton kind={kind} label={label}/>;
   if (kind==='quotations' || kind==='quotation-results') return <CustomerQuotationSkeleton label={label} count={count} pending={kind==='quotation-results'}/>;
   if (kind==='customer-records') return <div className="solar-skeleton-group customer-record-grid" data-skeleton-kind={kind} role="status">
     <span className="sr-only">{label}</span>

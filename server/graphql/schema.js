@@ -1,6 +1,6 @@
-import { buildSchema } from 'graphql';
-import * as discovery from '../models/discovery.js';
-import { deliveryPinAt } from '../marketplace/delivery-pin-lookup.js';
+import { buildSchema } from "graphql";
+import * as discovery from "../models/discovery.js";
+import { deliveryPinAt } from "../marketplace/delivery-pin-lookup.js";
 
 export const schema = buildSchema(`
   scalar JSON
@@ -70,18 +70,22 @@ export const schema = buildSchema(`
 
 // Explicit null is an omitted optional GraphQL filter, just like an absent URL parameter.
 function params(filters) {
-  return Object.fromEntries(Object.entries(filters ?? {}).filter(([, value]) => value != null));
+  return Object.fromEntries(
+    Object.entries(filters ?? {}).filter(([, value]) => value != null),
+  );
 }
 
 export const queries = {
   categories: ({ page }) => discovery.findCategories(params({ page })),
   products: ({ filters, pageSize, ids }) =>
-    discovery.findProducts(params({ ...filters, pageSize, ids: ids?.join(',') })),
+    discovery.findProducts(
+      params({ ...filters, pageSize, ids: ids?.join(",") }),
+    ),
   product: ({ id, filters }) => discovery.findProduct(id, params(filters)),
   companies: ({ filters }) => discovery.findCompanies(params(filters)),
   company: ({ id, filters }) => discovery.findCompany(id, params(filters)),
   nearbyCompanies: ({ input }) => discovery.findNearbyCompanies(params(input)),
   deliveryPin: ({ latitude, longitude }) => deliveryPinAt(latitude, longitude),
   nearby: ({ input }) => discovery.findNearbyCompanies(params(input)),
-  read: ({ path }, context) => context.read(path)
+  read: ({ path }, context) => context.read(path),
 };

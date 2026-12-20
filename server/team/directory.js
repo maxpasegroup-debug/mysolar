@@ -1,3 +1,4 @@
+import { privateTeamSuggestions } from '../auth/setup-draft.js';
 import { config } from '../config.js';
 import { HttpError, badInput } from '../errors.js';
 import * as v from '../validation.js';
@@ -170,7 +171,7 @@ export async function profile(db, ctx, id) {
   return { employee, activity: await readActivity(db, ctx.companyId, employee), assignments };
 }
 
-export async function directory(db, ctx) {
+export async function directory(db, ctx, _id, query = {}) {
   const company = [ctx.companyId];
   const rows = async (sql, args = company) => (await db.query(sql, args)).rows;
   const templates = await rows(
@@ -218,6 +219,7 @@ export async function directory(db, ctx) {
     recentEmployees: current.slice(0, 5)
   };
   return {
+    ...(query.planned==='1' && {plannedMembers:await privateTeamSuggestions(db,ctx)}),
     templates,
     departments,
     designations,

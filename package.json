@@ -36,6 +36,7 @@
     "worker:mail:once": "npm run worker:mail:once --workspace @my-solar/server --",
     "worker:monitor": "npm run worker:monitor --workspace @my-solar/server --",
     "worker:monitor:once": "npm run worker:monitor:once --workspace @my-solar/server --",
+    "voice:download": "npm run voice:download --workspace @my-solar/server --",
     "build:ui": "npm run build:ui --workspace @my-solar/client",
     "pretest:browser": "npm run build:ui",
     "dev:client": "npm run dev --workspace @my-solar/client",

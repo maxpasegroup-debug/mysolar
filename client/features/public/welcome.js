@@ -1,15 +1,12 @@
 /* Private company setup draft flow. Drafts contain no authentication credentials. */
 window.SiaWelcome=(()=>{
  const routeLocation = globalThis.SolarNavigation || globalThis.location;
- const e=x=>escapeHTML(x??'');let pending=null,dismissedInMemory=false;
+ let pending=null,dismissedInMemory=false;
  const resumeUrl='/distributor/dashboard?setup=1',dismissKey=()=>`mysolar-company-setup-dismissed:${Account.user?.id||'user'}`;
  function setupDismissed(){if(dismissedInMemory)return true;try{return localStorage.getItem(dismissKey())==='1';}catch{return false;}}
  function rememberLater(){dismissedInMemory=true;try{localStorage.setItem(dismissKey(),'1');}catch{}}
  function business(){
-  const companies=Account.session.companies||[];
-  const companyChoices=companies.length?`<section class="panel precompany-next"><h2>Choose a company</h2><div class="precompany-company-list">${companies.map(company=>`<button type="button" class="btn secondary" data-account-action="select-company" data-company="${e(company.id)}">${e(company.name)} · ${e(company.role_label||'Team member')}</button>`).join('')}${link('/distributor/onboarding?new=1','Register another company','btn secondary')}</div></section>`:'';
-  const modules=[['Sales','users','Leads, enquiries and quotations.','/distributor/crm'],['Work','tool','Orders, installations and service.','/distributor/projects'],['Products & stock','box','Products, offers and inventory.','/distributor/inventory'],['Team & reports','settings','People, roles and business progress.','/distributor/team'],['Sales Booster','spark','Online leads and sales automation.','/distributor/sales-booster'],['Money','wallet','Invoices and supplier bills.','/distributor/accounts']];
-  return `<section class="precompany-dashboard"><header class="precompany-welcome"><h1>Business overview</h1></header>${companyChoices||`<section class="panel precompany-next"><div class="precompany-sia">${SiaOrb.markup({size:'small',label:'Ummukulsu setup guide'})}<span><strong>Ummukulsu</strong></span></div><h2>Set up your company</h2><p>Add your business details, services and team.</p>${link('/distributor/setup','Set up my company '+icon('arrow'),'btn primary')}${link('/distributor/subscription','View plans','text-link')}</section>`}<h2 class="precompany-preview-title">Workspace preview</h2><section class="precompany-modules" aria-label="Workspace preview">${modules.map(([title,symbol,description,url])=>link(url,`<span class="precompany-module-icon">${icon(symbol)}</span><span><strong>${e(title)}</strong><small>${e(description)}</small></span>`,'panel precompany-module')).join('')}</section><p class="precompany-note">Operational access requires company activation and a suitable plan.</p></section>`;
+  return '<section class="precompany-dashboard" aria-label="Business overview"></section>';
  }
  function setup(){
   const showDashboard=routeLocation.hash.split('?')[0]==='#/distributor/setup'||new URLSearchParams(routeLocation.hash.split('?')[1]||'').get('setup')==='1',resourceKey=routeLocation.hash.split('?')[0].slice(1)||'/distributor/onboarding';

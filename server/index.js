@@ -22,8 +22,8 @@ app.set('trust proxy',config.proxyHops);
 app.use(helmet({
   strictTransportSecurity:config.production?undefined:false,
   contentSecurityPolicy:{directives:{
-    defaultSrc:["'self'"],scriptSrc:["'self'"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'",'data:','blob:',...[...new Set([...config.logoHosts,...config.productImageHosts])].map(host=>`https://${host}`)],
-    connectSrc:["'self'"],workerSrc:["'self'"],manifestSrc:["'self'"],objectSrc:["'none'"],baseUri:["'none'"],formAction:["'self'"],frameAncestors:["'none'"],
+    defaultSrc:["'self'"],scriptSrc:["'self'"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'",'data:','blob:','https://tile.openstreetmap.org',...[...new Set([...config.logoHosts,...config.productImageHosts])].map(host=>`https://${host}`)],
+    connectSrc:["'self'"],mediaSrc:["'self'",'blob:'],workerSrc:["'self'"],manifestSrc:["'self'"],objectSrc:["'none'"],baseUri:["'none'"],formAction:["'self'"],frameAncestors:["'none'"],
     upgradeInsecureRequests:config.production?[]:null
   }},referrerPolicy:{policy:'no-referrer'}
 }));
@@ -36,12 +36,12 @@ app.use('/webhooks/razorpay',billingWebhook);
 app.use('/api',async(req,res,next)=>{
   res.set('Cache-Control','no-store');
   if(req.get('sec-fetch-site')==='cross-site')throw new HttpError(403,'ORIGIN_REJECTED','Use the application from its configured address.');
-  await limit(req,'api-ip',req.ip,240);
+  req.apiAttempt=await limit(req,'api-ip',req.ip,240);
   next();
 });
 app.use(['/api/companies/current/files','/api/companies/current/team/personnel/:employeeId/documents'],sameOrigin,express.json({limit:'3mb',strict:true}));
 app.use(['/api/companies/current/enquiries/:id/quotations','/api/companies/current/quotations/:id','/api/companies/current/operations/orders','/api/companies/current/imports/preview','/api/platform/locations/import'],sameOrigin,express.json({limit:'48kb',strict:true}));
-app.use(['/api/business/sia/transcribe','/api/companies/current/sia/transcribe'],sameOrigin,express.json({limit:'2mb',strict:true}));
+app.use(['/api/business/sia/transcribe','/api/companies/current/setup/sia/transcribe','/api/companies/current/sia/transcribe'],sameOrigin,express.json({limit:'2mb',strict:true}));
 app.use('/api',sameOrigin,express.json({limit:'16kb',strict:true}),sessionMiddleware);
 app.use('/api',(req,res,next)=>{const expected=req.get('x-account-id');if(expected&&expected!==req.session?.user_id)throw new HttpError(409,'ACCOUNT_CONTEXT_CHANGED','Your signed-in account changed. Refresh before submitting this form.');next();});
 app.use('/api',csrfForApi,validateApiInput,apiRoutes);
@@ -58,6 +58,13 @@ app.use(errorHandler);
 export function startServer({withMail=false}={}){
 const controller=new AbortController();
 let mailWorker;
+if (process.env.NODE_ENV !== 'test' && process.env.SIA_VOICE_ENABLED !== 'false') {
+  import('./sia/speech.js').then(({speechAvailable, ensureSpeechModel}) => {
+    if (speechAvailable()) return ensureSpeechModel();
+  }).catch(() => {
+    console.warn('Voice replies are not ready. Run `npm run voice:download` to prepare the voice model.');
+  });
+}
 const server=app.listen(config.port,process.env.API_HOST || (config.production?'0.0.0.0':'127.0.0.1'),()=>{
   console.log(config.production
     ? `MY SOLAR listening on port ${config.port}`

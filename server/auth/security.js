@@ -34,8 +34,10 @@ export async function limit(req, namespace, identifier, maximum, seconds = 900, 
   return { keyHash, windowStart };
 }
 
-// Release only this sign-in's attempt, including when it finishes in a later window.
-export async function releaseLoginAttempt(db, { keyHash, windowStart }) {
+// Release only the original reservation, even across a window boundary.
+export async function releaseAttempt(db, { keyHash, windowStart }) {
   await db.query(`UPDATE rate_limit_buckets SET hits=hits-1
     WHERE key_hash=$1 AND window_start=$2 AND hits>0`, [keyHash, windowStart]);
 }
+
+export { releaseAttempt as releaseLoginAttempt };

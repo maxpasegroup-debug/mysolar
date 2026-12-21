@@ -116,35 +116,39 @@ const Landing = (() => {
   }
 
   function businessSection() {
-    const capabilities = [
-      ['users', 'Leads, enquiries &amp; quotations'], ['box', 'Inventory &amp; purchasing'],
-      ['tool', 'Projects, field work &amp; service'], ['wallet', 'Invoices &amp; recorded collections']
-    ];
     return `<section class="lp-platform lp-section" id="lp-platform" aria-labelledby="lp-platform-title">
       <div class="lp-business-spread">
-        <div class="lp-business-masthead">
-          <p class="lp-kicker">THE BUSINESS BEHIND THE BRIGHTER FUTURE</p>
-          <div data-lp-business-link>${cta('/distributor', 'Explore the business platform', 'lp-business-action')}</div>
+        <div class="lp-storefront-art">
+          <img src="/assets/solar-business-storefront.webp" width="1100" height="733" loading="lazy" decoding="async"
+            alt="A neighbourhood solar shop with panels on the awning and a bicycle by the door.">
         </div>
-        <div class="lp-platform-copy" data-lp-reveal>
-          <h2 id="lp-platform-title">Less scattered.<br>More c<span class="lp-sun-letter">o</span>nnected.</h2>
-          <p class="lp-business-summary">Your customers, your team, your next move. Bring the everyday work of a solar business into one shared operating system.</p>
-        </div>
-        <div class="lp-business-details">
-          <div class="lp-business-scope">
-            <ul class="lp-capabilities">${capabilities.map(([symbol, label]) => `<li><span class="lp-capability-icon">${icon(symbol)}</span><span>${label}</span></li>`).join('')}</ul>
-            <small>Access depends on your role, company setup and enabled features.</small>
+        <div class="lp-business-day" data-lp-reveal>
+          <h2 id="lp-platform-title">A day at the <em>solar shop</em></h2>
+          <ol class="lp-business-log" aria-label="Example workday">
+            <li><time datetime="09:15">9:15 am</time>
+              <p>Anjali in Kottooli requests a rooftop quote through your MY SOLAR shop.</p></li>
+            <li><time datetime="12:30">12:30 pm</time>
+              <p>Ravi needs six panels for tomorrow’s installation. You check stock and assign him the job.</p></li>
+            <li><time datetime="16:45">4:45 pm</time>
+              <p>You record the final ₹8,000 payment on the invoice for last week’s job in Beypore.</p></li>
+          </ol>
+          <div class="lp-business-actions">
+            <span data-lp-business-link>${link('/distributor', 'Explore business tools', 'lp-button lp-business-action')}</span>
+            <span data-lp-business-link>${link('/distributor/onboarding', 'Set up your company', 'lp-text-link lp-business-setup')}</span>
           </div>
-          <article class="lp-storefront" aria-labelledby="lp-storefront-title">
-            <div class="lp-storefront-art"><img src="/assets/solar-site-planning.webp" width="1200" height="800" loading="lazy" decoding="async"
-              alt="A solar installer and business owner review a site plan beside a rooftop solar array."></div>
-            <div class="lp-storefront-copy" data-lp-reveal>
-              <p class="lp-kicker">YOUR COMPANY. YOUR IDENTITY.</p>
-              <h3 id="lp-storefront-title">A shared platform. A storefront that feels like your business.</h3>
-              <div data-lp-business-link>${link('/distributor/onboarding', 'Start with your company ' + arrow(), 'lp-storefront-link')}</div>
-            </div>
-          </article>
         </div>
+      </div>
+    </section>`;
+  }
+
+  function ownerAssistantSection() {
+    return `<section class="lp-sia lp-section" id="lp-sia" aria-labelledby="lp-sia-title">
+      <div class="lp-wrap lp-sia-inner">
+        <div class="lp-sia-intro">
+          <h2 id="lp-sia-title">Hi, I’m <em>Ummukulsu.</em></h2>
+          <p>Out on a site visit? Ask me by voice or chat to find an invoice or add a customer. I’ll have the details ready for you to review in your owner dashboard.</p>
+        </div>
+        <div data-lp-assistant>${link('/distributor/dashboard', 'Open owner dashboard', 'lp-button lp-sia-action')}</div>
       </div>
     </section>`;
   }
@@ -176,7 +180,7 @@ const Landing = (() => {
               ${[
                 ['file', 'Know what’s included.', 'Compare supplied specifications and quotation terms. Ask for the information that’s missing.', 'discovery'],
                 ['users', 'Keep your people connected.', 'A shared workspace for the owner, the sales team and the people doing the work.', 'platform'],
-                ['check', 'Stay in control.', 'Permission-aware access and explicit human approval for supported Ummukulsu actions.', 'sia']
+                ['check', 'Stay in control.', 'Ask Ummukulsu to prepare a change. Review the details before you save it.', 'sia']
               ].map(([symbol, title, text, section], index) => `<a href="#/?section=${section}" data-lp-scroll="${section}" class="lp-feature" data-feature="${index}">
                 <span class="lp-feature-icon">${icon(symbol)}</span><h3>${title}</h3><p>${text}</p>${arrow()}</a>`).join('')}
             </div>
@@ -185,6 +189,7 @@ const Landing = (() => {
         </div>
       </section></div></div>
       ${businessSection()}
+      ${ownerAssistantSection()}
       ${discoverySection()}
       <div class="lp-intro-strip" data-lp-reveal><div class="lp-wrap"><span>CHOOSE SOLAR. BUILD POSSIBILITIES.</span><p>For homes. For businesses. <strong>For a brighter everyday.</strong></p>${icon('sun')}</div></div>
       <section class="lp-section lp-audiences" id="lp-audiences" aria-labelledby="lp-audiences-title">

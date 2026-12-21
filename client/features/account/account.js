@@ -145,17 +145,21 @@ window.Account = (() => {
   function field(label,name,type='text',value='',extra=''){return `<label>${t(label)}<input name="${name}" type="${type}" value="${e(value)}" ${extra}></label>`;}
   function feedback(message=flash){return `<p id="account-feedback" class="account-feedback" role="status" aria-live="polite">${e(message)}</p>`;}
   function form(id,content,submit,message=flash){return `<form id="${id}" class="account-form">${content}${feedback(message)}<button type="submit" class="btn primary">${submit}${icon('arrow')}</button></form>`;}
-  function accountFrame(title,description,content){return `<div class="auth-layout"><div><p class="eyebrow">MY SOLAR · YOUR ACCOUNT</p><h1>${title}</h1><p class="muted">${description}</p><div class="auth-art">${icon('sun')}</div></div><section class="panel settings-panel">${content}</section></div>`;}
+  function accountFrame(title,description,content,role='customer'){
+    return '<div class="auth-login" data-audience="'+role+'"><section data-business-email-signin>'+
+      '<h1 id="signin-title">'+title+'</h1><p id="signin-intro" class="auth-signin-intro">'+description+'</p>'+
+      content+'</section></div>';
+  }
   function loginPage(distributor=false) {
     if(state.user){const target=Organization.hasInvitation()?'/invitation':home();if(path()!==target)queueMicrotask(()=>navigate(target));return loading();}
     const role=distributor?'business':'customer';
     const fields=field('Email address','email','email','','required autocomplete="username" maxlength="254"')+
       field('Password','password','password','','required autocomplete="current-password" maxlength="128"')+
       '<input type="hidden" name="accountType" value="'+role+'">';
-    return '<div class="auth-login" data-audience="'+role+'"><section data-business-email-signin class="panel settings-panel" aria-labelledby="signin-title">'+
-      '<h1 id="signin-title">'+(distributor?'Business':'Customer')+' sign in</h1>'+form('account-login',fields,'Sign in',state.error||flash)+
+    return accountFrame((distributor?'Business':'Customer')+' sign in','Welcome back. Your solar journey continues here.',
+      form('account-login',fields,'Sign in',state.error||flash)+
       '<div class="account-links">'+link(Journey.authPath('/recover'),'Forgot password?','text-link')+
-      link(Journey.authPath('/register?journey='+(distributor?'distributor':'customer')),'Create account','text-link')+'</div></section></div>';
+      link(Journey.authPath('/register?journey='+(distributor?'distributor':'customer')),'Create account','text-link')+'</div>',role);
   }
   function adminLoginPage(){
     const authorised=(state.platformPermissions||[]).includes('platform.companies.read');
@@ -193,14 +197,19 @@ window.Account = (() => {
     const confirm=Boolean(passwordChallenge);
     const role=recoveryPurpose==='business'?'business':'customer';
     const intro=confirm?'Enter the code in this browser within 15 minutes. If you used mobile sign-in, your email must already be verified. Contact support if you can’t sign in to verify it.':'Choose the account type you registered with and enter its email address.';
-    return '<div class="auth-login" data-audience="'+role+'"><section data-business-email-signin>'+
-      '<h1 id="signin-title">'+(confirm?'Check your email':'Reset your password')+'</h1>'+
-      '<p id="signin-intro" class="auth-signin-intro">'+intro+'</p>'+passwordCodeForm()+
-      '<div class="account-links">'+link(Journey.authPath(role==='business'?'/distributor/login':'/customer/login'),'Back to sign in','text-link')+'</div></section></div>';
+    return accountFrame(confirm?'Check your email':'Reset your password',intro,passwordCodeForm()+
+      '<div class="account-links">'+link(Journey.authPath(role==='business'?'/distributor/login':'/customer/login'),'Back to sign in','text-link')+'</div>',role);
   }
-  function onboarding(){
-    if(!state.user)return accountFrame('Grow your solar business.','One account for distributors and installers.',Workspace.journey(1)+link('/register?journey=distributor','Create your account '+icon('arrow'),'btn primary')+link('/distributor/login?journey=distributor','Already registered? Log in','text-link'));
-    return SiaWelcome.setup();
+  // Shared by direct links and by the modal over the public landing page.
+  function dialogPage(p){
+    if(p==='/customer/login'||p==='/distributor/login')return loginPage(p.startsWith('/distributor'));
+    if(p==='/recover'||p==='/reset-password')return recoveryPage(p==='/reset-password');
+    if(state.user||!routes[p])return null;
+    if(p==='/account-security'||p==='/account/reminders')return loginPage(false);
+    if(state.error)return null;
+    if(p==='/companies')return loginPage(true);
+    if(!isDemo()&&isPrivate(p)&&!p.startsWith('/platform'))return loginPage(!p.startsWith('/customer/'));
+    return null;
   }
   function homeRedirect(fragment) {
     if (state.privateDemo && state.user && !state.loading) {
@@ -289,6 +298,8 @@ window.Account = (() => {
     if(p==='/storefront')return Organization.page(p);
     if(!authPaths.includes(p)&&(!isPrivate(p)||isDemo()))return null;
     if(state.loading)return pageLoading(p);
+    const dialog=dialogPage(p);
+    if(dialog!==null)return dialog;
     if(p==='/admin/login')return adminLoginPage();
     if(p==='/account/preview'){
       if(state.error)return problem(state.error);
@@ -297,14 +308,14 @@ window.Account = (() => {
       return heading('MY SOLAR','Verify your email','Verify your email to open the dashboard preview.',
         link('/account-security','Account security','btn primary'));
     }
-    if(p==='/account/reminders')return state.user?Automation.page(p):loginPage(false);
-    if(p==='/account-security')return state.user?AccountSecurity.page():loginPage(false);
+    if(p==='/account/reminders')return Automation.page(p);
+    if(p==='/account-security')return AccountSecurity.page();
     if(p==='/invitation')return Organization.page(p);
-    if(p==='/customer/login'||p==='/distributor/login')return loginPage(p.startsWith('/distributor'));
-    if(p==='/recover')return recoveryPage();if(p==='/reset-password')return recoveryPage(true);
     if(state.user&&state.user.accountType&&((p.startsWith('/customer/')&&!authPaths.includes(p)&&businessAccount())||((p.startsWith('/distributor/')&&!['/distributor/login'].includes(p)||p==='/companies')&&!businessAccount())))return accountBoundary();
-    if(p==='/distributor/onboarding')return state.error?problem(state.error):onboarding();if(p==='/companies')return state.error?problem(state.error):state.user?SiaWelcome.business():loginPage(true);
-    if(state.error)return problem(state.error);if(!state.user)return p.startsWith('/platform')?adminLoginPage():loginPage(!p.startsWith('/customer/'));
+    if(p==='/distributor/onboarding')return state.error?problem(state.error):state.user?SiaWelcome.setup():Landing.page();
+    if(p==='/companies')return state.error?problem(state.error):SiaWelcome.business();
+    if(state.error)return problem(state.error);
+    if(!state.user)return p.startsWith('/platform')?adminLoginPage():loginPage(!p.startsWith('/customer/'));
     if(['/platform/locations','/platform/mail','/platform/operations','/platform/white-label-requests','/platform/costs'].includes(p))return ReleaseTools.page(p);
     if(p==='/platform/referrals')return (state.platformPermissions||[]).includes('platform.referrals.read')?Experience.page(p):problem('Platform referral access required.');
     if(p==='/platform/razorpay')return (state.platformPermissions||[]).includes('platform.commercial.read')?BusinessAccess.page(p):problem('Platform commercial access required.');
@@ -341,7 +352,14 @@ window.Account = (() => {
     if(p==='/distributor/dashboard')return dashboard();if(p==='/customer/settings')return profilePage();if(p==='/distributor/settings')return companySettings();
     return futureModule(p);
   }
-  function channel(p,original){if(p.startsWith('/platform'))return 'public';if(!isDemo()&&(p==='/distributor/dashboard'||p==='/companies'||businessAccount()&&(p.startsWith('/distributor/')||p==='/account-security'||p==='/account/reminders')))return 'distributor';return isPrivate(p)&&!isDemo()&&(state.loading||state.error||!state.user||(!p.startsWith('/customer/')&&!state.activeCompany))?'public':original;}
+  function channel(p,original){
+    if(p.startsWith('/platform'))return 'public';
+    if(isDemo())return original;
+    // A workspace can only supply navigation once there is a signed-in account.
+    if(!state.user&&(isPrivate(p)||authPaths.includes(p)))return 'public';
+    if(businessAccount()&&(p.startsWith('/distributor/')||p==='/companies'||p==='/account-security'||p==='/account/reminders'))return 'distributor';
+    return isPrivate(p)&&(state.loading||state.error||(!p.startsWith('/customer/')&&!state.activeCompany))?'public':original;
+  }
   function person(){return {name:isDemo()?'Demo workspace':state.user?.name||'Your account',role:isDemo()?'Fictional preview':state.activeCompany?.role_label||(businessAccount()?'Business account':'Customer')};}
   function navigate(target){
     if(routeLocation.hash!==`#${target}`){routeLocation.hash=target;return;}
@@ -431,7 +449,7 @@ window.Account = (() => {
   });
   window.addEventListener('hashchange',()=>{captureReset();if(path()!=='/recover')passwordChallenge=null;if(window.Marketplace&&Marketplace.isPublic(path())||window.Experience&&Experience.isStorefront(path()))resources.clear();if(!isDemo()&&(authPaths.includes(path())||isPrivate(path()))&&Date.now()-lastSessionAt>30000)void refresh({preserveForm:document.querySelector('[data-admin-page-view]')?.dataset.adminPageView===path()});});
   window.addEventListener('focus',()=>{if(!isDemo()&&(isPrivate(path())||authPaths.includes(path()))&&Date.now()-lastSessionAt>15000)void refresh({preserveForm:true});});
-  return {init:refresh,page,channel,homeRedirect,selectCompany,isDemo,isPrivate,navAllowed,navPreviewAllowed,person,api,refresh,resource,pagedRegion,loadResourcePage,loading,run,navigate,feedback,form,field,roleLabel,invalidate(){resources.clear();},
+  return {init:refresh,page,dialogPage,channel,homeRedirect,selectCompany,isDemo,isPrivate,navAllowed,navPreviewAllowed,person,api,refresh,resource,pagedRegion,loadResourcePage,loading,run,navigate,feedback,form,field,roleLabel,invalidate(){resources.clear();},
     finishLogin,
     verifyPasswordCode:otp=>api('/auth/password-reset/verify','POST',{challenge:passwordChallenge,otp}),
     get home(){return home();},get businessAccount(){return businessAccount();},registerCustomer:data=>registerFromModal(data,'customer'),registerDistributor:data=>registerFromModal(data,'distributor'),

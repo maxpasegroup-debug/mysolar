@@ -132,7 +132,7 @@ function workspaceHeader(channel) {
   }
   if(channel==='distributor'&&!Account.isDemo()&&!Account.activeCompany&&Account.businessAccount)return `<header class="workspace-header precompany-header"><div class="breadcrumbs">${button(icon('menu'),'menu','icon-button mobile-toggle')}<span>Business workspace</span>${icon('chevron')}<strong>${t(currentPath==='/distributor/dashboard'?'Business overview':routes[currentPath]?.[1]||'Home')}</strong></div><div class="header-actions"><span class="person small">${escapeHTML(Account.person().name.slice(0,2).toUpperCase())}</span><strong>${escapeHTML(Account.person().name)}</strong></div></header>`;if(window.BossDashboard?.enabled()&&currentPath==='/distributor/dashboard')return BossDashboard.header();return `<header class="workspace-header"><div class="breadcrumbs">${button(icon('menu'),'menu','icon-button mobile-toggle')}${channel==='distributor'&&currentPath==='/distributor/dashboard'&&Account.activeCompany?homeCompanyMenu():'<span>'+(channel==='customer'?'Customer workspace':'MY Solar OS')+'</span>'}${icon('chevron')}<strong>${t(routes[currentPath]?.[1] || 'Overview')}</strong></div><div class="header-actions">${status(Account.isDemo()?'FICTIONAL DEMO':'SIGNED IN','gold')}${languageSelect()}${Account.isDemo()?button(icon('bell'),'notifications','icon-button'):Account.navAllowed('/'+channel+'/notifications')?link('/'+channel+'/notifications',icon('bell')+'<span class="sr-only">Notifications</span>','icon-button'):''}<span class="person small">${escapeHTML(Account.person().name.slice(0,2).toUpperCase())}</span></div></header>`;}
 function footer() {
-  if (currentPath === '/') return Landing.footer();
+  if (document.body.classList.contains('lp-active')) return Landing.footer();
   if (currentPath.startsWith('/platform') && Account.session.platformPermissions?.length) return '';
   return `<footer class="footer"><div>${link('/',brand(),'brand')}<p>Good energy. Better possibilities.</p></div><div>${link('/customer','For customers')}${link('/distributor','For distributors')}<a href="/support">Support</a><a href="/legal">Legal & privacy</a><a href="/privacy">Privacy notice</a><a href="/terms">Terms</a>${link('/app-info','Mobile access')}${link('/admin/login','Admin Login')}<small>Technology by AIRA Labs · Your energy journey, connected</small></div></footer>`; }
 function solarArtwork() { return `<svg class="solar-art" viewBox="0 0 640 480" role="img" aria-label="Illustration of a home powered by rooftop solar"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#e8ebd9"/><stop offset="1" stop-color="#f4ecda"/></linearGradient><linearGradient id="panel" x2="0" y2="1"><stop stop-color="#283d45"/><stop offset="1" stop-color="#142d36"/></linearGradient><pattern id="cells" width="29" height="24" patternUnits="userSpaceOnUse"><rect width="29" height="24" fill="url(#panel)"/><path d="M0 0h29v24H0Z" fill="none" stroke="#86a7aa" stroke-width=".7"/></pattern></defs><rect width="640" height="480" rx="24" fill="url(#sky)"/><circle cx="486" cy="94" r="45" fill="#e7ba65"/><path d="M0 330Q120 250 280 330T640 300V480H0Z" fill="#bac3a6"/><path d="M0 385Q140 305 370 378T640 345V480H0Z" fill="#9dab88"/><path d="M144 266h344v140H144Z" fill="#f4f0e5"/><path d="m108 276 118-146h199l100 146Z" fill="#7a5945"/><path d="m151 257 85-106h178l73 106Z" fill="url(#cells)" stroke="#c6d3cd" stroke-width="4"/><path d="M341 284h94v122h-94Z" fill="#d0c1a4"/><path d="M354 302h67v104h-67Z" fill="#655645"/><rect x="184" y="297" width="105" height="65" rx="2" fill="#6f9293"/><path d="M236 298v64m-50-32h101" stroke="#f3eee1" stroke-width="5"/><path d="M124 406h386v12H124Z" fill="#ded6c6"/><path d="M327 419h126l40 61H287Z" fill="#d2c5a8"/><path d="M75 415v-93m492 100v-122" stroke="#677158" stroke-width="8"/><ellipse cx="75" cy="310" rx="30" ry="53" fill="#778869"/><ellipse cx="565" cy="283" rx="33" ry="63" fill="#647c5d"/><path d="M0 445q100-25 171 0m335-5q80-22 134 0" fill="none" stroke="#869873" stroke-width="25"/></svg>`; }
@@ -169,11 +169,10 @@ function productDetail() { return `${heading('SOLAR SOLUTIONS','Rooftop solar, m
 function vendorDetail(preview=false) { const name=preview?theme.name:'Sunfield Energy'; return `${preview?`<div class="preview-bar">Theme preview only · Session-based settings ${link('/distributor/settings','Back to theme settings '+icon('arrow'))}</div>`:''}<section class="storefront-hero"><span class="storefront-logo">${preview&&theme.logo?`<img src="${escapeHTML(theme.logo)}" alt="${escapeHTML(name)} logo">`:icon('sun')}</span><p class="eyebrow">FICTIONAL DISTRIBUTOR STOREFRONT</p><h1>${escapeHTML(name)}</h1><p>${escapeHTML(preview?theme.tagline:themeDefaults.tagline)}</p><span>${icon('pin')} Kochi, Kerala · Demonstration location</span></section><div class="detail-grid section"><section class="panel product-detail"><h2>Local knowledge. A brighter outlook.</h2><p class="muted">This is a fictional distributor profile demonstrating a public storefront. MY SOLAR is the marketplace; this company’s identity is separate.</p><h3>Solutions</h3><div class="vendor-tags">${status('Rooftop solar')}${status('Energy consultation')}</div><p class="muted">Business credentials, service areas and contact information are not connected.</p></section><section class="panel product-detail"><h2>Start a conversation</h2><p class="muted">Future enquiries will connect you with a distributor. No enquiry is sent in this preview.</p><button class="btn primary" disabled>Send enquiry · Later phase</button>${link('/vendors','Back to discovery '+icon('arrow'),'text-link')}</section></div>`; }
 function settingsPage(customer=false) { if(customer) return `${heading('MAKE YOURSELF AT HOME',t('Profile & settings'),'Your profile and language preferences will live here.')}<section class="panel settings-panel"><h2>Profile preview</h2><p class="muted">Personal details and account changes are reserved for a later phase.</p><label>Display name<input value="Devika Kumar · Fictional" disabled></label><label>Email<input placeholder="Not connected" disabled></label><h3>Interface language</h3><p class="muted">Use the language selector in the header. Navigation labels are available in English, Malayalam and Tamil; full content translation follows later.</p><button class="btn primary" disabled>Save profile · Later phase</button></section>`;
 return `${heading('YOUR TEAM. YOUR IDENTITY.',t('Team & settings'),'Preview your distributor brand inside one shared platform.')}${demoNotice()}<div class="settings-grid"><section class="panel settings-panel"><p class="eyebrow">WHITE-LABEL FOUNDATION</p><h2>Make the workspace feel like you.</h2><p class="muted">Changes affect this preview session only. MY SOLAR remains the marketplace brand.</p><form id="theme-form"><label>Distributor company name<input name="name" maxlength="48" required value="${escapeHTML(theme.name)}"></label><label>Storefront introduction<input name="tagline" maxlength="100" required value="${escapeHTML(theme.tagline)}"></label><div class="form-row"><label>Primary brand colour<input type="color" name="primary" value="${theme.primary}"></label><label>Accent colour<input type="color" name="accent" value="${theme.accent}"></label></div><label>Distributor logo <small>Optional · PNG, JPEG, SVG or WebP · Up to 2 MB</small><input id="logo-upload" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp"></label><div class="form-actions"><button class="btn primary" type="submit">Apply preview ${icon('check')}</button>${button('Reset theme','reset-theme')}</div><p id="theme-feedback" role="status" class="muted"></p></form></section><div><section class="panel theme-preview"><p class="eyebrow">YOUR STOREFRONT IDENTITY</p><div class="preview-brand">${brand(true)}</div><p class="muted">${escapeHTML(theme.tagline)}</p><div class="swatches"><span style="background:${theme.primary}"></span><span style="background:${theme.accent}"></span><span style="background:#faf8f4"></span></div>${link('/storefront/preview','Open storefront preview '+icon('arrow'),'btn secondary')}</section><section class="panel team-preview"><h2>Team access</h2><div class="workspace-person"><span class="person">AK</span><span><strong>Arjun Kumar · Fictional</strong><small>Business owner</small></span></div><button class="btn secondary" disabled>Invite team member · Later phase</button><p class="fine-print">Tenant resolution, saved brand settings and team permissions are intentionally inactive.</p></section></div></div>`; }
-function authPage(onboarding=false) { return `<div class="auth-layout"><div><p class="eyebrow">YOUR NEXT CHAPTER IN BUSINESS</p><h1>${onboarding?'Let’s make room<br>for your growth.':'Good to have<br>you here.'}</h1><p class="muted">A simpler workspace for the people<br>powering a brighter tomorrow.</p><div class="auth-art">${icon('sun')}</div></div><section class="panel settings-panel"><p class="eyebrow">PHASE 1 · SCREEN PREVIEW</p><h2>${onboarding?'Set up your business':'Distributor sign in'}</h2><p class="muted">${onboarding?'Business registration is not connected. No details are collected.':'Authentication is not connected. Use the demo workspace to explore.'}</p><fieldset disabled>${onboarding?'<label>Company name<input placeholder="Your company name"></label><label>City or district<input placeholder="Your business location"></label>':''}<label>Mobile number<input type="tel" placeholder="Your mobile number"></label><button class="btn primary" disabled>${onboarding?'Create workspace':'Continue with OTP'} · Later phase</button></fieldset><div class="divider">EXPLORE WITHOUT SIGNING IN</div>${link('/distributor/dashboard','Open demo workspace '+icon('arrow'),'btn secondary')}${link(onboarding?'/distributor/login':'/distributor/onboarding',onboarding?'View sign-in screen':'View business setup screen','text-link')}</section></div>`; }
 function stateCard(type, title, message) { const symbols={loading:'clock',empty:'box',error:'help',success:'check',offline:'logout'};return `<section class="panel state-card ${type}"><span class="round-icon ${type==='loading'?'loading-ring':''}">${icon(symbols[type])}</span><h2>${title}</h2><p class="muted">${message}</p>${type==='error'?button('Preview retry','retry'):type==='offline'?button('Preview reconnect','reconnect'):''}</section>`; }
 function statesPage() { return `${heading('SHARED UI FOUNDATIONS','A clear message at every moment.','Reusable loading, empty, error, success and offline components. Examples below are simulated.') }<div class="states-grid">${stateCard('loading','Getting things ready','Loading preview. Content will appear in this space.')}${stateCard('empty','A fresh start','There are no records yet. Your next step will appear here.')}${stateCard('error','Something needs another try','Example error. Your information has not been changed.')}${stateCard('success','Preview updated','Example success message for a completed local action.')}${stateCard('offline','You appear to be offline','Example offline state. Live actions would be unavailable.')}</div><p id="state-feedback" class="info-callout" role="status">These examples demonstrate interface states without connecting to a service.</p>`; }
 function pageContent(path) { const accountPage=Account.page(path);if(accountPage!==null)return accountPage; if(moduleData[path]) return modulePage(path); switch(path) {
-case '/':return home(); case '/customer':return entry('customer');case '/distributor':return entry('distributor');case '/search':return categoriesPage();case '/vendors':return vendorsPage();case '/products/rooftop-solar':return productDetail();case '/vendors/sunfield':return vendorDetail();case '/storefront/preview':return vendorDetail(true);case '/customer/home':return customerHomePreview();case '/distributor/dashboard':return distributorDashboard();case '/customer/compare':return comparePage();case '/customer/installation':return projectsPage(true);case '/distributor/projects':return projectsPage();case '/customer/settings':return settingsPage(true);case '/distributor/settings':return settingsPage();case '/sia':return siaPage();case '/distributor/login':return authPage();case '/distributor/onboarding':return authPage(true);case '/states':return statesPage(); default:return `${heading('PAGE NOT FOUND','Let’s find your way back.','Check the address or return to the marketplace.',link('/','Back to home '+icon('arrow'),'btn primary'))}`;
+case '/':return home(); case '/customer':return entry('customer');case '/distributor':return entry('distributor');case '/search':return categoriesPage();case '/vendors':return vendorsPage();case '/products/rooftop-solar':return productDetail();case '/vendors/sunfield':return vendorDetail();case '/storefront/preview':return vendorDetail(true);case '/customer/home':return customerHomePreview();case '/distributor/dashboard':return distributorDashboard();case '/customer/compare':return comparePage();case '/customer/installation':return projectsPage(true);case '/distributor/projects':return projectsPage();case '/customer/settings':return settingsPage(true);case '/distributor/settings':return settingsPage();case '/sia':return siaPage();case '/states':return statesPage(); default:return `${heading('PAGE NOT FOUND','Let’s find your way back.','Check the address or return to the marketplace.',link('/','Back to home '+icon('arrow'),'btn primary'))}`;
 } }
 function applyTheme() {
   const distributor=routes[currentPath]?.[0]==='distributor';
@@ -189,7 +188,7 @@ let heroScreens, heroStyles, heroLoad, heroFailed = false;
 function loadWorkspaceScreens() {
   return window.loadSolarScreens ? window.loadSolarScreens() : import(/* turbopackIgnore: true */ /* webpackIgnore: true */ '/dist/ui/screens.js');
 }
-function prepareHeroScreen(required) {
+function prepareHeroScreen(required, keepLanding=false) {
   if (location.protocol === 'file:' || !required || heroFailed) {
     if (heroStyles) heroStyles.media = 'not all';
     return true;
@@ -211,8 +210,9 @@ function prepareHeroScreen(required) {
     heroLoad = Promise.all([loadWorkspaceScreens(),stylesReady])
       .then(([screens]) => { heroScreens = screens; })
       .catch(() => { heroFailed = true; })
-      .finally(() => { if (document.querySelector('[data-loading-hero]')) render(true); });
+      .finally(() => { if (document.querySelector('[data-loading-hero],[data-login-pending]')) render(true); });
   }
+  if (keepLanding) return false;
   const preparingDashboard = Account.isPrivate(currentPath) || currentPath==='/account/preview';
   document.getElementById('app').innerHTML = '<main id="main" tabindex="-1" aria-busy="true" data-loading-hero>'+Account.loading(preparingDashboard?'dashboard':'panel',1,t('Loading workspace…'))+'</main>';
   return false;
@@ -257,6 +257,33 @@ function arrangePlatformNavigation() {
     viewport.setAttribute('aria-label',viewport.querySelector('caption')?.textContent || 'Table records');
   }
 }
+// Preserve only a public landing page, never another account's workspace.
+function updateLandingDialog(hash) {
+  const main=document.querySelector('#main.lp-main:has(> .lp-page)');
+  if (!main || Account.user || Account.isDemo()) return false;
+  const next=(hash.slice(1)||'/').split('?')[0];
+  const closing=next==='/' && (main.hasAttribute('data-login-pending') || main.querySelector('#signin-dialog'));
+  const dialog=closing ? null : Account.dialogPage(next);
+  if (!closing && !dialog) return false;
+  currentPath=next;
+  renderedHash=hash;
+  main.toggleAttribute('data-login-pending',!closing);
+  if (!closing && (Account.session.loading || !prepareHeroScreen(true,true))) return true;
+  main.removeAttribute('data-login-pending');
+  LoginDialog.cleanupLogin();
+  heroScreens?.cleanup();
+  if (closing) {
+    prepareHeroScreen(false);
+    document.title='MY SOLAR · Powering every possibility, together';
+    if (document.activeElement===document.body) document.querySelector('.ph-login,[data-ph-logins]')?.focus({preventScroll:true});
+  } else {
+    document.title=(routes[next]?.[1] || 'Sign in')+' · MY SOLAR';
+    main.insertAdjacentHTML('beforeend',dialog);
+    heroScreens?.mountScreen(next,()=>{mobileOpen=false;});
+    LoginDialog.mountLogin();
+  }
+  return true;
+}
 function render(focus=false) {
   const mainHadFocus = document.activeElement?.matches('#main.workspace-main, #main.platform-workspace-main');
   const focusedRecordTab = document.activeElement?.closest('[data-purchase-route-tabs="operations"] a');
@@ -278,6 +305,7 @@ function render(focus=false) {
     if (workspaceRoute.replaceFragment) workspaceRoute.replaceFragment(hash);
     else history.replaceState(history.state,'',hash);
   }
+  if(!registerParams && updateLandingDialog(hash))return true;
   if(window.LoginDialog)LoginDialog.cleanupLogin();
   PublicHeader.cleanup();
   Landing.cleanup();
@@ -332,7 +360,8 @@ function render(focus=false) {
   if(directory)document.title=t('Find Solar Companies')+' · MY SOLAR';
   if(currentPath==='/customer/home')document.title=t('Home')+' · MY SOLAR';
   const fullHeroScreen=heroRoutes.has(currentPath)||directory;
-  const enhanced=fullHeroScreen||customerWorkspace||channel!=='public'||currentPath.startsWith('/platform/')||(currentPath==='/search'&&!Account.isDemo());
+  const enhanced=fullHeroScreen||customerWorkspace||channel!=='public'||currentPath.startsWith('/platform/')||(currentPath==='/search'&&!Account.isDemo())||
+    (!Account.user && (Account.isPrivate(currentPath)||currentPath==='/companies'||currentPath==='/account/reminders'));
   // Legacy pages only need the component bundle while displaying a pending resource.
   const legacyContent=enhanced?null:pageContent(currentPath);
   const hasLoaders=currentPath!=='/'&&legacyContent?.includes('data-solar-loading=');
@@ -340,10 +369,11 @@ function render(focus=false) {
   const publicOrBusinessContent=()=>legacyContent??pageContent(currentPath);
   document.body.classList.toggle('business-workspace-screen', !customerWorkspace && (channel !== 'public' || (currentPath.startsWith('/platform') && Boolean(Account.user))));
   document.body.classList.toggle('boss-active',currentPath==='/distributor/dashboard'&&Boolean(window.BossDashboard?.enabled())&&!BossDashboard.assistantPage(currentPath));
-  document.body.classList.toggle('lp-active',currentPath==='/');
+  const landing=currentPath==='/' || (currentPath==='/distributor/onboarding' && !Account.user && !Account.session.loading && !Account.session.error);
+  document.body.classList.toggle('lp-active',landing);
   document.body.classList.toggle('distributor-os',channel==='distributor'&&!currentPath.startsWith('/platform'));
   const navigationSource=keepNavigation ? CustomerDashboard.updateContent(pageContent(currentPath)) : null;
-  if(!keepNavigation)document.getElementById('app').innerHTML=`<div class="offline-banner" ${navigator.onLine?'hidden':''} role="status">${icon('help')} ${escapeHTML(t('You’re offline. Account actions need a server connection.'))}</div>${customerWorkspace?CustomerDashboard.shell(pageContent(currentPath)):channel==='public'?`${publicHeader()}<main id="main" tabindex="-1" class="public-main ${currentPath==='/'?'lp-main':''}">${locale!=='en'?'<p class="translation-note">Navigation and selected form labels are translated. Some instructions remain in English.</p>':''}${publicOrBusinessContent()}</main>${footer()}`:`${mobileOpen?'<button class="sidebar-scrim" aria-label="Close navigation" data-action="menu"></button>':''}${sidebar(channel)}<div class="workspace">${workspaceHeader(channel)}<main id="main" tabindex="-1" class="workspace-main">${publicOrBusinessContent()}</main>${channel==='distributor'?Workspace.mobileNavigation(currentPath):''}<footer class="workspace-footer"><span>MY SOLAR · Business made brighter.</span><span>Technology by AIRA Labs · Phase 9</span></footer></div>`}`;
+  if(!keepNavigation)document.getElementById('app').innerHTML=`<div class="offline-banner" ${navigator.onLine?'hidden':''} role="status">${icon('help')} ${escapeHTML(t('You’re offline. Account actions need a server connection.'))}</div>${customerWorkspace?CustomerDashboard.shell(pageContent(currentPath)):channel==='public'?`${publicHeader()}<main id="main" tabindex="-1" class="public-main ${landing?'lp-main':''}">${locale!=='en'&&!landing?'<p class="translation-note">Navigation and selected form labels are translated. Some instructions remain in English.</p>':''}${publicOrBusinessContent()}</main>${footer()}`:`${mobileOpen?'<button class="sidebar-scrim" aria-label="Close navigation" data-action="menu"></button>':''}${sidebar(channel)}<div class="workspace">${workspaceHeader(channel)}<main id="main" tabindex="-1" class="workspace-main">${publicOrBusinessContent()}</main>${channel==='distributor'?Workspace.mobileNavigation(currentPath):''}<footer class="workspace-footer"><span>MY SOLAR · Business made brighter.</span><span>Technology by AIRA Labs · Phase 9</span></footer></div>`}`;
   const orb = document.querySelector('main:not(.lp-main) [data-sia-orb]');
   if (window.SiaOrb && orb) {
     orb.closest('main').insertAdjacentHTML('beforeend', '<div class="sia-motion-controls">' + SiaOrb.control() + '</div>');
@@ -429,7 +459,7 @@ window.addEventListener('hashchange',event=>{
   mobileOpen=false;
   const showPage=()=>{
     const keepTabInPlace=document.activeElement?.closest('[data-purchase-route-tabs="operations"]');
-    render(true);
+    if(render(true))return;
     if (keepTabInPlace && document.activeElement?.closest('[data-purchase-route-tabs="operations"]')) return;
     window.scrollTo({top:0, left:0});
   };

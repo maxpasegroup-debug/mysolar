@@ -688,7 +688,13 @@ try{
  await navigate('/');
 
 
- check('landing page omits the Meet SIA promotion and renders its closing section',await evaluate('!document.querySelector("#lp-sia") && !!document.querySelector(".lp-finale")'));
+ await wait('document.querySelectorAll("#lp-sia button").length===3');
+ check('landing page introduces Ummukulsu for owners and keeps its closing section',await evaluate(`
+   document.querySelector('[data-lp-scroll="sia"]')?.hash==='#/?section=sia' &&
+   document.querySelector('#lp-sia-title')?.textContent.includes('Ummukulsu') &&
+   document.querySelector('#lp-sia a')?.hash==='#/distributor/dashboard' &&
+   !!document.querySelector('.lp-finale')
+ `));
  await evaluate('BusinessOnboarding.open()');growthFixture='account-business';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');check('account switching clears private signup inputs',await evaluate('!Onboarding.isOpen() && !document.querySelector("#onboarding-dialog [name=password]")'));growthFixture='signin';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
  await checkPasswordReset();
  for(const purpose of ['customer','business']){

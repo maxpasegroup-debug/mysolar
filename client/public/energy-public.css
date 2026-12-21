@@ -129,7 +129,7 @@
   padding-inline:clamp(1rem,4vw,5rem);
   font-family:"DM Sans","Noto Sans Telugu",system-ui,sans-serif;
 }
-.public-main:not(.lp-main) :is(.page-heading,.entry-hero,.auth-layout > div:first-child) {
+.public-main:not(.lp-main) :is(.page-heading,.entry-hero) {
   color:white;
   background:linear-gradient(90deg,var(--public-frame) 8%,color-mix(in srgb,var(--public-frame) 95%,transparent) 36%,color-mix(in srgb,var(--public-frame) 10%,transparent)),
     url("/assets/solar-energy-landscape.svg#still") right 64% / cover no-repeat,var(--public-frame);
@@ -141,22 +141,15 @@
   min-height:clamp(9rem,11vw,14rem);
   align-content:center;
 }
-.public-main:not(.lp-main) :is(.page-heading h1,.entry-hero h1,.auth-layout h1,.store-identity h1) {
+.public-main:not(.lp-main) :is(.page-heading h1,.entry-hero h1,.store-identity h1) {
   margin-block:0 .45rem;
   font:600 clamp(2rem,3vw,3.5rem)/1.06 "DM Sans",system-ui,sans-serif;
   letter-spacing:-.045em;
   text-wrap:balance;
   overflow-wrap:anywhere;
 }
-.public-main:not(.lp-main) :is(.page-heading,.entry-hero,.auth-layout > div:first-child) .muted {color:#eff3ed;font-size:clamp(.95rem,1.15vw,1.13rem);line-height:1.55;max-width:55ch}
-.public-main:not(.lp-main) :is(.page-heading,.entry-hero,.auth-layout) .eyebrow {color:var(--public-accent);letter-spacing:.095em}
-.public-main .auth-layout {align-items:stretch;gap:clamp(1rem,2.2vw,2.5rem);padding:clamp(1rem,2.5vw,2.5rem) 0}
-.public-main .auth-layout > div:first-child {align-self:stretch;display:flex;flex-direction:column;justify-content:start;min-width:0;min-height:22rem;background-position:center,bottom 8% right 25%}
-.public-main .auth-layout .auth-art {display:none}
-.public-main .auth-layout > .settings-panel {min-width:0;align-self:center;width:100%;border:0;border-radius:12px;background:white;padding:clamp(1.3rem,2.8vw,3.5rem);box-shadow:none}
-.public-main .auth-layout .settings-panel :is(h2,h3) {font-family:inherit;font-weight:700;letter-spacing:-.03em}
-.public-main .auth-layout .settings-panel :is(.primary,.btn.primary) {background:var(--public-frame);border-color:transparent;color:white;border-radius:999px}
-.public-main .auth-layout .settings-panel :is(a.text-link,.fine-print a) {color:var(--public-ink);text-decoration:underline;text-underline-offset:.18em}
+.public-main:not(.lp-main) :is(.page-heading,.entry-hero) .muted {color:#eff3ed;font-size:clamp(.95rem,1.15vw,1.13rem);line-height:1.55;max-width:55ch}
+.public-main:not(.lp-main) :is(.page-heading,.entry-hero) .eyebrow {color:var(--public-accent);letter-spacing:.095em}
 .public-main .cd-vendor-directory .cd-company-search-surface {border-radius:0}
 .public-main .cd-company-search-surface .cd-company-search-bar {max-width:62rem}
 .public-main .cd-product-detail .panel.cd-detail-overview {border:0;background:var(--public-frame);color:white}
@@ -181,8 +174,7 @@
 .public-main .store-experience .store-identity .eyebrow {color:var(--public-accent)}
 .public-main .store-experience .store-public-label {background:var(--public-frame);color:white}
 @media(max-width:760px) {
-  .public-main .auth-layout > div:first-child {min-height:12.5rem}
-  .public-main:not(.lp-main) :is(.page-heading,.entry-hero,.auth-layout > div:first-child) .muted {max-width:90%}
+  .public-main:not(.lp-main) :is(.page-heading,.entry-hero) .muted {max-width:90%}
 }
 
 .ob-dialog.ob-customer,.ob-dialog.ob-distributor {

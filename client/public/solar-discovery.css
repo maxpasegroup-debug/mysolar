@@ -7,88 +7,90 @@
 @media(min-width:1200px) {.ph-trigger,.ph-login,.ph-start {font-size:15px;font-weight:700}}
 
 #solar-discovery-guide {
-  --guide-rule:var(--line);--guide-muted:#57534c;--guide-tile:#f6f1e9;
-  color:var(--lp-ink);min-width:0;margin-top:clamp(44px,6vw,92px)
+  color:var(--lp-ink);min-width:0;margin-top:var(--lp-space)
 }
 .ds-top {
   position:relative;isolation:isolate;overflow:hidden;display:grid;align-items:center;
-  min-height:clamp(320px,34vw,520px);background:var(--lp-paper);
+  width:var(--lp-width);margin-inline:auto;border-radius:var(--lp-radius);
+  min-height:clamp(320px,32vw,490px);background:var(--lp-sand);
 }
 .ds-landscape {
   position:absolute;inset:0 auto 0 0;z-index:-1;display:block;width:65%;height:100%;
   object-fit:cover;object-position:left center;
-  mask-image:linear-gradient(to right,black 74%,transparent);
+  mask-image:linear-gradient(to right,black 64%,transparent 89%);
 }
 .ds-intro {width:46%;margin-inline-start:auto;padding:clamp(25px,4vw,66px);padding-left:0;text-align:right}
 #solar-discovery-guide .ds-eyebrow {
-  color:var(--lp-blue);font:650 .72rem/1.4 var(--lp-mono);letter-spacing:.12em;margin:0 0 14px;
+  color:var(--lp-action);font:650 .72rem/1.4 var(--type);letter-spacing:.12em;margin:0 0 14px;
 }
-#ds-guide-title {
-  color:var(--lp-ink);font:700 clamp(2.2rem,4.1vw,4.9rem)/.98 var(--type);
-  letter-spacing:-.065em;margin:0 0 16px;
-}
-#ds-guide-title em {font-style:normal;color:var(--lp-blue)}
-.ds-intro>p,.ds-about p,.ds-systems p,.ds-category-description {color:var(--guide-muted);font-size:.96rem;line-height:1.55}
+#ds-guide-title {margin-bottom:16px}
+.ds-intro>p,.ds-about p,.ds-systems p,.ds-category-description {color:var(--lp-muted);font-size:.96rem;line-height:1.55}
 .ds-intro>p:not(.ds-eyebrow) {max-width:37ch;margin-inline-start:auto}
 .ds-overview {
   display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.95fr);align-items:center;
   gap:clamp(22px,4vw,64px);padding-top:clamp(28px,3.7vw,56px);
 }
 #solar-discovery-guide .ds-about h3 {
-  color:var(--lp-ink);font:670 clamp(1.65rem,2.6vw,3rem)/1.05 var(--type);letter-spacing:-.055em;margin:0 0 12px;
+  color:var(--lp-ink);font:400 clamp(2.3rem,3.5vw,3.6rem)/1.05 var(--lp-display);letter-spacing:-.025em;margin:0 0 12px;
 }
 .ds-about p {max-width:37ch}
 .ds-categories {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;gap:14px}
 .ds-category {display:block;min-width:0;color:inherit;text-decoration:none}
-.ds-visual {position:relative;display:grid;place-items:center;height:clamp(108px,11vw,170px);background:var(--guide-tile);border-radius:14px;overflow:hidden}
+.ds-visual {position:relative;display:grid;place-items:center;height:clamp(108px,11vw,170px);background:var(--lp-sand);border-radius:14px;overflow:hidden}
 .ds-visual img {display:block;width:86%;height:calc(100% - 27px);align-self:start;object-fit:contain;margin-top:4px}
 .ds-fallback {mix-blend-mode:multiply;filter:brightness(1.08)}
-.ds-image-note {position:absolute;bottom:6px;left:0;right:0;text-align:center;color:var(--guide-muted);font:500 .65rem/1.4 var(--lp-mono)}
+.ds-image-note {position:absolute;bottom:6px;left:0;right:0;text-align:center;color:var(--lp-muted);font:500 .65rem/1.4 var(--type)}
 .ds-category strong {display:flex;justify-content:space-between;align-items:center;gap:5px;margin:11px 0 3px;font:680 1.03rem/1.25 var(--type);color:var(--lp-ink)}
-.ds-category strong .icon {width:16px;height:16px;flex:none;color:var(--lp-blue)}
-.ds-category:hover strong {color:var(--lp-blue);text-decoration:underline;text-underline-offset:3px}
+.ds-category strong .icon {width:16px;height:16px;flex:none;color:var(--lp-action)}
+.ds-category:hover strong {color:var(--lp-action);text-decoration:underline;text-underline-offset:3px}
 .ds-category-description {display:block;font-size:.85rem}
 #solar-discovery-guide :is(.ds-image-explanation,.ds-limits,.ds-brand-note,.ds-status) {
-  color:var(--guide-muted);font-size:.83rem;line-height:1.55
+  color:var(--lp-muted);font-size:.83rem;line-height:1.55
 }
 .ds-image-explanation {grid-column:1/-1}
 .ds-system-guide {
   --guide-inset:clamp(20px,2.8vw,44px);
-  margin-top:clamp(28px,3.7vw,56px);
-  box-sizing:border-box;width:100%;padding:var(--guide-inset);
-  background:var(--lp-paper);
-  border-radius:clamp(14px,1.5vw,24px);
+  margin:clamp(28px,3.7vw,56px) auto 0;
+  box-sizing:border-box;width:var(--lp-width);padding:var(--guide-inset);
+  background:var(--lp-sage);border-radius:var(--lp-radius);
 }
 .ds-system-guide::before {
   content:"";display:block;height:clamp(140px,16vw,230px);margin-bottom:var(--guide-inset);
   background:url("/assets/solar-systems-guide.webp") no-repeat center / contain;
+  filter:brightness(1.21);mix-blend-mode:multiply;
 }
 @media(min-width:1000px) {
+  .ds-system-guide {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.65fr);
+    column-gap:var(--guide-inset);align-items:center;
+  }
+  .ds-system-guide::before {margin:0}
+  .ds-brands,.ds-footer {grid-column:1 / -1}
   .ds-system-guide .ds-systems>div {grid-template-columns:repeat(3,minmax(0,1fr))}
   .ds-system-guide .ds-systems article {display:block}
   .ds-system-guide .ds-systems h4 {margin-bottom:6px}
 }
-.ds-brands,.ds-footer {margin-top:22px;padding-top:18px;border-top:1px solid var(--guide-rule)}
+.ds-brands,.ds-footer {margin-top:22px;padding-top:18px;border-top:1px solid var(--lp-line)}
 .ds-support>summary {display:none}
 #solar-discovery-guide :is(.ds-systems>h3,.ds-brand-heading>h3) {
-  font:650 clamp(1.3rem,2.1vw,2.15rem)/1.15 var(--type);letter-spacing:-.04em;margin:0
+  font:400 clamp(2rem,2.8vw,3rem)/1.05 var(--lp-display);letter-spacing:-.02em;margin:0
 }
 .ds-systems>div {display:grid;gap:8px;margin:18px 0}
-.ds-systems article {display:grid;grid-template-columns:minmax(7.5rem,.48fr) 1fr;gap:12px;align-items:baseline;padding:12px 16px;background:#fffbf4;border-radius:8px}
+.ds-systems article {display:grid;grid-template-columns:minmax(7.5rem,.48fr) 1fr;gap:12px;align-items:baseline;padding:16px;background:var(--lp-surface);border-radius:14px}
 .ds-systems h4 {margin:0;font:650 1rem/1.3 var(--type);color:var(--lp-ink)}
 .ds-systems p {font-size:.9rem}
 .ds-benefits {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;list-style:none;padding:0;margin:20px 0 12px}
 .ds-benefits li {display:flex;align-items:start;gap:8px;font-size:.88rem;line-height:1.45;color:var(--lp-ink)}
-.ds-benefits .icon {width:18px;height:18px;flex:none;margin-top:2px;color:var(--lp-blue)}
+.ds-benefits .icon {width:18px;height:18px;flex:none;margin-top:2px;color:var(--lp-action)}
 .ds-brand-heading {display:flex;align-items:center;justify-content:space-between;gap:12px}
 .ds-brands {min-width:0}
 .ds-brand-heading {margin-bottom:12px}
-.ds-brand-state {color:var(--guide-muted);font-size:.95rem}
+.ds-brand-state {color:var(--lp-muted);font-size:.95rem}
 .ds-belt {overflow:auto;max-width:100%;scrollbar-width:thin}
 .ds-track,.ds-sequence {display:flex;width:max-content;align-items:center}
 .ds-sequence {gap:10px;padding-right:10px}
-.ds-brand {display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border-radius:4px;color:var(--lp-ink);background:var(--guide-tile);font-weight:620}
-.ds-brand:hover {color:var(--lp-blue)}
+.ds-brand {display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border-radius:4px;color:var(--lp-ink);background:var(--lp-sand);font-weight:620}
+.ds-brand:hover {color:var(--lp-action)}
 .ds-marquee .ds-track {animation:ds-brand-scroll 32s linear infinite}
 .ds-marquee:hover .ds-track,.ds-paused .ds-track {animation-play-state:paused}
 .ds-belt:focus-within .ds-track {animation:none}
@@ -98,25 +100,25 @@
 #solar-discovery-guide :is(.ds-marketplace,.ds-retry,[data-ds-pause]) {
   display:inline-flex;align-items:center;justify-content:flex-start;gap:10px;min-width:0;min-height:44px;
   height:auto;padding:4px 0;border:0;border-radius:0;background:transparent;
-  color:var(--lp-blue);font:650 .95rem/1.35 var(--type);text-decoration:underline;text-underline-offset:4px
+  color:var(--lp-action);font:650 .95rem/1.35 var(--type);text-decoration:underline;text-underline-offset:4px
 }
 #solar-discovery-guide .ds-marketplace {
-  margin-top:20px;padding:10px 19px;border-radius:99px;background:var(--lp-blue);color:white;
+  margin-top:20px;min-height:48px;padding:12px 22px;border-radius:99px;background:var(--lp-action);color:white;
   font-size:.94rem;text-decoration:none;
 }
 #solar-discovery-guide .ds-marketplace:hover {background:var(--lp-ink);color:white}
 #solar-discovery-guide :is(.ds-retry,[data-ds-pause]):hover {color:var(--lp-ink)}
 .ds-marketplace :is(.icon,svg) {width:18px;height:18px;flex:none}
 #solar-discovery-guide [hidden] {display:none!important}
-#solar-discovery-guide :is(a,button,summary,[tabindex]):is(:focus-visible,[data-focus-visible=true]) {outline:2px solid var(--lp-blue);outline-offset:3px}
+#solar-discovery-guide :is(a,button,summary,[tabindex]):is(:focus-visible,[data-focus-visible=true]) {outline:2px solid var(--lp-action);outline-offset:3px}
 @media(max-width:999px) {
   .ds-overview {grid-template-columns:1fr}
   .ds-about p {max-width:60ch}
   .ds-categories {align-content:start}
-  .ds-support {border-top:1px solid var(--guide-rule)}
+  .ds-support {border-top:1px solid var(--lp-line)}
   .ds-support>summary {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;cursor:pointer;font-weight:650;list-style:none}
   .ds-support>summary::-webkit-details-marker {display:none}
-  .ds-support>summary span {color:var(--lp-blue);font-size:1.4rem}
+  .ds-support>summary span {color:var(--lp-action);font-size:1.4rem}
   .ds-support[open]>summary span {transform:rotate(45deg)}
   .ds-systems>div {gap:8px}
   .ds-benefits {grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -125,17 +127,19 @@
 }
 @media(max-width:680px) {
   .ds-top {display:flex;flex-direction:column;min-height:0}
-  .ds-intro {order:-1;width:100%;padding:26px 20px 4px;text-align:left}
+  .ds-intro {order:-1;width:100%;padding:28px 20px 18px;text-align:left}
   .ds-intro>p:not(.ds-eyebrow) {margin-inline-start:0}
   .ds-landscape {
     position:static;z-index:auto;width:100%;height:clamp(175px,52vw,295px);object-position:50% 58%;
     mask-image:linear-gradient(to bottom,transparent,black 14%);
   }
-  #ds-guide-title {font-size:clamp(2rem,8vw,3.25rem)}
+}
+@media(max-width:360px) {
+  #solar-discovery-guide .ds-marketplace {gap:6px;padding-inline:14px;font-size:.88rem}
 }
 @media(max-width:580px) {
   .ds-categories {grid-template-columns:1fr;gap:0}
-  .ds-category {display:grid;grid-template-columns:100px minmax(0,1fr);grid-template-rows:auto auto;gap:0 14px;padding:10px 0;border-top:1px solid var(--guide-rule)}
+  .ds-category {display:grid;grid-template-columns:100px minmax(0,1fr);grid-template-rows:auto auto;gap:0 14px;padding:10px 0;border-top:1px solid var(--lp-line)}
   .ds-visual {grid-row:span 2;height:84px}
   .ds-visual img {height:calc(100% - 24px)}
   .ds-image-note {font-size:.62rem;bottom:4px}

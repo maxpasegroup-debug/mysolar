@@ -3,14 +3,14 @@
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
 import {Button, Link} from '@heroui/react';
+import {ArrowRight} from 'lucide-react';
 import {FeatureWire} from './landing-feature-wire.jsx';
 import {JourneyRoad} from './landing-journey-road.jsx';
 import {LandingAudiences} from './landing-audiences.jsx';
+import {OwnerAssistant} from './landing-owner-assistant.jsx';
 
 function Arrow() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6">
-    <path d="M4 12h16m-6-6 6 6-6 6"/>
-  </svg>;
+  return <ArrowRight aria-hidden="true" size={18} strokeWidth={1.6}/>;
 }
 
 function mountLandingActions(page,actions) {
@@ -41,18 +41,25 @@ export function mountLandingFeatures(page, guideActions, audiences, journeySteps
   const wire = createRoot(grid.querySelector('.lp-cable-layer'));
   const road = createRoot(page.querySelector('[data-lp-road-host]'));
   const roles=createRoot(roleHost);
+  const assistantHost=page.querySelector('[data-lp-assistant]');
+  const dashboard=assistantHost.querySelector('a');
+  const focusedDashboard=dashboard===document.activeElement;
+  const assistant=createRoot(assistantHost);
   const panelLink = createRoot(page.querySelector('.lp-panel-link-slot'));
   flushSync(() => {
     wire.render(<FeatureWire grid={grid}/>);
     road.render(<JourneyRoad steps={journeySteps}/>);
     roles.render(<LandingAudiences audiences={audiences} initialIndex={Math.max(0,audiences.findIndex(role=>role.key===focusedRole))}/>);
+    assistant.render(<OwnerAssistant href={dashboard.getAttribute('href')} action={dashboard.textContent}/>);
     panelLink.render(<Link className="lp-panel-note" href="/catalogue?search=solar+panel">Solar panels <Arrow/></Link>);
   });
   if (focusedRole) roleHost.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});
+  if (focusedDashboard) assistantHost.querySelector('a')?.focus({preventScroll:true});
   return () => {
     wire.unmount();
     road.unmount();
     roles.unmount();
+    assistant.unmount();
     unmountActions();
     panelLink.unmount();
   };

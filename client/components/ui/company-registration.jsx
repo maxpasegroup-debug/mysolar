@@ -9,9 +9,9 @@ import {CompanyDescription} from './company-description.jsx';
 import {ServiceAreaField} from './service-area-field.jsx';
 import {steps,areas,initialDraft,checkStep,submitRegistration} from './company-registration.js';
 
-export function RegistrationProgress({index}){
+export function RegistrationProgress({index,title=steps[index]}){
   return <div className="cr-progress">
-    <div><strong>{steps[index]}</strong><span>Step {index+1} of {steps.length}</span></div>
+    <div><strong>{title}</strong><span>Step {index+1} of {steps.length}</span></div>
     <Progress disableAnimation aria-label="Company registration" size="sm" value={index+1} maxValue={steps.length}
       classNames={{track:'cr-track',indicator:'cr-fill'}}/>
     <ol>{steps.map((name,i)=><li key={name} aria-current={index===i?'step':undefined} data-complete={i<index}>

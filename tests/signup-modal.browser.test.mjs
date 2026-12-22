@@ -38,7 +38,14 @@ test('signup opens in place and never leaves a registration page behind', {
     await waitFor(()=>js('return !document.querySelector("#onboarding-dialog").getAnimations().length'),'signup animation');
     const size=()=>js('const d=document.querySelector("#onboarding-dialog");return [d.offsetWidth,d.offsetHeight]');
     const before=await size();
-    assert.equal(before[0],484);
+    assert.ok(await js(`
+      const frame=document.querySelector('#onboarding-dialog');
+      const scene=frame.querySelector('.account-scene');
+      const panel=scene.querySelector('.account-panel').getBoundingClientRect();
+      return frame.offsetWidth>=Math.min(innerWidth*.72,900) && frame.offsetWidth<innerWidth &&
+        Math.abs(panel.left-innerWidth/2)<2 && panel.right<frame.getBoundingClientRect().right &&
+        getComputedStyle(scene).backgroundImage.includes('account-office.webp');
+    `),'desktop preview shows the illustrated frame with the form on its right half');
     assert.ok(await js('return [...document.querySelectorAll(".signup-preview-fields .label-preview")].filter(el=>el.offsetHeight>0).length===4'));
     await shot('customer-preview');
     await js('window.releaseStyles()');
@@ -83,10 +90,22 @@ test('signup opens in place and never leaves a registration page behind', {
       await go('/'+role+'/login');
       const email='#signin-dialog #account-login [name=email]';
       await type(email,'sample@example.invalid');
+      const checkLayout=async(dialog)=>assert.ok(await js(`
+        const scene=document.querySelector(arguments[0]+' .account-scene');
+        const panel=scene.querySelector('.account-panel');
+        const bounds=panel.getBoundingClientRect();
+        const frame=scene.getBoundingClientRect();
+        const compact=innerWidth<=740;
+        return panel.scrollWidth<=panel.clientWidth && bounds.bottom<frame.bottom &&
+          (compact ? bounds.top-frame.top>100 && bounds.width>frame.width*.85 :
+            Math.abs(bounds.left-innerWidth/2)<2);
+      `,dialog),dialog+' keeps the form inside the responsive frame');
+      await checkLayout('#signin-dialog');
       const original=await locationState();
       const trigger='#signin-dialog a[href^="#/register"]';
       await click(trigger);
       await opened();
+      await checkLayout('#onboarding-dialog');
       assert.equal(await js('return document.querySelectorAll(\'link[href="/dist/ui/screens.css"]\').length'),1);
       assert.equal(await js('return !!document.querySelector("[data-onboarding-form] [name=companyName]")'),role==='distributor');
       assert.deepEqual(await locationState(),original);

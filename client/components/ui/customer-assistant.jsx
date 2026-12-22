@@ -1,0 +1,235 @@
+'use client';
+
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {Button, Card, Form, Input, Spinner} from '@heroui/react';
+import {ArrowUp, ArrowUpRight, ChevronRight, FileText, GripVertical, MessageCircle, Package, PanelsTopLeft, Plus, ReceiptText, X} from 'lucide-react';
+import {UmmukulsuAvatar} from './ummukulsu-avatar.jsx';
+import {ui} from './vceo-copy.js';
+import {useInterfaceLanguage} from './interface-language.js';
+import {customerReply, suggestions} from './customer-assistant.js';
+
+const corner={x:1,y:1};
+const clamp=value=>Math.min(1,Math.max(0,value));
+const icons={catalogue:PanelsTopLeft,newQuote:FileText,quotations:ReceiptText,orders:Package};
+
+function viewport() {
+  const visual=window.visualViewport;
+  const width=visual?.width ?? window.innerWidth;
+  const height=visual?.height ?? window.innerHeight;
+  const left=visual?.offsetLeft ?? 0;
+  const top=visual?.offsetTop ?? 0;
+  const nav=document.querySelector('.customer-desktop-shell ~ .mobile-work-nav')?.getBoundingClientRect();
+  const bottom=nav?.height && nav.top>top ? Math.min(nav.top,top+height) : top+height;
+  const pad=width<600 ? 12 : 22;
+  return {left:left+pad,top:top+pad,width:width-2*pad,height:bottom-top-2*pad};
+}
+
+// A relative position keeps the handle on-screen when the phone rotates or its keyboard opens.
+function useChatPosition(open,path) {
+  const [bounds,setBounds]=useState(viewport);
+  const [position,setPosition]=useState(corner);
+  const gesture=useRef(null);
+  const moved=useRef(false);
+  const width=Math.min(open?366:60,bounds.width);
+  const height=Math.min(open?506:60,bounds.height);
+  const dx=bounds.width-width,dy=bounds.height-height;
+  const style={width,height,left:bounds.left+dx*position.x,top:bounds.top+dy*position.y};
+
+  useLayoutEffect(()=>{
+    const update=()=>setBounds(viewport());
+    const nav=document.querySelector('.customer-desktop-shell ~ .mobile-work-nav');
+    const observer=new ResizeObserver(update);
+    if(nav) observer.observe(nav);
+    window.addEventListener('resize',update);
+    const visual=window.visualViewport;
+    visual?.addEventListener('resize',update);
+    visual?.addEventListener('scroll',update);
+    update();
+    return ()=>{
+      observer.disconnect();
+      window.removeEventListener('resize',update);
+      visual?.removeEventListener('resize',update);
+      visual?.removeEventListener('scroll',update);
+    };
+  },[path,open]);
+
+  useEffect(()=>{
+    function move(event) {
+      const start=gesture.current;
+      if(!start || event.pointerId!==start.id) return;
+      if(!event.buttons){gesture.current=null;return;}
+      const x=event.clientX-start.x,y=event.clientY-start.y;
+      if(!moved.current && Math.hypot(x,y)<6) return;
+      moved.current=true;
+      setPosition({x:dx?clamp(start.position.x+x/dx):start.position.x,
+        y:dy?clamp(start.position.y+y/dy):start.position.y});
+    }
+    function end(event) {
+      if(event.pointerId===gesture.current?.id) gesture.current=null;
+    }
+    function cancel() {gesture.current=null;}
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',end,true);
+    window.addEventListener('pointercancel',end,true);
+    window.addEventListener('blur',cancel);
+    return ()=>{
+      window.removeEventListener('pointermove',move);
+      window.removeEventListener('pointerup',end,true);
+      window.removeEventListener('pointercancel',end,true);
+      window.removeEventListener('blur',cancel);
+    };
+  },[dx,dy]);
+
+  function begin(event) {
+    if(!event.isPrimary || event.button!==0) return;
+    moved.current=false;
+    gesture.current={id:event.pointerId,x:event.clientX,y:event.clientY,position};
+  }
+  function moveKey(event) {
+    const step=event.shiftKey?60:16;
+    const offset={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[event.key];
+    if(!offset && event.key!=='Home') return;
+    event.preventDefault();
+    setPosition(offset?{x:clamp(position.x+offset[0]/(dx||1)),y:clamp(position.y+offset[1]/(dy||1))}:corner);
+  }
+  return {style,begin,moveKey,moved};
+}
+
+const translate=key=>window.CustomerLocale.text(key);
+
+export function CustomerAssistant({userId,path}) {
+  useInterfaceLanguage();
+  const [open,setOpen]=useState(false);
+  const [state,setState]=useState('idle');
+  const [turns,setTurns]=useState([]);
+  const [draft,setDraft]=useState('');
+  const [pending,setPending]=useState(false);
+  const launcher=useRef(null),input=useRef(null),log=useRef(null);
+  const request=useRef(null);
+  const {style,begin,moveKey,moved}=useChatPosition(open,path);
+  const title=ui('Talk to Ummukulsu');
+
+  useEffect(()=>()=>request.current?.abort(),[]);
+  useEffect(()=>{
+    if(!open || state!=='idle') return;
+    const controller=new AbortController();
+    window.Account.api('/customer/sia/status','GET',undefined,{signal:controller.signal}).then(result=>{
+      if(!controller.signal.aborted) setState(result.enabled?'ready':'disabled');
+    }).catch(()=>{if(!controller.signal.aborted)setState('error');});
+    return ()=>controller.abort();
+  },[open,state]);
+  useLayoutEffect(()=>{
+    if(open && log.current) log.current.scrollTop=log.current.scrollHeight;
+  },[open,turns,pending]);
+  useEffect(()=>{
+    if(open && state==='ready' && window.matchMedia('(pointer:fine)').matches) input.current?.focus({preventScroll:true});
+  },[open,state]);
+
+  function close() {
+    setOpen(false);
+    requestAnimationFrame(()=>launcher.current?.focus({preventScroll:true}));
+  }
+  function reset() {
+    request.current?.abort();
+    request.current=null;
+    setTurns([]);setDraft('');setPending(false);
+    input.current?.focus();
+  }
+  async function send(prompt,option) {
+    const text=prompt.trim();
+    if(!text || request.current || state!=='ready' || window.Account.user?.id!==userId) return;
+    const previous=turns.at(-1)?.answer;
+    const controller=new AbortController();
+    request.current=controller;
+    setDraft('');setPending(true);
+    setTurns(old=>[...old.slice(-39),{text}]);
+    const api=(url,method='GET',body)=>window.Account.api(url,method,body,{signal:controller.signal,timeout:20000});
+    let answer;
+    try {
+      answer=await customerReply({prompt:text,option,previous,api});
+    } catch (error) {
+      if(controller.signal.aborted) return;
+      answer={text:error.retryAfter?'Please wait a moment before asking again.':'I couldn’t load that information. Please try again.',retry:true};
+    }
+    if(controller.signal.aborted) return;
+    request.current=null;
+    setPending(false);
+    if(window.Account.user?.id!==userId) {
+      setTurns([]);setState('disabled');return;
+    }
+    setTurns(old=>[...old.slice(0,-1),{text,answer,option}]);
+  }
+  function follow(option) {
+    if(option.href) {
+      setOpen(false);
+      window.Account.navigate(option.href);
+    } else {
+      void send(option.id?option.label:translate(option.label),option);
+    }
+  }
+  function options(items) {
+    return <div className="ca-options">{items.map(option=>{
+      const Icon=!option.id && icons[option.topic];
+      const End=option.href?ArrowUpRight:ChevronRight;
+      return <Button type="button" key={option.id||option.href||option.topic} variant="flat" size="sm"
+        onPress={()=>follow(option)} isDisabled={pending} className="ca-choice">
+        {Icon && <Icon size={16} aria-hidden="true"/>}
+        <span dir="auto">{option.id||option.href?.startsWith('/product?')?option.label:translate(option.label)}</span>
+        <End size={15} aria-hidden="true"/>
+      </Button>;
+    })}</div>;
+  }
+
+  if(!open) return <div className="customer-assistant ca-handle" style={style}
+    onPointerDownCapture={begin} onKeyDownCapture={moveKey}>
+    <Button ref={launcher} isIconOnly radius="full" type="button" className="ca-launcher"
+      aria-label={title} title={title} aria-haspopup="dialog" aria-expanded={false}
+      aria-description="Drag or use the arrow keys to move. Home returns to the bottom corner."
+      onPress={event=>{if(!moved.current || ['keyboard','virtual'].includes(event.pointerType))setOpen(true);}}>
+      <UmmukulsuAvatar size={54}/>
+      <span className="ca-badge"><MessageCircle size={15} strokeWidth={2.3} aria-hidden="true"/></span>
+    </Button>
+  </div>;
+
+  return <Card shadow="none" className="customer-assistant ca-panel" style={style} role="dialog" aria-label={title}
+    onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();close();}}}>
+    <div className="ca-header">
+      <div className="ca-handle ca-identity" onPointerDownCapture={begin}>
+        <GripVertical size={15} aria-hidden="true"/>
+        <UmmukulsuAvatar size={40}/>
+        <div><strong>Ummukulsu</strong><span>Solar assistant</span></div>
+      </div>
+      <Button type="button" isIconOnly size="sm" variant="light" radius="full" aria-label={ui('New chat')}
+        title={ui('New chat')} onPress={reset} isDisabled={!turns.length&&!draft}><Plus size={18}/></Button>
+      <Button type="button" isIconOnly size="sm" variant="light" radius="full" aria-label={ui('Close')}
+        onPress={close}><X size={19}/></Button>
+    </div>
+    <div className="ca-log" ref={log} role="log" aria-label={ui('Chat')} aria-live="polite">
+      {state==='idle' && <Spinner size="sm" color="current" aria-label={translate('Loading…')}/>}
+      {['error','disabled'].includes(state) && <>
+        <p className="ca-reply">The assistant is unavailable right now.</p>
+        {state==='error'&&<Button size="sm" variant="flat" onPress={()=>setState('idle')}>{translate('Try again')}</Button>}
+        {options([{label:'Contact Us',href:'/support'}])}
+      </>}
+      {state==='ready' && <>
+        <p className="ca-reply">Hi, I’m Ummukulsu. How can I help?</p>
+        {!turns.length && options(suggestions)}
+        {turns.map(({text,answer,option},index)=><div key={index} className="ca-turn">
+          <p className="ca-question" dir="auto">{text}</p>
+          {answer && <p className="ca-reply" dir="auto">{answer.text}</p>}
+          {answer?.options && options(answer.options)}
+          {answer?.retry && index===turns.length-1 && <Button variant="flat" size="sm"
+            onPress={()=>send(text,option)}>{translate('Try again')}</Button>}
+        </div>)}
+        {pending && <div className="ca-reply ca-pending" role="status" aria-label={ui('Ummukulsu is replying…')}><i/><i/><i/></div>}
+      </>}
+    </div>
+    <Form className="ca-composer" onSubmit={event=>{event.preventDefault();void send(draft);}}>
+      <Input aria-label={ui('Message Ummukulsu…')} placeholder={ui('Message Ummukulsu…')} isDisabled={state!=='ready'}
+        value={draft} onValueChange={setDraft} autoComplete="off" maxLength={1200} enterKeyHint="send"
+        classNames={{base:'ca-input',inputWrapper:'ca-field',input:'ca-text'}}
+        endContent={<Button isIconOnly type="submit" size="sm" radius="full" aria-label={ui('Send message')}
+          className="ca-send" isDisabled={pending||!draft.trim()||state!=='ready'}><ArrowUp size={19}/></Button>}/>
+    </Form>
+  </Card>;
+}

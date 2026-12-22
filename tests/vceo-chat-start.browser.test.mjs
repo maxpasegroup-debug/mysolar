@@ -51,12 +51,13 @@ test('Ummukulsu opens the last active conversation even with a stale or missing 
     const icons=Array.from(entries,item=>item.querySelector('svg.icon')?.innerHTML);
     return icons.length>1 && icons.every(Boolean) && new Set(icons).size===icons.length;
   `),'More has a separate icon for each permitted destination');
-  assert.equal(await js("return document.querySelectorAll('.sidebar').length===1 && !!document.querySelector('.vc-account-links [data-account-action=logout]')"),true);
+  assert.equal(await js("return document.querySelectorAll('.sidebar').length===1 && document.querySelectorAll('.sidebar-bottom button').length===1 && !document.querySelector('.sidebar [data-account-action=logout]')"),true);
   await shot('owner-home');
   assert.equal(await js("return !!document.querySelector('.vc-log a[href=\"#/distributor/dashboard?view=business\"]')"),true);
   assert.equal(await js("return getComputedStyle(document.querySelector('.vc-company [data-home-company-trigger]')).color"),'rgb(18, 61, 28)');
   await click('.vc-company [data-home-company-trigger]');
   await waitFor(()=>js("return document.querySelector('[role=menu]')?.textContent.includes('Register another company')"),'company menu on Home');
+  assert.ok(await js("return document.querySelector('[role=menu]').textContent.includes('Log out')"));
   await wd('POST','/actions',{actions:[{type:'key',id:'keyboard',actions:[{type:'keyDown',value:'\uE00C'},{type:'keyUp',value:'\uE00C'}]}]});
   await waitFor(()=>js("return !document.querySelector('[role=menu]')"),'company menu closed');
   await waitFor(()=>js("return document.querySelector('.vc-thread-open[aria-current=true]')?.title==='First conversation'"),'active history row');

@@ -107,6 +107,12 @@ function homeCompanyMenu() {
   const wantsCompany = new URLSearchParams(renderedHash.split('?')[1] || '').get('companies') === '1';
   return '<span data-home-company-menu' + (wantsCompany ? ' data-show-companies' : '') + '></span>';
 }
+function sidebarFooter(channel) {
+  const demo=Account.isDemo();
+  if(channel==='distributor'&&!demo)return '<div data-distributor-account></div>';
+  const person=Account.person();
+  return `<div class="sidebar-bottom">${!demo?'<button class="nav-item account-logout" data-account-action="logout">'+icon('logout')+'<span>Sign out</span></button>':link('/distributor/login',icon('logout')+'<span>Exit demo · Sign in</span>','nav-item')}<div class="workspace-person"><span class="person">${escapeHTML(person.name.slice(0,2).toUpperCase())}</span><span><strong>${escapeHTML(person.name)}</strong><small>${escapeHTML(person.role)}</small></span></div><div class="provider">Powered by <strong>AIRA Labs</strong></div></div>`;
+}
 function sidebar(channel) {
   if(channel==='distributor' && BossDashboard.vceoEligible()){
     return `<aside class="sidebar vceo-sidebar ${mobileOpen?'open':''}">
@@ -116,11 +122,11 @@ function sidebar(channel) {
       </div>
     </aside>`;
   }
-  if(channel==='distributor'&&!Account.isDemo()&&!Account.activeCompany&&Account.businessAccount){const person=Account.person();return `<aside class="sidebar precompany-sidebar ${mobileOpen?'open':''}"><div class="sidebar-brand">${link('/distributor/dashboard',brand(true),'brand')}${button(icon('close'),'menu','icon-button sidebar-close')}</div><p class="nav-caption">SOLAR BUSINESS OS</p><nav aria-label="Workspace navigation">${Workspace.navigationMarkup(currentPath)}</nav><div class="sidebar-bottom"><button class="nav-item account-logout" data-account-action="logout">${icon('logout')}<span>Sign out</span></button><div class="workspace-person"><span class="person">${escapeHTML(person.name.slice(0,2).toUpperCase())}</span><span><strong>${escapeHTML(person.name)}</strong><small>Business owner</small></span></div><div class="provider">Powered by <strong>AIRA Labs</strong></div></div></aside>`;}
+  if(channel==='distributor'&&!Account.isDemo()&&!Account.activeCompany&&Account.businessAccount){return `<aside class="sidebar precompany-sidebar ${mobileOpen?'open':''}"><div class="sidebar-brand">${link('/distributor/dashboard',brand(true),'brand')}${button(icon('close'),'menu','icon-button sidebar-close')}</div><p class="nav-caption">SOLAR BUSINESS OS</p><nav aria-label="Workspace navigation">${Workspace.navigationMarkup(currentPath)}</nav>${sidebarFooter(channel)}</aside>`;}
   const setupNav=!Account.isDemo()&&channel==='distributor'?[['/distributor/catalogue','sun','Energy catalogue'],['/distributor/offers','box','My offers'],['/distributor/service-areas','pin','Service areas'],['/distributor/setup','file','Company setup'],['/distributor/branding','sun','Brand identity'],['/distributor/team','users','Team']]:[];
   const nav=[...(channel==='customer'?customerNav:distributorNav),...setupNav,...(!Account.isDemo()?[['/'+channel+'/notifications','bell','Notifications']]:[])].filter(([path])=>Account.navAllowed(path));
-  const person=Account.person();const demo=Account.isDemo();const sia=false;
-  return `<aside class="sidebar ${mobileOpen?'open':''}"><div class="sidebar-brand">${channel==='distributor'&&!demo&&Account.activeCompany?'<div data-vceo-brand></div>':link('/',sidebarBrand(channel==='distributor'),'brand')}${button(icon('close'),'menu','icon-button sidebar-close')}</div><p class="nav-caption">${channel==='customer'?'YOUR SOLAR JOURNEY':'MY SOLAR OS'}</p><nav aria-label="Workspace navigation">${channel==='distributor'?Workspace.navigationMarkup(currentPath):nav.map(([path,i,label])=>link(path,icon(i)+`<span>${t(label)}</span>`+(currentPath===path?'<span class="nav-dot"></span>':''),`nav-item ${currentPath===path?'active':''}`)).join('')}</nav>${sia?`<p class="nav-caption">YOUR GROWTH PARTNER</p>${link('/sia',icon('spark')+`<span>${t('Virtual CEO')}</span><span class="new-tag">Ummukulsu</span>`,`nav-item ${currentPath==='/sia'?'active':''}`)}<div class="sidebar-sia">${avatar()}<strong>A clearer day starts here.</strong><p>Your business, with a little more perspective.</p>${link('/sia','Meet Ummukulsu '+icon('arrow'))}</div>`:''}<div class="sidebar-bottom">${!demo?'<button class="nav-item account-logout" data-account-action="logout">'+icon('logout')+'<span>Sign out</span></button>':link('/distributor/login',icon('logout')+'<span>Exit demo · Sign in</span>','nav-item')}<div class="workspace-person"><span class="person">${escapeHTML(person.name.slice(0,2).toUpperCase())}</span><span><strong>${escapeHTML(person.name)}</strong><small>${escapeHTML(person.role)}</small></span></div><div class="provider">Powered by <strong>AIRA Labs</strong></div></div></aside>`;
+  const demo=Account.isDemo();const sia=false;
+  return `<aside class="sidebar ${mobileOpen?'open':''}"><div class="sidebar-brand">${channel==='distributor'&&!demo&&Account.activeCompany?'<div data-vceo-brand></div>':link('/',sidebarBrand(channel==='distributor'),'brand')}${button(icon('close'),'menu','icon-button sidebar-close')}</div><p class="nav-caption">${channel==='customer'?'YOUR SOLAR JOURNEY':'MY SOLAR OS'}</p><nav aria-label="Workspace navigation">${channel==='distributor'?Workspace.navigationMarkup(currentPath):nav.map(([path,i,label])=>link(path,icon(i)+`<span>${t(label)}</span>`+(currentPath===path?'<span class="nav-dot"></span>':''),`nav-item ${currentPath===path?'active':''}`)).join('')}</nav>${sia?`<p class="nav-caption">YOUR GROWTH PARTNER</p>${link('/sia',icon('spark')+`<span>${t('Virtual CEO')}</span><span class="new-tag">Ummukulsu</span>`,`nav-item ${currentPath==='/sia'?'active':''}`)}<div class="sidebar-sia">${avatar()}<strong>A clearer day starts here.</strong><p>Your business, with a little more perspective.</p>${link('/sia','Meet Ummukulsu '+icon('arrow'))}</div>`:''}${sidebarFooter(channel)}</aside>`;
 }
 function workspaceHeader(channel) {
   if(channel==='distributor' && BossDashboard.assistantPage(currentPath)){
@@ -354,7 +360,7 @@ function render(focus=false) {
   const keepNavigation=Boolean(customerWorkspace && heroScreens && Account.user &&
     customerFrameUser===Account.user.id && customerQuoteTabs.has(currentPath) &&
     document.querySelector('.customer-desktop-shell .cd-main'));
-  heroScreens?.cleanup({keepNavigation});
+  heroScreens?.cleanup({keepNavigation,keepCustomerAssistant:customerWorkspace && customerFrameUser===Account.user?.id});
   customerFrameUser=customerWorkspace ? Account.user?.id : undefined;
   const directory=window.Experience?.isCompanyDirectory(currentPath)&&!Account.isDemo();
   if(directory)document.title=t('Find Solar Companies')+' · MY SOLAR';

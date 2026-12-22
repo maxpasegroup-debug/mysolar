@@ -49,11 +49,11 @@ export function GoogleButton({role,onVerified,disabled=false,onBusy,action='logi
     finally{pending.current=null;setBusy(false);onBusy?.(false);}
   }
   return <div className="solar-google">
+    {action==='login'&&<span className="solar-divider">or</span>}
     <Button type="button" fullWidth radius="md" variant="flat" isDisabled={disabled} isLoading={busy} onPress={connect}>
       <span aria-hidden="true" className="solar-google-mark">G</span>Continue with Google
     </Button>
     {error&&<p role="alert">{error}</p>}
-    <span className="solar-divider">or use email</span>
   </div>;
 }
 
@@ -71,7 +71,7 @@ export function GoogleLogin({role}){
     }
   }
   if(!ticket)return <GoogleButton role={role} onVerified={complete}/>;
-  return <Form className="business-signin-form google-verification" onSubmit={async event=>{
+  return <Form className="business-signin-form google-verification" aria-busy={busy} onSubmit={async event=>{
     event.preventDefault();
     if(busy)return;
     setBusy(true);setError('');

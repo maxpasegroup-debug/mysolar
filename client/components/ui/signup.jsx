@@ -1,7 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {Button, Card, Checkbox, Form, Link} from '@heroui/react';
-import {ArrowLeftRight, ArrowRight, LogIn} from 'lucide-react';
-import {SignupBanner, signupLabel} from './signup-shell.jsx';
+import {AccountPanel, AccountPolicies, signupLabel} from './signup-shell.jsx';
 import {CompanyRegistration,RegistrationProgress} from './company-registration.jsx';
 import {EmailCodeInput} from './email-code-input.jsx';
 import {AuthInput} from './auth-input.jsx';
@@ -59,58 +58,54 @@ export function Signup({role,invited,register,referral,close,back,signIn,navigat
     finally{busy(false);}
   }
   if(company)return <CompanyRegistration saved={saved} navigate={navigate} setBusy={setBusy}/>;
-  return <Card shadow="none" className="signup-card" data-business-registration={owner||undefined}>
-    <SignupBanner close={close} pending={pending}/>
-    <div className="signup-body">
-      {owner&&<RegistrationProgress index={verification?1:0}/>}
+  return <Card shadow="none" className="signup-card account-scene" data-business-registration={owner||undefined}>
+    <AccountPanel close={close} pending={pending}>
       <div className="signup-heading">
-        <span>{signupLabel(role,invited)}</span>
-        <h1 id="ob-title" ref={heading} tabIndex={-1}>{verification?'Check your email':identity?'Finish your profile':'Create your account'}</h1>
+        <h1 id="ob-title" ref={heading} tabIndex={-1}>{verification?'Check your email':identity?'Finish your profile':'Create account'}</h1>
+        {!owner&&<span>{signupLabel(role,invited)}</span>}
         {verification&&<p>Type or paste the six digits sent to <strong>{verification.email}</strong>. Your code expires in 15 minutes and verifies automatically.</p>}
         {invited&&!verification&&<p>Use the email address on your invitation.</p>}
       </div>
-      {!verification&&!identity&&<GoogleButton role={role} action="register" disabled={pending} onBusy={busy}
-        onVerified={account=>{
-          setError('');setIdentity(account);
-          setValues(old=>({...old,name:account.name||old.name,email:account.email}));
-          focusTitle();
-        }}/>}
+      {owner&&<RegistrationProgress index={verification?1:0} title={verification?undefined:signupLabel(role,invited)}/>}
       <Form key={verification?'verify':identity?'google':'email'} data-onboarding-form="" className="business-signin-form signup-fields"
         validationBehavior="native" onSubmit={submit}>
         {verification?
           <EmailCodeInput name="otp" pending={pending} onEdit={()=>setError('')}
             ready={!policies||agreed} onComplete={(_,field)=>field.form.requestSubmit()}/>:
           <>
-            <AuthInput label="Full name" name="name" {...bind('name')} isRequired autoComplete="name" maxLength={100}
-              placeholder="Your full name" validate={text=>text.trim()?true:'Enter your name.'}/>
-            {business&&!invited&&<AuthInput label="Company name" name="companyName" {...bind('companyName')} isRequired
-              autoComplete="organization" maxLength={100} placeholder="Your business name" validate={text=>text.trim()?true:'Enter your company name.'}/>}
-            <AuthInput label="Email address" type="email" name="email" {...bind('email')} isRequired isReadOnly={Boolean(identity)}
-              autoComplete="email" maxLength={254} placeholder="you@example.com" errorMessage="Enter a valid email address."/>
-            {!identity&&<AuthInput label="Password" name="password" type="password" isRequired
-              autoComplete="new-password" placeholder="Create a password"/>}
-            {!business&&!invited&&<AuthInput label="Referral code (optional)" name="referralCode" {...bind('referralCode')}
-              maxLength={20} autoComplete="off" placeholder="Enter a code if you have one"/>}
+            <AuthInput compact label="Full name" name="name" {...bind('name')} isRequired autoComplete="name" maxLength={100}
+              validate={text=>text.trim()?true:'Enter your name.'}/>
+            {business&&!invited&&<AuthInput label="Company name" compact name="companyName" {...bind('companyName')} isRequired
+              autoComplete="organization" maxLength={100} validate={text=>text.trim()?true:'Enter your company name.'}/>}
+            <AuthInput compact label="Email address" type="email" name="email" {...bind('email')} isRequired isReadOnly={Boolean(identity)}
+              autoComplete="email" maxLength={254} errorMessage="Enter a valid email address."/>
+            {!identity&&<AuthInput compact label="Password" name="password" type="password" isRequired autoComplete="new-password"/>}
+            {!business&&!invited&&<AuthInput compact label="Referral code (optional)" name="referralCode" {...bind('referralCode')}
+              maxLength={20} autoComplete="off"/>}
           </>}
         {verification&&<Policies policies={policies} agreed={agreed} onAgree={setAgreed} pending={pending}/>}
         {error&&<p role="alert" className="signup-error">{error}</p>}
-        {(!verification||error)&&<Button type="submit" radius="md" fullWidth className="business-signin-submit" isLoading={pending}
-          endContent={!pending&&<ArrowRight size={18} aria-hidden="true"/>}>
+        {(!verification||error)&&<Button type="submit" radius="md" fullWidth className="business-signin-submit" isLoading={pending}>
           {verification?'Retry verification':identity?'Send email code':'Continue with email'}
         </Button>}
       </Form>
+      {!verification&&!identity&&<GoogleButton role={role} action="register" disabled={pending} onBusy={busy}
+        onVerified={account=>{
+          setError('');setIdentity(account);
+          setValues(old=>({...old,name:account.name||old.name,email:account.email}));
+          focusTitle();
+        }}/>}
+      {!verification&&<AccountPolicies/>}
       <div className="signup-actions">
         {(verification||identity)?<Button variant="light" size="sm" isDisabled={pending} onPress={reset}>
           {verification?'Edit details or request a new code':'Use a different account'}
         </Button>:<>
-          {!invited&&<Button type="button" variant="flat" radius="md" className="signup-switch"
-            startContent={<ArrowLeftRight size={17} aria-hidden="true"/>} aria-haspopup="dialog"
+          {!invited&&<Button type="button" variant="light" radius="md" className="signup-switch" aria-haspopup="dialog"
             isDisabled={pending} onPress={back}>Change account type</Button>}
-          <Button type="button" variant="flat" radius="md" className="signup-signin"
-            startContent={<LogIn size={17} aria-hidden="true"/>}
+          <Button type="button" variant="light" radius="md" className="signup-signin"
             isDisabled={pending} onPress={signIn}>Sign in</Button>
         </>}
       </div>
-    </div>
+    </AccountPanel>
   </Card>;
 }

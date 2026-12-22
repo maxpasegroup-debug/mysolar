@@ -214,6 +214,51 @@ body.solar-dashboard-screen .sidebar .workspace-person .person {
   color: var(--dashboard-ink);
   font-size: 11px;
 }
+body.solar-dashboard-screen .sidebar .distributor-account { min-width: 0; padding-block-start: 8px; }
+body.solar-dashboard-screen .sidebar .workspace-person.distributor-account-trigger { color: var(--dashboard-action); }
+body.solar-dashboard-screen .sidebar .distributor-account-trigger .person { background: var(--dashboard-accent); }
+body.solar-dashboard-screen .sidebar .distributor-account-trigger:is([data-hover=true],[aria-expanded=true]) { background: var(--dashboard-canvas); }
+.distributor-account-surface { border-radius: var(--dashboard-panel-radius); }
+.distributor-account-popover {
+  width: min(264px, calc(100vw - 24px));
+  padding: 5px;
+  border-radius: var(--dashboard-panel-radius);
+  background: var(--dashboard-floating-glass);
+  backdrop-filter: var(--dashboard-blur);
+  box-shadow: 0 8px 32px rgb(20 27 22 / .14);
+}
+.distributor-account-menu {
+  max-height: min(60dvh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--dashboard-ink);
+  font-family: var(--dashboard-font);
+}
+.distributor-account-menu ul { margin: 0; padding: 0; list-style: none; }
+.distributor-account-menu [role=menuitem] { min-height: 42px; padding-inline: 12px; gap: 10px; border-radius: var(--dashboard-tile-radius); }
+.distributor-account-menu [role=menuitem]:is([data-hover=true],[data-focus=true]) { background: var(--dashboard-tile); color: var(--dashboard-action); }
+.distributor-account-menu svg { flex: none; color: var(--dashboard-action); }
+.distributor-account-menu .account-option-title { white-space: normal; overflow-wrap: anywhere; }
+.distributor-account-menu .account-option-description { color: var(--dashboard-muted); }
+.logout-wrapper { z-index: 102; }
+.logout-backdrop { z-index: 101; background: rgb(20 27 22 / .34); backdrop-filter: blur(5px); }
+.logout-dialog {
+  width: min(390px, calc(100% - 32px));
+  border-radius: var(--dashboard-panel-radius);
+  color: var(--dashboard-ink);
+  font-family: var(--dashboard-font);
+}
+.logout-dialog header { align-items: center; gap: 12px; padding: 24px 24px 6px; font-size: 18px; font-weight: 650; }
+.logout-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; color: var(--dashboard-action); background: var(--dashboard-accent); }
+.logout-dialog p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--dashboard-muted); }
+.logout-dialog [role=alert] { color: var(--dashboard-ink); font-weight: 600; }
+.logout-dialog footer { padding: 16px 24px 24px; gap: 10px; }
+.logout-dialog button { min-height: 42px; padding-inline: 20px; border: 0; border-radius: 999px; background: var(--dashboard-tile); color: var(--dashboard-ink); font-weight: 600; }
+.logout-dialog .logout-confirm { background: var(--dashboard-action); color: white; }
+body.solar-dashboard-screen :is(.distributor-account-trigger,.distributor-account-menu [role=menuitem],.logout-dialog button):is(:focus-visible,[data-focus-visible=true]) {
+  outline: 2px solid var(--dashboard-action);
+  outline-offset: 2px;
+}
 body.solar-dashboard-screen .sidebar .dashboard-profile-link.active { background: var(--dashboard-ink); color: var(--dashboard-paper); }
 body.solar-dashboard-screen .sidebar .dashboard-profile-link.active small { color: var(--dashboard-paper); }
 body.solar-dashboard-screen .customer-desktop-shell .cd-sidebar .dashboard-rail-help[href="/support"] {

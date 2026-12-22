@@ -1,15 +1,27 @@
 import {SiteLogo} from '../site-logo.jsx';
-import {Button, Skeleton} from '@heroui/react';
+import {Button, Link, Skeleton} from '@heroui/react';
 import {X} from 'lucide-react';
 import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 
-export function SignupBanner({close,pending=false}){
-  return <div className="signup-banner">
-    <SiteLogo/>
-    <Button type="button" variant="flat" radius="full" size="sm" isIconOnly aria-label="Close" isDisabled={pending} onPress={close}>
-      <X size={19} aria-hidden="true"/>
-    </Button>
+export function AccountPanel({close,closeLabel='Close',pending=false,login=false,children}){
+  return <div className="account-panel">
+    <div className="signup-banner">
+      <span className="solar-photo-brand"><SiteLogo/></span>
+      {close&&<Button type="button" variant="flat" radius="full" size="sm" isIconOnly aria-label={closeLabel}
+        className="account-close" data-signin-close={login||undefined} isDisabled={pending} onPress={close}>
+        <X size={18} aria-hidden="true"/>
+      </Button>}
+    </div>
+    <div className={login?'solar-login-fields':'signup-body'}>{children}</div>
+  </div>;
+}
+
+export function AccountPolicies(){
+  return <div className="account-policy-links">
+    <Link href="/terms" target="_blank" rel="noopener">Terms of Service</Link>
+    <span aria-hidden="true">·</span>
+    <Link href="/privacy" target="_blank" rel="noopener">Privacy Policy</Link>
   </div>;
 }
 
@@ -22,14 +34,13 @@ export function mountSignupLoading(host,{role,invited,saved,close}){
   const owner=role==='business'&&!invited;
   const root=createRoot(host);
   flushSync(()=>root.render(
-    <div className="signup-loading" data-business-registration={owner||undefined}>
-      <SignupBanner close={close}/>
-      <div className="signup-body">
-        {owner&&<Skeleton aria-hidden="true" className="signup-preview progress-preview"/>}
+    <div className="signup-loading account-scene" data-business-registration={owner||undefined}>
+      <AccountPanel close={close}>
         <div className="signup-heading">
+          <h1 id="ob-title">{saved?'Company registration':'Create account'}</h1>
           <span>{signupLabel(role,invited)}</span>
-          <h1 id="ob-title">{saved?'Company registration':'Create your account'}</h1>
         </div>
+        {owner&&<Skeleton aria-hidden="true" className="signup-preview progress-preview"/>}
         <span className="sr-only" role="status">Preparing the registration form…</span>
         <div className="signup-preview-fields" aria-hidden="true">
           {Array.from({length:invited?3:4},(_,index)=>
@@ -45,7 +56,7 @@ export function mountSignupLoading(host,{role,invited,saved,close}){
             <Skeleton className="signup-preview"/>
           </div>
         </div>
-      </div>
+      </AccountPanel>
     </div>
   ));
   return ()=>root.unmount();

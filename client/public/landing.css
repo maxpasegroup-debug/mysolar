@@ -191,15 +191,6 @@ html:has(> body.lp-active)::-webkit-scrollbar {display: none}
   background: linear-gradient(to top, var(--lp-paper), transparent 13%),
     linear-gradient(90deg, var(--lp-paper) 0%, #fbf7edf5 30%, #fbf7ede8 41%, transparent 55%);
 }
-.lp-panel-note {
-  position: absolute; inset-inline-end: var(--lp-gutter); inset-block-end: 9%; z-index: 1;
-  display: inline-flex; align-items: center; gap: .7em; min-height: 44px; padding: 8px 18px;
-  border-radius: 999px; background: var(--lp-surface); color: var(--lp-action);
-  font: 650 .85rem/1.25 var(--type); text-decoration: none;
-  box-shadow: 0 4px 20px rgb(33 42 34 / .09);
-}
-.lp-panel-note svg {width: 15px; transform: rotate(-38deg)}
-.lp-panel-note:hover {text-decoration: underline; text-underline-offset: .25em}
 .lp-hero-content {width: fit-content; max-width: 100%; min-width: 0; pointer-events: none}
 .lp-hero-content .lp-hero-brand {
   display: flex; align-items: center; gap: .75rem;
@@ -953,7 +944,6 @@ html:has(> body.lp-active)::-webkit-scrollbar {display: none}
   .lp-hero-scene::after {
     background: linear-gradient(to bottom, var(--lp-paper), transparent 32%, transparent 87%, var(--lp-paper));
   }
-  .lp-panel-note {inset-block-end: 10%}
 }
 @media (max-width: 600px) {
   .lp-active {--lp-heading: 400 clamp(2.45rem, 11.2vw, 3.5rem)/1.03 var(--lp-display)}

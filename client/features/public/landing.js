@@ -158,7 +158,6 @@ const Landing = (() => {
       <div class="lp-opening"><section class="lp-landscape" aria-labelledby="lp-hero-title">
         <div class="lp-hero-scene">
           <img class="lp-hero-art" src="/assets/solar-coast-sketch.webp" width="1672" height="941" alt="Ink sketch of a coastal lane lined with blue rooftop solar panels." fetchpriority="high" decoding="async">
-          <div class="lp-panel-link-slot"></div>
         </div>
         <div class="lp-hero-content">
           <p class="lp-hero-brand">MY SOLAR</p>

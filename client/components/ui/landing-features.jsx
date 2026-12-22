@@ -45,13 +45,11 @@ export function mountLandingFeatures(page, guideActions, audiences, journeySteps
   const dashboard=assistantHost.querySelector('a');
   const focusedDashboard=dashboard===document.activeElement;
   const assistant=createRoot(assistantHost);
-  const panelLink = createRoot(page.querySelector('.lp-panel-link-slot'));
   flushSync(() => {
     wire.render(<FeatureWire grid={grid}/>);
     road.render(<JourneyRoad steps={journeySteps}/>);
     roles.render(<LandingAudiences audiences={audiences} initialIndex={Math.max(0,audiences.findIndex(role=>role.key===focusedRole))}/>);
     assistant.render(<OwnerAssistant href={dashboard.getAttribute('href')} action={dashboard.textContent}/>);
-    panelLink.render(<Link className="lp-panel-note" href="/catalogue?search=solar+panel">Solar panels <Arrow/></Link>);
   });
   if (focusedRole) roleHost.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});
   if (focusedDashboard) assistantHost.querySelector('a')?.focus({preventScroll:true});
@@ -61,6 +59,5 @@ export function mountLandingFeatures(page, guideActions, audiences, journeySteps
     roles.unmount();
     assistant.unmount();
     unmountActions();
-    panelLink.unmount();
   };
 }

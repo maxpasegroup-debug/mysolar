@@ -1,6 +1,5 @@
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {Button, Form, Select, SelectItem} from '@heroui/react';
-import {ArrowRight} from 'lucide-react';
 import {EmailCodeInput} from './email-code-input.jsx';
 import {AuthInput, AccountField} from './auth-input.jsx';
 
@@ -56,11 +55,10 @@ export function BusinessEmailSignIn({source, pressEvents}) {
   }
 
   return <>
-    {!verify && <GoogleLogin role={accountType?.value||purpose.value}/>}
     <Form id={source.id} className="account-form business-signin-form"
     data-business-email-form="" validationBehavior="native" onSubmitCapture={isAdmin ? checkEmail : undefined}>
     <div ref={fields} className="business-signin-credentials" hidden={verify}>
-      <AuthInput type="email" name={email.name} label={email.closest('label').textContent.trim()}
+      <AuthInput compact type="email" name={email.name} label={email.closest('label').textContent.trim()}
         autoComplete={email.autocomplete} maxLength={email.maxLength} isRequired={email.required}
         {...(isAdmin && {value: address, onValueChange: value => {
           setAddress(value);
@@ -79,7 +77,7 @@ export function BusinessEmailSignIn({source, pressEvents}) {
           passwordInput.current?.focus();
         }}>Keep gamail.com</Button>
       </div>}
-      <AuthInput ref={passwordInput} type="password" name={password.name}
+      <AuthInput compact ref={passwordInput} type="password" name={password.name}
         label={password.closest('label').textContent.trim()} autoComplete={password.autocomplete}
         maxLength={password.maxLength} isRequired={password.required}
         errorMessage="Enter your password."/>
@@ -95,11 +93,12 @@ export function BusinessEmailSignIn({source, pressEvents}) {
     <p ref={feedback} id="account-feedback" className="account-feedback" role="status" aria-live="polite">
       {source.querySelector('#account-feedback').textContent}
     </p>
-    <Button type="submit" {...pressEvents} radius="md" className="business-signin-submit"
-      endContent={<ArrowRight aria-hidden="true" size={17}/>}>
+    <Button type="submit" {...pressEvents} radius="md" className="business-signin-submit">
       {verify ? 'Verify and sign in' : source.querySelector('[type=submit]').textContent.trim()}
     </Button>
-  </Form></>;
+  </Form>
+  {!verify && <GoogleLogin role={accountType?.value||purpose.value}/>}
+  </>;
 }
 
 export function PasswordResetForm({source,pressEvents}){

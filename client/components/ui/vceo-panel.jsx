@@ -4,13 +4,13 @@ import {useEffect, useId, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {Button, Drawer, DrawerBody, DrawerContent, DrawerHeader, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger} from '@heroui/react';
 import {
-  ArrowUpRight, Boxes, BrainCog, LayoutDashboard, LogOut,
+  ArrowUpRight, Boxes, BrainCog, LayoutDashboard,
   ChevronDown, ClipboardCheck, Rocket, TrendingUp, Users, Wallet, X
 } from 'lucide-react';
 
 import {dashboardSnapshot} from '../../../shared/vceo-briefing.js';
 import {DashboardSkeleton} from './dashboard-skeleton.jsx';
-import {HomeCompanyMenu} from './home-company-menu.jsx';
+import {DistributorAccountMenu} from './home-company-menu.jsx';
 import {SidebarGroup} from './sidebar-group.jsx';
 import {UmmukulsuAvatar} from './ummukulsu-avatar.jsx';
 import {ui} from './vceo-copy.js';
@@ -147,10 +147,8 @@ const PLAYBOOKS = [
 export function OwnerNavigation({view,selectView,children}) {
   useInterfaceLanguage();
   const account = window.Account;
-  const person = account.person();
   const tool = TOOLS.find(item=>item.key===view);
   const toolsLabel = ui('Ummukulsu tools');
-  const showCompany = view!=='business' && account.activeCompany;
   function open(key) {
     if (selectView) selectView(key);
     else account.navigate('/distributor/vceo?view='+key);
@@ -176,17 +174,7 @@ export function OwnerNavigation({view,selectView,children}) {
       </Button>
       {children}
     </nav>
-    {showCompany && <div className="vc-company"><HomeCompanyMenu/></div>}
-    <div className="sidebar-bottom vc-account-links">
-      <Button as="a" href="#/account-security" className="workspace-person vc-owner" variant="light"
-        aria-label={ui('Account security')} title={person.name}>
-        <span className="person">{person.name.slice(0,2).toUpperCase()}</span>
-        <span><strong>{person.name}</strong><small>{ui('Business owner')}</small></span>
-      </Button>
-      <Button isIconOnly radius="full" variant="light" data-account-action="logout" aria-label={ui('Sign out')} title={ui('Sign out')}>
-        <LogOut size={17} aria-hidden="true"/>
-      </Button>
-    </div>
+    <DistributorAccountMenu withCompanies={view!=='business'}/>
   </>;
 }
 

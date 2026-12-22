@@ -102,6 +102,10 @@ test('owner manages a real employee in the production Next client on desktop and
       await shot('employee-assistant');
       await go('/distributor/team');await waitFor(()=>js('return document.querySelector("main")?.innerText.includes("does not grant access")'),'team access denial');
       assert.equal(await js('return document.querySelectorAll("[data-team-view]").length'),0);
+      await click('.sidebar .distributor-account-trigger');
+      await click('.distributor-account-menu [role=menuitem]:has(.lucide-log-out)');
+      await press('Log out','.logout-dialog ');
+      await waitFor(()=>js("return location.pathname==='/distributor/login' && !!document.querySelector('#account-login')"),'employee signed out');
     } finally {
       await as(owner);
       await go('/distributor/team');

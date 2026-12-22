@@ -91,11 +91,15 @@ body.solar-dashboard-screen .customer-desktop-shell .cd-header .cd-search {
   border:0;
   border-radius:999px;
   background:var(--dashboard-paper);
+  outline:2px solid transparent;
+  outline-offset:2px;
 }
 body.solar-dashboard-screen .customer-desktop-shell .cd-header .cd-search:focus-within {
-  outline:2px solid var(--dashboard-ink);
-  outline-offset:2px;
+  outline-color:var(--dashboard-action);
   box-shadow:none;
+}
+@media(prefers-reduced-motion:no-preference) {
+  body.solar-dashboard-screen .customer-desktop-shell .cd-header .cd-search {transition:outline-color .18s ease}
 }
 .customer-desktop-shell .cd-search > .icon {color:var(--cd-muted);width:18px;height:18px}
 .customer-desktop-shell .cd-header .cd-search input.solar-input {color:var(--cd-text);font:inherit;font-size:13px;text-overflow:ellipsis}
@@ -132,7 +136,8 @@ body.solar-dashboard-screen .customer-desktop-shell .cd-header .cd-avatar {
 .customer-desktop-shell .cd-bell .cd-notification-count {
   background:var(--dashboard-accent);color:var(--dashboard-ink);border-color:var(--dashboard-paper);
 }
-body.solar-dashboard-screen .customer-desktop-shell :is(.cd-header,.cd-sidebar) :is([data-focus-visible=true],a:focus-visible) {
+/* The search form owns the ring. HeroUI also marks both of its input wrappers as focus-visible. */
+body.solar-dashboard-screen .customer-desktop-shell :is(.cd-header,.cd-sidebar) :is([data-focus-visible=true],a:focus-visible):not(:where(.cd-search *)) {
   outline:2px solid var(--dashboard-ink);outline-offset:2px;
 }
 .solar-dashboard-screen :is(.cd-language-surface,.cd-profile-menu) {

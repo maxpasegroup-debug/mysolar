@@ -39,21 +39,6 @@ body.solar-dashboard-screen .sidebar.vceo-sidebar:is(:not([data-compact]),[data-
 }
 .vc-nav .workspace-nav-group {flex:none}
 .vc-nav-divider {flex:none;height:1px;margin:9px 11px;background:var(--dashboard-line)}
-.vceo-sidebar .vc-company {flex:none;min-width:0;padding:8px 2px 0}
-.vc-company [data-home-company-menu] {display:block;min-width:0}
-body.solar-dashboard-screen .vceo-sidebar .vc-company [data-home-company-trigger] {
-  display:flex;width:100%;min-width:0;gap:8px;justify-content:space-between;padding-inline:12px;font-size:12px;
-  background:var(--dashboard-tile);color:var(--dashboard-action);
-}
-.vc-company [data-home-company-trigger] svg {flex:none}
-.vc-company .home-company-name {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.vceo-sidebar .vc-account-links {display:flex;align-items:center;gap:4px}
-body.solar-dashboard-screen .vceo-sidebar .workspace-person.vc-owner {flex:1;min-width:0;height:auto;text-align:start}
-body.solar-dashboard-screen .vceo-sidebar .vc-account-links [data-account-action] {color:var(--dashboard-action);flex:none}
-body.solar-dashboard-screen .vceo-sidebar .vc-account-links [data-account-action]:hover {background:var(--dashboard-tile)}
-.vceo-sidebar[data-compact]:not([data-drawer]) .vc-company {display:none}
-.vceo-sidebar[data-compact]:not([data-drawer]) .vc-account-links {flex-direction:column}
-.vceo-sidebar .vc-account-links :focus-visible {outline:2px solid var(--dashboard-action);outline-offset:2px}
 body.solar-dashboard-screen.business-workspace-screen .workspace:has(.vc-bar) .workspace-main {
   max-width:none;
   padding:clamp(18px,2.45vw,38px);

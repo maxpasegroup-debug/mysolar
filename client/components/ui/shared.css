@@ -106,22 +106,8 @@ body.solar-dashboard-screen :is(.cd-avatar,.person,.round-icon,.boss-kpi-icon,.f
 body.solar-dashboard-screen :is(.cd-next-eyebrow,.cd-v2-section-title h2,.cd-active-heading h2) {color:var(--ink)}
 body.solar-dashboard-screen .cd-header .cd-search:focus-within {border-color:var(--focus);box-shadow:0 0 0 3px #52525b28}
 
-.solar-login-screen .auth-signin-dialog,.solar-login-screen .admin-login {
-  width:min(800px,calc(100% - 32px));max-width:none;padding:0;overflow:auto;border:0;border-radius:20px;
-  background:#fff;color:var(--ink);box-shadow:0 18px 80px #18181b40;
-}
 .solar-login-screen .auth-signin-dialog[open] {animation:none}
-.solar-login-screen .auth-signin-dialog::backdrop {background:#18181bac;backdrop-filter:blur(3px)}
 .solar-login-screen .auth-signin-dialog .auth-login {position:relative;padding:0;width:100%;margin:0}
-.solar-login-screen .solar-login-card {display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);border-radius:0;overflow:visible;background:#fff}
-.solar-login-photo {position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;min-height:380px;padding:28px;color:white}
-.solar-login-photo::before {content:"";position:absolute;inset:0;z-index:-1;filter:grayscale(1);background:linear-gradient(180deg,#18181b8a 0%,#18181b35 35%,#18181bf3 100%),url('/assets/landing-solar-960.webp') center / cover}
-.solar-login-photo strong {font-size:clamp(24px,3.5vw,42px);line-height:1.05;letter-spacing:-.045em;font-weight:550}
-.solar-photo-brand {display:flex;align-self:flex-start;padding-inline:9px;border-radius:11px;background:#fffffff5}
-.solar-photo-brand .site-logo {display:block;width:clamp(110px,15vw,138px);height:auto}
-.solar-login-fields {padding:46px clamp(20px,3.4vw,42px) 32px;min-width:0}
-.solar-login-fields .solar-close {position:absolute;inset-block-start:10px;inset-inline-end:10px;background:#f4f4f5;color:#27272a;font:24px/1 system-ui;min-height:36px;height:36px;width:36px;min-width:36px;border:0;z-index:1}
-.solar-login-screen .solar-login-fields h1 {font:620 clamp(24px,3vw,36px)/1.1 Inter,system-ui,sans-serif;letter-spacing:-.045em;color:var(--ink);margin:0 0 10px}
 .solar-login-screen .solar-login-fields :is(.auth-signin-intro,.admin-login-intro,.eyebrow) {color:var(--muted)}
 .solar-login-screen .account-form {display:grid;gap:16px;width:100%}
 :is(.solar-login-screen,.solar-dashboard-screen) .solar-input-wrap {display:flex;background:var(--subtle);border:1px solid #a1a1aa;border-radius:9px;padding:0 12px;min-height:44px;width:100%;box-shadow:none}
@@ -231,12 +217,6 @@ body.solar-dashboard-screen .cd-header {
   body.solar-dashboard-screen .cd-header {-webkit-backdrop-filter:none;backdrop-filter:none;background:#f7f8f9}
 }
 @media(max-width:640px){
-  .solar-login-screen .solar-login-card {grid-template-columns:1fr}
-  .solar-login-photo {min-height:96px;padding:18px 22px;gap:12px}
-  .solar-login-photo::before {background-position:center 58%}
-  .solar-login-photo strong {font-size:22px}
-  .solar-login-fields {padding:22px}
-  .solar-login-screen .auth-signin-dialog {width:min(420px,calc(100% - 20px))}
   body.solar-dashboard-screen .cd-next-step.solar-card {flex-direction:column;align-items:flex-start}
 }
 @media(prefers-reduced-motion:reduce){

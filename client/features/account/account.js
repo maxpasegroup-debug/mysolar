@@ -159,7 +159,7 @@ window.Account = (() => {
     return accountFrame((distributor?'Business':'Customer')+' sign in','Welcome back. Your solar journey continues here.',
       form('account-login',fields,'Sign in',state.error||flash)+
       '<div class="account-links">'+link(Journey.authPath('/recover'),'Forgot password?','text-link')+
-      link(Journey.authPath('/register?journey='+(distributor?'distributor':'customer')),'Create account','text-link')+'</div>',role);
+      '<span>New to MY SOLAR? '+link(Journey.authPath('/register?journey='+(distributor?'distributor':'customer')),'Create account','text-link')+'</span></div>',role);
   }
   function adminLoginPage(){
     const authorised=(state.platformPermissions||[]).includes('platform.companies.read');
@@ -396,14 +396,34 @@ window.Account = (() => {
   }
   async function run(action,formElement){
     if(submitting)return;submitting=true;flash='';const submit=formElement?.querySelector('button[type="submit"],button:not([type])');if(submit)submit.disabled=true;
+    formElement?.setAttribute('aria-busy','true');
     try{await action();}
     catch(error){if(formElement&&!formElement.isConnected)return;flash=error.message;const feedbackElement=formElement?.querySelector('#account-feedback')||document.getElementById('account-feedback');if(feedbackElement)feedbackElement.textContent=flash;else announce(flash);if(!state.user&&isPrivate(path())&&!(formElement?.id==='account-login'&&formElement.isConnected))render();}
-    finally{submitting=false;if(submit?.isConnected)submit.disabled=false;}
+    finally{submitting=false;formElement?.removeAttribute('aria-busy');if(submit?.isConnected)submit.disabled=false;}
+  }
+  function dismissDialog(){
+    flash='';
+    passwordChallenge=null;
+    resetToken='';
+    recoveryPurpose='customer';
+    navigate('/');
   }
   async function finishLogin(purpose){
     await refresh({deferRender:true});
     if(!state.user)throw new Error(state.error||'Could not load your account. Please try again.');
     navigate(purpose==='platform'?'/platform':Organization.hasInvitation()?'/invitation':home());
+  }
+  async function logout(allSessions=false){
+    const administrator=path().startsWith('/admin/')||path().startsWith('/platform');
+    const destination=administrator?'/admin/login':businessAccount()?'/distributor/login':'/customer/login';
+    await api(allSessions?'/auth/logout-all':'/auth/logout','POST',{},{timeout:15000});
+    resources.clear();
+    passwordChallenge=null;
+    // A focus refresh started before logout may still contain the signed-in user.
+    if(pending)await pending;
+    await refresh({deferRender:true});
+    flash='You have been signed out.';
+    navigate(destination);
   }
   document.addEventListener('submit',event=>{
     const f=event.target;if(!f.matches('.account-form,.member-update'))return;event.preventDefault();
@@ -443,14 +463,14 @@ window.Account = (() => {
     const target=event.target.closest('[data-account-action]');if(!target)return;
     void run(async()=>{switch(target.dataset.accountAction){
       case 'refresh':await refresh();break;
-      case 'logout':case 'logout-all':{const administrator=path().startsWith('/admin/')||path().startsWith('/platform'),customer=!administrator&&!businessAccount();await api(target.dataset.accountAction==='logout'?'/auth/logout':'/auth/logout-all','POST',{});resources.clear();passwordChallenge=null;await refresh();flash='You have been signed out.';navigate(administrator?'/admin/login':customer?'/customer/login':'/distributor/login');break;}
+      case 'logout':case 'logout-all':await logout(target.dataset.accountAction==='logout-all');break;
       case 'select-company':await selectCompany(target.dataset.company);break;
     }});
   });
   window.addEventListener('hashchange',()=>{captureReset();if(path()!=='/recover')passwordChallenge=null;if(window.Marketplace&&Marketplace.isPublic(path())||window.Experience&&Experience.isStorefront(path()))resources.clear();if(!isDemo()&&(authPaths.includes(path())||isPrivate(path()))&&Date.now()-lastSessionAt>30000)void refresh({preserveForm:document.querySelector('[data-admin-page-view]')?.dataset.adminPageView===path()});});
   window.addEventListener('focus',()=>{if(!isDemo()&&(isPrivate(path())||authPaths.includes(path()))&&Date.now()-lastSessionAt>15000)void refresh({preserveForm:true});});
   return {init:refresh,page,dialogPage,channel,homeRedirect,selectCompany,isDemo,isPrivate,navAllowed,navPreviewAllowed,person,api,refresh,resource,pagedRegion,loadResourcePage,loading,run,navigate,feedback,form,field,roleLabel,invalidate(){resources.clear();},
-    finishLogin,
+    finishLogin,logout,dismissDialog,
     verifyPasswordCode:otp=>api('/auth/password-reset/verify','POST',{challenge:passwordChallenge,otp}),
     get home(){return home();},get businessAccount(){return businessAccount();},registerCustomer:data=>registerFromModal(data,'customer'),registerDistributor:data=>registerFromModal(data,'distributor'),
     setMessage(message){flash=message;},get session(){return state;},get user(){return state.user;},get activeCompany(){return state.activeCompany;}};

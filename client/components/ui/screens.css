@@ -5,6 +5,8 @@
 @import "./loading-skeleton.css";
 @import "./customer-workspace.css";
 @import "./customer-shell.css";
+@import "./customer-assistant.css";
+@source "./customer-assistant.jsx";
 @import "./customer-home.css";
 @import "./customer-profile.css";
 @import "./product-gallery.css";
@@ -38,6 +40,7 @@
 @import "./vceo-chat.css";
 @import "./workspace-language.css";
 @import "./account-security.css";
+@import "./account-scene.css";
 @source "./account-security.jsx";
 @source "./vceo-chat.jsx";
 @source "./private-demo.jsx";

@@ -62,7 +62,7 @@ test('Account security keeps sign-in actions usable across screen sizes and auth
   await click(submit);
   await wait('.security-dialog .business-signin-error');
   await shot('password-validation');
-  await press('Cancel','.security-dialog ');
+  await click('.security-dialog .security-close');
   await closed();
   await viewport(1440);
   await press('Set up authenticator');

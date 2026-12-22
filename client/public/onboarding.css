@@ -68,3 +68,92 @@ dialog.solar-signup:has([data-business-registration],.cr-card) {width:min(700px,
   }
   @keyframes signup-shimmer {from {transform:translateX(-100%)} to {transform:translateX(100%)}}
 }
+
+/* The account frame also renders while the registration controls are loading. */
+:is(dialog.auth-signin-dialog,dialog.solar-signup,.admin-login):has(.account-scene) {
+  --entry-edge:clamp(14px,1.95vw,23px);
+  --entry-gap:clamp(12px,1.46vw,18px);
+  --entry-radius:clamp(20px,2.45vw,30px);
+  width:min(94vw,1140px,max(900px,130dvh));
+  height:min(max(616px,60.2vw),730px,max(620px,83dvh));
+  max-width:calc(100vw - 24px);max-height:calc(100dvh - 30px);
+  box-sizing:border-box;border:var(--entry-edge) solid #263129;border-radius:calc(var(--entry-radius) + var(--entry-edge));
+  background:#bfdc9e;padding:0;overflow:hidden;outline:none;
+  box-shadow:0 26px 52px -13px rgb(37 68 34 / .38),0 10px 22px rgb(62 86 42 / .15);
+}
+dialog:is(.auth-signin-dialog,.solar-signup):has(.account-scene)::backdrop {
+  background:rgb(24 24 24 / 24%);
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+}
+.auth-signin-dialog:has(.account-scene) .auth-login {height:100%}
+.solar-login-screen .solar-login-card.account-scene,
+.solar-signup :is(.signup-loading,.signup-card).account-scene {
+  display:grid;grid-template-columns:50% minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  width:100%;height:100%;margin:0;padding:0;overflow:hidden;box-sizing:border-box;
+  border:0;border-radius:0;background:#acdba1 url('/assets/account-office.webp') 23% center/cover no-repeat;
+  color:#252c29;box-shadow:none;font:500 14px/1.45 var(--cd-font,"DM Sans",system-ui,sans-serif);
+}
+.account-scene .account-panel {
+  position:relative;grid-column:2;min-width:0;margin:var(--entry-gap) var(--entry-gap) var(--entry-gap) 0;
+  display:flex;flex-direction:column;align-items:center;overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#c8d7bc transparent;
+  border-radius:var(--entry-radius);background:white;text-align:center;
+}
+.account-scene .account-panel .signup-banner {
+  position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:center;flex:none;
+  width:100%;background:white;min-height:0;padding:clamp(24px,4.3dvh,44px) 0 12px;
+}
+.account-scene .account-panel .solar-photo-brand .site-logo {
+  display:block;height:auto;width:clamp(110px,11vw,132px);padding:0;margin:0;
+}
+.account-scene .account-panel .signup-banner .account-close {
+  display:grid;place-items:center;position:absolute;inset-inline-end:10px;top:10px;
+  height:36px;width:36px;min-width:36px;min-height:36px;border-radius:50%;
+  background:transparent;border:0;padding:0;color:#526058;cursor:pointer;
+}
+.account-scene .account-panel .account-close:is(:hover,[data-hover=true]) {background:#eef7e7}
+.account-scene .account-panel .account-close:focus-visible {outline:2px solid #304e27;outline-offset:1px}
+.account-scene .account-panel > :is(.signup-body,.solar-login-fields) {
+  width:min(100% - 44px,clamp(270px,25vw,300px));padding:0 0 12px;margin:0;flex:1 0 auto;
+  display:flex;flex-direction:column;align-items:stretch;box-sizing:border-box;min-width:0;
+}
+.account-scene .account-panel h1 {
+  margin:clamp(12px,2dvh,22px) auto clamp(24px,4dvh,42px);
+  color:#252c29;font:500 clamp(33px,3.65vw,45px)/.99 var(--cd-font,"DM Sans",system-ui,sans-serif);
+  letter-spacing:-.045em;max-width:9ch;text-wrap:balance;
+}
+.account-scene .account-panel .signup-heading {margin:0 0 10px}
+.account-scene .account-panel .signup-heading h1 {margin:6px auto;max-width:8ch;font-size:clamp(32px,3.45vw,41px)}
+.account-scene .account-panel .signup-heading > span {font-size:12px;font-weight:500;color:#5d665f}
+.account-scene .account-panel:has(.signup-body) .signup-banner {padding:15px 0 6px}
+.account-scene .account-panel .signup-body {width:min(100% - 40px,clamp(280px,25vw,312px));padding-bottom:6px}
+.account-scene .signup-preview-fields {width:100%;gap:10px}
+.account-scene .signup-preview-fields>div {position:relative}
+.account-scene .signup-preview-fields .label-preview {position:absolute;z-index:1;top:18px;left:18px;margin:0}
+.account-scene .signup-preview-fields .hint-preview {margin:9px 0 12px}
+.account-scene .signup-body .progress-preview {height:22px;margin:0 0 10px}
+@media(max-width:740px) {
+  :is(dialog.auth-signin-dialog,dialog.solar-signup,.admin-login):has(.account-scene) {
+    --entry-radius:21px;--entry-edge:9px;--entry-gap:8px;
+    width:min(460px,100vw - 20px);height:min(820px,100dvh - 28px);
+  }
+  .solar-login-screen .solar-login-card.account-scene,
+  .solar-signup :is(.signup-card,.signup-loading).account-scene {
+    grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(120px, min(25dvh,100dvh - 602px),240px) minmax(0,1fr);
+    background-size:185% auto;background-position:0 0;background-color:#326446;
+  }
+  .account-scene .account-panel {grid-column:1;grid-row:2;margin:0 var(--entry-gap) var(--entry-gap)}
+  .account-scene .account-panel .signup-banner {padding:18px 0 8px}
+  .account-scene .account-panel .solar-photo-brand .site-logo {width:102px}
+  .account-scene .account-panel h1 {font-size:33px;margin:12px auto 22px}
+  .account-scene .account-panel .signup-heading h1 {max-width:none;font-size:30px}
+  .account-scene .account-panel > :is(.signup-body,.solar-login-fields) {width:min(100% - 32px,318px)}
+  .account-scene .account-panel .signup-banner .account-close {width:42px;height:42px;top:6px;inset-inline-end:6px}
+}
+@media(max-height:760px) and (max-width:740px) {
+  .solar-login-screen .solar-login-card.account-scene,
+  .solar-signup :is(.signup-card,.signup-loading).account-scene {
+    grid-template-rows:min(18dvh,130px) minmax(0,1fr);background-position:0 -10vw;
+  }
+}

@@ -9,7 +9,7 @@ export {updateAdminPage} from './admin-page-results.jsx';
 import {AdminDefinitions} from './admin-definitions.jsx';
 import {CompanyReviewTable} from './company-review-table.jsx';
 import {PlatformNavigation} from './platform-navigation.jsx';
-import {HomeCompanyMenu} from './home-company-menu.jsx';
+import {DistributorAccountMenu, HomeCompanyMenu, useLogoutConfirmation} from './home-company-menu.jsx';
 import {BusinessMenuPreview, BusinessOverview} from './business-overview.jsx';
 import {previewMenus} from '../../../shared/business-preview.js';
 import {BusinessMoreIcon, RailContext, SidebarGroup} from './sidebar-group.jsx';
@@ -48,8 +48,9 @@ import {LikedItemsModal} from './liked-items.jsx';
 import {CataloguePages} from './catalogue-pages.jsx';
 import {CatalogueModal, resetCatalogueModal} from './catalogue-modal.jsx';
 import {Signup} from './signup.jsx';
+import {AccountPanel, AccountPolicies} from './signup-shell.jsx';
 import {BusinessEmailSignIn, PasswordResetForm} from './business-email-signin.jsx';
-import {ArrowLeft, ArrowUpRight, Bell, Building2, Check, ChevronDown, FileText, Headset, Languages, LayoutGrid, Lightbulb, MapPin, MapPinOff, Menu, Package, ReceiptText, Search, Sparkles, Sun, X} from 'lucide-react';
+import {ArrowLeft, ArrowUpRight, Bell, Building2, Check, ChevronDown, FileText, Headset, Languages, LayoutGrid, Lightbulb, LogOut, MapPin, MapPinOff, Menu, Package, ReceiptText, Search, Sparkles, Sun} from 'lucide-react';
 import {AccountField} from './auth-input.jsx';
 import {QuoteSelectField, QuoteSendButton, QuoteTextField} from './quotation-controls.jsx';
 import {QuoteHeading, QuoteOptional, QuoteResultRegion, QuoteWorkspace} from './quote-workspace.jsx';
@@ -58,6 +59,7 @@ export {animateQuoteResultView} from './quotation-controls.jsx';
 import {EnquiryFilterField} from './enquiry-filter-field.jsx';
 import {CustomerEnquiryFilters} from './customer-enquiry-filters.jsx';
 import {CustomerProfileDetails} from './customer-profile-details.jsx';
+import {CustomerAssistant} from './customer-assistant.jsx';
 import {AccountSecurityScreen} from './account-security.jsx';
 import {ActiveRecordViewport, MoreActiveRecords, visibleRecordCount} from './customer-active-records.jsx';
 import {CustomerQuotationFilters} from './customer-quotation-controls.jsx';
@@ -199,6 +201,7 @@ function ProfileMenu({node}) {
   const label = node.getAttribute('aria-label') || 'Account menu';
   const [menuOpen,setMenuOpen] = useState(false);
   const [likesOpen,setLikesOpen] = useState(false);
+  const logout = useLogoutConfirmation();
   const customer = node.matches('.cd-profile') && window.Account.user?.id;
   function closeLikes() {
     setLikesOpen(false);
@@ -207,7 +210,7 @@ function ProfileMenu({node}) {
   return <>
     <Popover isOpen={menuOpen} onOpenChange={setMenuOpen} placement="bottom-end" offset={8}>
       <PopoverTrigger>
-        <Button type="button" variant="light" radius="md" aria-label={label}
+        <Button ref={logout.trigger} type="button" variant="light" radius="md" aria-label={label}
           className={'solar-profile-trigger '+node.className}>{children(node.querySelector('summary'))}</Button>
       </PopoverTrigger>
       <PopoverContent aria-label={label} className={customer ? 'solar-profile-menu cd-profile-menu' : 'solar-profile-menu'}>
@@ -216,9 +219,12 @@ function ProfileMenu({node}) {
           setLikesOpen(true);
         }}>{window.CustomerLocale.text('Liked items')}</Button>}
         {children(node.lastElementChild)}
+        {node.matches('.boss-profile') && <Button variant="light" className="solar-button" startContent={<LogOut size={17} aria-hidden="true"/>}
+          onPress={()=>{setMenuOpen(false);logout.request();}}>{ui('Log out')}</Button>}
       </PopoverContent>
     </Popover>
     {customer && <LikedItemsModal open={likesOpen} onClose={closeLikes} userId={customer}/>}
+    {logout.dialog}
   </>;
 }
 
@@ -403,6 +409,7 @@ function component(node) {
   if (node.hasAttribute('data-admin-definitions')) return <AdminDefinitions {...JSON.parse(node.dataset.adminDefinitions)}/>;
   if (node.hasAttribute('data-company-review-table')) return <CompanyReviewTable {...JSON.parse(node.dataset.companyReviewTable)}/>;
   if (node.matches('[data-home-company-menu]')) return <HomeCompanyMenu showCompanies={node.hasAttribute('data-show-companies')}/>;
+  if (node.hasAttribute('data-distributor-account')) return <DistributorAccountMenu/>;
   const tag = node.localName;
   const props = attributes(node);
   if (node.matches('[data-team-management],[data-employment-records-root]')) return employeeDirectory(node);
@@ -643,23 +650,15 @@ function component(node) {
   return createElement(tag,props,children(node));
 }
 
-function LoginSurface({section,admin,business}) {
+function LoginSurface({section,admin}) {
+  const signingIn=Boolean(section.querySelector('#account-login'));
   return <Card as="section" aria-labelledby={admin?'admin-signin-title':'signin-title'}
     data-business-email-signin={section.hasAttribute('data-business-email-signin') ? '' : undefined}
-    shadow="none" className="solar-login-card">
-    <div className="solar-login-photo">
-      <Image className="solar-signin-landscape" src="/assets/solar-energy-landscape.svg#still"
-        width={1440} height={810} loading="eager" unoptimized alt=""/>
-      <span className="solar-photo-brand"><SiteLogo/></span>
-      <strong>{admin?'Platform administration':business?'Business workspace':'Customer workspace'}</strong>
-    </div>
-    <div className="solar-login-fields">
-      {!admin && <Button {...pressEvents} isIconOnly size="sm" radius="full" variant="flat"
-        type="button" aria-label="Close" data-signin-close className="solar-close">
-        <X size={18} aria-hidden="true"/>
-      </Button>}
+    shadow="none" className="solar-login-card account-scene" data-signin={signingIn||undefined}>
+    <AccountPanel login close={admin?undefined:window.LoginDialog.dismiss} closeLabel={ui('Close')}>
       {children(section)}
-    </div>
+      {!admin&&signingIn&&<AccountPolicies/>}
+    </AccountPanel>
   </Card>;
 }
 function ScreenProvider({children}) {
@@ -670,7 +669,7 @@ function ScreenProvider({children}) {
   </HeroUIProvider></MotionConfig>;
 }
 
-let contentRoot, contentPath, navigationRoot, liveControls, lastView, awaitingPage, entrance;
+let contentRoot, contentPath, navigationRoot, customerAssistantRoot, liveControls, lastView, awaitingPage, entrance;
 const reminderRoutes = new Set(['/customer/notifications','/customer/reminders']);
 const customerPageEase = [0.22,1,0.36,1];
 const customerPageProgress = cubicBezier(...customerPageEase);
@@ -951,8 +950,7 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
   const regions = [], chrome = [];
   if (section) {
     document.body.classList.add('solar-login-screen');
-    regions.push([login,<LoginSurface section={section}
-      admin={login.classList.contains('admin-login')} business={path.startsWith('/distributor') || login.dataset.audience==='business'}/>]);
+    regions.push([login,<LoginSurface section={section} admin={login.classList.contains('admin-login')}/>]);
   } else if (path === '/search' && document.querySelector('main.public-main')) {
     if (!navigationOnly) regions.push(...loadingRegions());
   } else if (['/product','/vendors','/vendors/sunfield'].includes(path) && document.querySelector('main.public-main')) {
@@ -1106,6 +1104,17 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
     contentRoot = mountRegions(regions);
   }
   navigationRoot = mountRegions(chrome,navigationSource ? navigationRoot : null);
+  // Customer pages replace their shell while loading. Keep the open chat and its position outside that shell.
+  const session=window.Account?.session;
+  if (document.querySelector('.customer-desktop-shell') && session?.user?.accountType==='customer' &&
+      session.customerPermissions?.includes('customer.sia.own')) {
+    customerAssistantRoot ??= createRoot(document.createElement('div'));
+    customerAssistantRoot.render(<ScreenProvider>{createPortal(
+      <CustomerAssistant key={session.user.id} userId={session.user.id} path={path}/>, document.body
+    )}</ScreenProvider>);
+  } else {
+    cleanupCustomerAssistant();
+  }
   if (drawer) {
     if (!drawer.media.matches) closeDrawer();
     const nextSide = navigationSource?.querySelector('.cd-sidebar') ?? drawer.side;
@@ -1144,7 +1153,12 @@ export function cleanupNavigation() {
   navigationRoot?.unmount();
   navigationRoot = undefined;
 }
-export function cleanup({keepNavigation=false}={}) {
+function cleanupCustomerAssistant() {
+  customerAssistantRoot?.unmount();
+  customerAssistantRoot=undefined;
+}
+export function cleanup({keepNavigation=false,keepCustomerAssistant=false}={}) {
+  if (!keepCustomerAssistant) cleanupCustomerAssistant();
   const nextPath = routeLocation.hash.slice(1).split('?')[0];
   leavePurchaseTabs(nextPath);
   if (customerEntry?.path !== nextPath) customerEntry = undefined;

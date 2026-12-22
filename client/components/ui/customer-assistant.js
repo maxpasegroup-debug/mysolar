@@ -1,0 +1,100 @@
+// Only customer tools are available here. Record IDs come from the customer's own results.
+const records = {
+  enquiry: ['requests', '/customer/enquiries', 'My requests'],
+  quotations: ['quotes', '/customer/quotations', 'My Quotes'],
+  orders: ['orders', '/customer/orders', 'My Orders'],
+  projects: ['installations', '/customer/installation', 'Installation'],
+  invoices: ['invoices', '/customer/invoices', 'Invoices'],
+  service: ['service requests', '/customer/service', 'Service & Support']
+};
+
+export const suggestions=[
+  {label:'Solar Products', topic:'catalogue'},
+  {label:'Get a quote', topic:'newQuote'},
+  {label:'My Quotes', topic:'quotations'},
+  {label:'My Orders', topic:'orders'}
+];
+
+const quoteLink={label:'Get a quote',href:'/customer/enquiry/new?guided=1'};
+const catalogueLink={label:'Solar Products',href:'/search'};
+const companyLink={label:'Find Solar Companies',href:'/vendors'};
+const supportLink={label:'Contact Us',href:'/support'};
+const choices=(text,...options)=>({text,options});
+
+function questionTopic(text) {
+  if (/\b(get|request|need|create|new|want|send)\b.*\b(quote|quotation|estimate|enquiry)\b/i.test(text) && !/\bmy\b/i.test(text)) return 'newQuote';
+  if (/\b(compare|check|review)\b.*\b(quote|quotation)s?\b/i.test(text) && !/\bmy\b/i.test(text)) return 'comparison';
+  if (/\b(quote|quotation)s?\b|ക്വട്ടേഷൻ|कोटेशन/i.test(text)) return 'quotations';
+  if (/\b(service|repairs?|complaints?|tickets?)\b/i.test(text)) return 'service';
+  if (/\b(invoices?|payments?)\b|ഇൻവോയ്സ്|चालान/i.test(text)) return 'invoices';
+  if (/\b(installations?|project)s?\b|ഇൻസ്റ്റലേഷൻ|इंस्टॉलेशन/i.test(text)) return 'projects';
+  if (/\b(orders?|delivery|shipment|track)\b|ഓർഡർ|ऑर्डर/i.test(text)) return 'orders';
+  if (/\b(enquir(y|ies)|inquir(y|ies)|requests?)\b|അന്വേഷണ/i.test(text)) return 'enquiry';
+  if (/\b(companies|company|installers?|dealers?|vendors?|distributors?)\b/i.test(text)) return 'companies';
+  if (/\b(support|contact|human|agent|call)\b/i.test(text)) return 'support';
+  if (/\b(price|cost|sizing|savings?|how many|how much)\b/i.test(text)) return 'newQuote';
+  if (/\b(warranty|compare|specifications?)\b/i.test(text)) return 'comparison';
+  if (/\b(find|show|search|browse|buy|looking for|shop|catalogue|products?)\b/i.test(text)) return 'catalogue';
+  if (/\b(batter(y|ies)|storage|kwh|kw)\b|ബാറ്ററി|बैटरी/i.test(text)) return 'storage';
+  if (/\b(solar|panels?|inverters?|electricity|grid)\b|സോളാർ|സൗര|सोलर/i.test(text)) return 'solar';
+  if (/^(hi+|hello|hey|hai|help|thanks?|thank you)\b|^(ഹായ്|നമസ്കാരം|नमस्ते)/i.test(text)) return 'hello';
+}
+
+function catalogueQuery(text) {
+  return text.replace(/^(please\s+)?(show|find|search|browse|buy|shop|looking for)\b\s*(me\s+)?(for\s+)?/i,'')
+    .replace(/[?.!]+$/,'').trim().replace(/^(solar )?(products?|catalogue)$/i,'')
+    .replace(/^(solar )?(panels|inverters)$/i,'$2').replace(/^(panel|inverter)s$/i,'$1')
+    .replace(/^(solar )?batteries$/i,'battery').slice(0,100);
+}
+
+export async function customerReply({prompt,option,previous,api}) {
+  const text=prompt.trim();
+  const selected=option || (/^[1-9]$/.test(text) && previous?.options?.[Number(text)-1]);
+  const intent=questionTopic(text);
+  const topic=selected?.topic || (previous?.search && (!intent || ['solar','storage'].includes(intent)) ? 'catalogue' : intent);
+  if (selected?.href) return choices('Open this page to continue.',selected);
+  if (topic==='hello') return choices('How can I help with your solar plans?',...suggestions);
+  if (topic==='newQuote') return choices('Share your location and what you need. A solar company can review your site and send a quote. You can compare replies in My Quotes.',quoteLink,companyLink);
+  if (topic==='companies') return choices('Check each company’s service areas and confirm that they cover your installation address.',companyLink);
+  if (topic==='support') return choices('For help from the MY SOLAR team, open support.',supportLink);
+  if (!topic) return choices('I can help with solar equipment, requests, quotes and order updates. What would you like to check?',...suggestions,supportLink);
+
+  const read=async (tool,input)=>{
+    const result=await api('/customer/sia/messages','POST',{
+      requestId:crypto.randomUUID(),prompt:text.slice(0,1200),tool,input,useProvider:false
+    });
+    return result.facts;
+  };
+
+  if (topic==='catalogue') {
+    const search=option ? '' : catalogueQuery(text);
+    if (!search) return {...choices('Which product, brand or model are you looking for?',catalogueLink),search:true};
+    const facts=await read('catalogue',{search});
+    const matches=facts.filter(f=>f.href?.startsWith('/product?id='));
+    if (!matches.length) return choices('I couldn’t find a published product matching that search.',catalogueLink);
+    return choices('Here are the closest catalogue matches.',...matches.slice(0,4).map(f=>({
+      label:f.text.split('; supplied brand:')[0],href:f.href
+    })),catalogueLink);
+  }
+
+  if (Object.hasOwn(records,topic)) {
+    const [name,href,label]=records[topic];
+    const tracking=!['enquiry','quotations'].includes(topic);
+    if (!selected?.id) {
+      const endpoint=tracking ? '/customer/operations/list/'+topic : '/customer/sia/options?tool='+topic;
+      const {items}=await api(endpoint);
+      if (!items.length) return choices('I couldn’t find any '+name+' in your account.',{label,href},quoteLink);
+      return choices('Choose a record to see its details.',...items.slice(0,4).map(item=>({
+        label:item.label,topic,id:item.id
+      })),{label,href});
+    }
+    const input=tracking ? {kind:topic,id:selected.id} : topic==='quotations' ? {ids:[selected.id]} : {id:selected.id};
+    const facts=await read(tracking?'tracking':topic,input);
+    return choices(facts.map(f=>f.text).join('\n\n'),{label,href:facts[0]?.href || href});
+  }
+
+  const facts=await read('categories',{});
+  const patterns={comparison:/warranty/i,storage:/batteries/i,solar:/solar panels/i};
+  const fact=facts.find(item=>patterns[topic]?.test(item.text));
+  return choices(fact?.text || 'Choose a solar product to check the published details.',catalogueLink,quoteLink);
+}

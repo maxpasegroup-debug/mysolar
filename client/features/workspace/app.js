@@ -74,7 +74,7 @@ function brand(distributor=false) {
   const live=distributor&&!Account.isDemo()&&Account.activeCompany;
   const logoUrl=live?live.brand?.logo_url:Account.isDemo()?theme.logo:'';
   const name=live?live.name:Account.isDemo()?theme.name:'MY SOLAR';
-  const fallback='<img class="tenant-default" src="/assets/app-mark.png" width="32" height="32" alt="">';
+  const fallback='<img class="tenant-default" src="/assets/my-solar-mark.svg" width="32" height="20" alt="">';
   return `<span class="brand-mark">${logoUrl?`<img class="tenant-logo" src="${escapeHTML(logoUrl)}" alt="" referrerpolicy="no-referrer"><span class="logo-fallback">${fallback}</span>`:fallback}</span><span class="brand-text">${escapeHTML(name)}<small>${distributor ? 'BUSINESS WORKSPACE' : 'A BRIGHTER EVERYDAY'}</small></span>`;
 }
 function avatar(size='') { return SIA.avatar(size); }
@@ -87,7 +87,7 @@ function publicHeader() {
   const initials = name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
   return `<header class="platform-header">
     <div class="platform-header-brand">
-      <a class="platform-home" href="#/" aria-label="MY SOLAR home">${PublicHeader.logo()}</a>
+      <a class="platform-home" href="#/" aria-label="MY SOLAR SOLUTIONS home">${PublicHeader.logo()}</a>
       <span class="platform-header-title">${escapeHTML(t('Platform administration'))}</span>
     </div>
     <div class="platform-header-tools">

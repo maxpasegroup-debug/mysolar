@@ -5,10 +5,8 @@
   .ph-header :is([data-ph-open-slot],[data-ph-access-slot]) {display:contents}
   .ph-mobile-leaving :is(.ph-navigation,.ph-scrim) {pointer-events:none}
 }
-.ms-logo{display:inline-flex;align-items:center;justify-content:center;flex:none;max-width:100%;width:162px;vertical-align:middle}
-.ms-logo>.site-logo{display:block;width:100%;height:auto;object-fit:contain}
 .ph-journey-top .ms-logo,#ph-mobile-title .ms-logo,.auth-dialog-brand .ms-logo{width:138px}
-.footer .ms-logo{width:172px;padding-inline:10px;border-radius:12px;background:#fffffff5}
+.footer .ms-logo{width:172px}
 .ph-header{--ph-green:#601c2b;--ph-gold:#d8ab55;position:sticky;top:0;z-index:50;background:#faf9f6f2;border-bottom:1px solid #e6dfd4;box-shadow:0 2px 10px #601c2b03;transition:box-shadow .2s,background .2s;color:#292b29}
 .ph-header.ph-scrolled{background:#faf9f6;box-shadow:0 5px 24px #601c2b10}
 .ph-inner{width:min(1280px,calc(100% - 80px));margin:auto;min-height:94px;display:flex;align-items:center;gap:35px}

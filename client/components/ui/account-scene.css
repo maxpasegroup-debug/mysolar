@@ -105,7 +105,7 @@
   .account-scene .account-panel {--field-height:42px}
   .account-scene .account-panel .signup-heading h1 {font-size:34px}
   .account-scene .account-panel .signup-heading {margin-bottom:6px}
-  .account-scene .account-panel .signup-banner .site-logo {width:112px}
+  .account-scene .account-panel .signup-banner .ms-logo {width:136px}
   .account-scene .account-panel:has(.solar-google) .signup-fields {gap:7px}
   .account-scene .account-panel:has(.solar-google) .signup-heading h1 {font-size:29px;margin-block:3px}
 }

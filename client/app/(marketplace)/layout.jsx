@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default function MarketplaceLayout({ children }) {
   return (
-    <SiteDocument className="public-marketplace" stylesheets={["/energy-public.css"]}>
+    <SiteDocument className="public-marketplace" stylesheets={["/site-logo.css", "/energy-public.css"]}>
       <MarketplaceProvider>
         <a className="mp-skip" href="#main">
           Skip to content

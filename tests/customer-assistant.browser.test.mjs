@@ -30,8 +30,57 @@ test('customer chat stays in view, supports mouse and touch, and reads customer 
     const end=await rect(selector);
     assert.ok(end.x<start.x-85 && end.y<start.y-95,JSON.stringify({start,end}));
   };
-  await as(customer);
   try {
+    for (const width of [1440,390]) {
+      await resize(width,width===390?844:900);
+      await go('/');
+      await find('.ca-public .vc-mascot[visibility="visible"]');
+      const start=await rect(launcher);
+      assert.ok(start.width>70 && start.height>85 && start.right<=width);
+      if(width===1440) {
+        const point=async(x,y)=>wd('POST','/goog/cdp/execute',{cmd:'Input.dispatchMouseEvent',params:{type:'mouseMoved',x,y}});
+        const gaze=()=>js(`const model=document.querySelector('.ca-public .vc-mascot');
+          return ['--look-x','--look-y','--head-turn'].map(p=>parseFloat(model.style.getPropertyValue(p)));`);
+        await point(20,30);
+        await waitFor(async()=>(await gaze())[0]<-10,'looking left');
+        const [x,y,head]=await gaze();
+        await point(1390,790);
+        await waitFor(async()=>{
+          const next=await gaze();
+          return next[0]>x+8 && next[1]>y+6 && next[2]>head+5;
+        },'head and pupils follow the cursor');
+        await point(600,420);
+      }
+      await waitFor(()=>js('return !document.querySelector(".ca-launcher .vc-mascot-arm").getAnimations().length'),'welcome wave');
+      await shot('support-'+width);
+      await js('window.scrollTo({top:800,behavior:"instant"})');
+      await waitFor(()=>js('return scrollY>300'),'landing scroll');
+      assert.ok(Math.abs((await rect(launcher)).top-start.top)<2);
+      await drag(launcher,width===390?'touch':'mouse');
+      await type(launcher,'\uE011');
+      await js('window.scrollTo({top:0,behavior:"instant"})');
+      await click(launcher);
+      await find(field);
+      await waitFor(()=>js('return !document.querySelector(".ca-panel").getAnimations().length'),'panel entrance');
+      await shot('visitor-'+width);
+      await press('Explore solar products',panel+' ');
+      await press('Solar panels',panel+' ');
+      await waitFor(()=>js('return document.querySelector(".ca-turn:last-child .ca-reply")?.textContent.includes("published")'),'guest catalogue response');
+      await type(field,'my orders\uE007');
+      await waitFor(()=>js('return document.querySelector(".ca-turn:last-child .ca-reply")?.textContent.includes("Sign in")'),'visitor account boundary');
+      assert.equal(await js('return performance.getEntriesByType("resource").some(r=>r.name.includes("/api/customer/"))'),false);
+      if(width===1440)await drag('.ca-identity','mouse');
+      await type(field,'\uE00C');
+      await find(launcher);
+    }
+    const motion=value=>wd('POST','/goog/cdp/execute',{cmd:'Emulation.setEmulatedMedia',params:{
+      features:[{name:'prefers-reduced-motion',value}]
+    }});
+    await motion('reduce');
+    await waitFor(()=>js(`return ['head','gaze'].every(part=>
+      getComputedStyle(document.querySelector('.ca-public .vc-mascot-'+part)).transform==='none')`),'still character for reduced motion');
+    await motion('no-preference');
+    await as(customer);
     for(const width of [1440,390]){
       await resize(width,width===390?844:900);
       await go('/customer/home');
@@ -102,7 +151,8 @@ test('customer chat stays in view, supports mouse and touch, and reads customer 
     }
     await go('/');
     await find('.lp-landscape');
-    assert.equal(await js('return !!document.querySelector(".customer-assistant")'),false);
+    await find('.ca-public .ca-launcher');
+    assert.equal(await js('return !!document.querySelector(".customer-assistant:not(.ca-public)")'),false);
   } catch(error) {
     await shot('diagnostic');
     t.diagnostic(await js('return document.querySelector(".customer-assistant")?.innerText || "No customer assistant"'));

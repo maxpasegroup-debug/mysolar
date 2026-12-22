@@ -57,7 +57,7 @@ body.solar-dashboard-screen #main:has(.private-demo) {padding-inline: 0}
   min-height: 48px;
   padding-inline: 5px;
 }
-:is(.private-demo, .pd-drawer) .pd-brand .site-logo {width: 134px; max-width: 100%; height: auto}
+:is(.private-demo, .pd-drawer) .pd-brand .ms-logo {width: 134px; max-width: 100%; height: auto}
 :is(.private-demo, .pd-drawer) .pd-nav-label {
   margin: 22px 8px 8px;
   color: var(--dashboard-muted);

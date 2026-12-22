@@ -13,37 +13,66 @@ test('MY SOLAR branding is visible on desktop and mobile, including the compact 
   const resize=width=>wd('POST','/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{
     width,height:width<800?840:900,deviceScaleFactor:1,mobile:width<800
   }});
-  async function logo(parent,compact=false){
-    const selector=parent+' img.site-logo';
+  async function logo(parent,{compact=false,reverse=false}={}){
+    const selector=parent+' .ms-logo';
     await waitFor(()=>js(`
-      const el=document.querySelector(arguments[0]);
-      if(!el?.naturalWidth || el.alt!=='MY SOLAR' || !el.src.endsWith('/assets/my-solar-logo.webp'))return false;
-      const box=el.getBoundingClientRect(),style=getComputedStyle(el);
-      const width=box.width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
-      return box.width>=(arguments[1]?32:68) && box.height>20 && box.left>=-1 && box.right<=innerWidth+1
-        && style.filter==='none' && (arguments[1]?style.objectFit==='cover' && box.width<48:Math.abs(width/box.height-3)<0.1);
-    `,selector,compact),selector,7500);
+      const logo=document.querySelector(arguments[0]);
+      const mark=logo?.querySelector('.site-mark'),copy=logo?.querySelector('.ms-logo-copy');
+      if(!mark || !copy)return false;
+      if(arguments[2]){
+        const symbol=mark.querySelector('use');
+        if(symbol?.getAttribute('href')!=='/assets/my-solar-reverse.svg#solar-m' || symbol.getBBox().width<300)return false;
+        if(getComputedStyle(logo).color!=='rgb(255, 255, 255)')return false;
+      }else if(!mark.naturalWidth || !mark.src.endsWith('/assets/my-solar-mark.svg'))return false;
+      const box=logo.getBoundingClientRect(),symbol=mark.getBoundingClientRect();
+      if(logo.getAttribute('aria-label')!=='MY SOLAR SOLUTIONS' || box.left< -1 || box.right>innerWidth+1 ||
+         getComputedStyle(logo).backgroundColor!=='rgba(0, 0, 0, 0)' ||
+         symbol.width<30 || Math.abs(symbol.width/symbol.height-387/244)>.1)return false;
+      if(arguments[1])return !copy.getClientRects().length;
+      const [name,subtitle]=copy.children;
+      const first=name.getBoundingClientRect(),second=subtitle.getBoundingClientRect();
+      return name.textContent==='MY SOLAR' && subtitle.textContent==='SOLUTIONS'
+        && first.height>second.height && second.height>0 && first.bottom<=second.top
+        && first.left>=symbol.right && Math.max(first.right,second.right)<=box.right+1;
+    `,selector,compact,reverse),selector,7500);
+  }
+  async function notifications(role){
+    await go('/'+role+'/notifications');
+    await logo('.page-heading .notification-brand',{reverse:true});
+    await waitFor(()=>js(`
+      const logo=document.querySelector('.page-heading .notification-brand');
+      return logo?.getBoundingClientRect().width>100 && getComputedStyle(logo).backgroundColor==='rgb(18, 61, 28)';
+    `),role+' notifications logo');
+    await shot(role+'-notifications');
   }
   try{
     await resize(1440);
     await go('/');
     await logo('.ph-brand');
-    assert.ok(await js('return document.querySelector(".ph-brand .site-logo").getBoundingClientRect().width <= 114'));
-    await logo('.lp-footer-brand');
+    assert.ok(await js('return document.querySelector(\'link[rel="icon"][href="/assets/my-solar-icon.svg"]\') !== null'));
+    assert.ok(await js('return document.querySelector(".ph-brand .ms-logo").getBoundingClientRect().width <= 172'));
+    await logo('.lp-footer-brand',{reverse:true});
     await waitFor(()=>js('return [...document.querySelectorAll(".lp-hero-line")].every(el=>Math.abs(el.getBoundingClientRect().top-el.parentElement.getBoundingClientRect().top)<5)'),'landing title',3500);
     await shot('home');
     await click('[data-ph-start]');
     await logo('#ph-journey[open]');
     await go('/catalogue');
     await logo('.mp-brand');
+    await shot('marketplace');
     await go('/support');
     await logo('.doc-brand');
+    await shot('support');
     await go('/offline.html');
     await logo('main');
-    await resize(360);
+    await shot('offline');
+    await resize(320);
     await go('/');
     await logo('.ph-brand');
-    assert.ok(await js('return document.querySelector(".ph-brand .site-logo").getBoundingClientRect().width <= 96'));
+    await resize(360);
+    await logo('.ph-brand');
+    assert.ok(await js('return document.querySelector(".ph-brand .ms-logo").getBoundingClientRect().width <= 150'));
+    await waitFor(()=>js('return [...document.querySelectorAll(".lp-hero-line")].every(el=>Math.abs(el.getBoundingClientRect().top-el.parentElement.getBoundingClientRect().top)<5)'),'mobile landing title',3500);
+    await shot('home-mobile');
     await click('[data-ph-mobile]');
     await logo('#ph-mobile-title');
     await go('/customer/login');
@@ -51,6 +80,7 @@ test('MY SOLAR branding is visible on desktop and mobile, including the compact 
     await shot('login-mobile');
     await click('#signin-dialog a[href^="#/register"]');
     await logo('#onboarding-dialog .signup-banner');
+    await shot('register-mobile');
     await resize(1440);
     const customer=app.client();
     await customer.register('logo-customer','customer');
@@ -59,18 +89,19 @@ test('MY SOLAR branding is visible on desktop and mobile, including the compact 
     await logo('.cd-sidebar');
     await shot('customer');
     await click('.cd-sidebar .dashboard-rail-size');
-    await logo('.cd-sidebar[data-compact]',true);
+    await logo('.cd-sidebar[data-compact]',{compact:true});
     await shot('compact');
     await click('.cd-sidebar .dashboard-rail-size');
     for(const width of [320,360,390,430]){
       await resize(width);
-      await logo('.cd-header',width<=385);
+      await logo('.cd-header',{compact:width<=385});
       assert.ok(await js(`
-        const logo=document.querySelector('.cd-header .site-logo').getBoundingClientRect();
+        const logo=document.querySelector('.cd-header .ms-logo').getBoundingClientRect();
         return logo.right<=document.querySelector('.cd-header .cd-language-select').getBoundingClientRect().left;
       `),'customer logo clear of language selector at '+width);
       await shot('customer-'+width);
     }
+    await notifications('customer');
     const owner=app.client();
     await owner.register('logo-owner','business');
     await owner.createCompany('logo-workspace');
@@ -81,10 +112,11 @@ test('MY SOLAR branding is visible on desktop and mobile, including the compact 
     await waitFor(()=>js(`
       const brand=document.querySelector('.vceo-sidebar .vc-brand');
       const mark=brand?.querySelector('img');
-      return mark?.naturalWidth>0 && mark.alt==='MY SOLAR' && mark.src.endsWith('/assets/app-mark.png')
+      return mark?.naturalWidth>0 && mark.alt==='MY SOLAR' && mark.src.endsWith('/assets/my-solar-mark.svg')
         && !brand.querySelector('.vc-ummukulsu-avatar');
     `),'owner sidebar MY SOLAR mark');
     await shot('owner');
+    await notifications('distributor');
     const admin=app.client();
     await admin.register('logo-admin','business');
     await app.db.query("INSERT INTO platform_admin_grants(user_id,reason) VALUES($1,'Isolated visual test')",[admin.user.id]);
@@ -92,7 +124,7 @@ test('MY SOLAR branding is visible on desktop and mobile, including the compact 
     await go('/platform');
     await logo('.platform-home');
     await resize(360);
-    await logo('.platform-home',true);
+    await logo('.platform-home',{compact:true});
     assert.ok(await js('return document.documentElement.scrollWidth<=innerWidth+1'));
     await shot('admin-mobile');
   }catch(error){

@@ -304,7 +304,6 @@ body.solar-dashboard-screen.business-workspace-screen .platform-workspace-naviga
   .platform-header {margin-inline: 8px; padding: 4px 8px; gap: 6px}
   .platform-account-name {display:none}
   .platform-header .platform-home .ms-logo {width:42px}
-  .platform-header .platform-home .site-logo {width:36px;height:40px;object-fit:cover;object-position:left}
   .platform-header .platform-home {min-width: 36px}
   .platform-header-title {border: 0; padding: 0; font-size: .9rem}
   .platform-header .platform-account {min-width: 44px; padding: 4px}

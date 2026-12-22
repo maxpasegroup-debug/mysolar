@@ -22,7 +22,6 @@ body.solar-dashboard-screen .customer-desktop-shell .cd-header {
 body.solar-dashboard-screen .customer-desktop-shell .cd-header .cd-brand .ms-logo {
   width:clamp(96px,26vw,138px);height:auto;min-height:0;max-width:100%;padding:0;
 }
-body.solar-dashboard-screen .cd-header .cd-brand-link .site-logo {display:block;width:100%;height:auto;max-width:100%}
 body.solar-dashboard-screen .customer-desktop-shell .cd-sidebar {
   bottom:0;
   border:0;
@@ -222,9 +221,6 @@ body.solar-dashboard-screen .customer-desktop-shell :is(.cd-header,.cd-sidebar) 
 }
 @media(max-width:385px) {
   body.solar-dashboard-screen .customer-desktop-shell .cd-header .cd-brand .ms-logo {width:42px}
-  body.solar-dashboard-screen .cd-header .cd-brand-link .site-logo {
-    width:36px;height:40px;object-fit:cover;object-position:left;
-  }
 }
 @media(prefers-reduced-motion:reduce) {
   body.solar-dashboard-screen .customer-desktop-shell .cd-sidebar .nav-item {transition:none}

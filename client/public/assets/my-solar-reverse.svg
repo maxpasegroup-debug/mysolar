@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1196" height="244" viewBox="-12 -12 1196 244" role="img" aria-label="MY SOLAR SOLUTIONS">
+<title>MY SOLAR SOLUTIONS</title>
+<g fill="#FFFFFF" fill-rule="evenodd">
+<g id="solar-m">
+  <path id="sun" fill="#FFBF32" d="M116.262 76A66 66 0 1 1 247.388 62.15L201 124 165 76Z"/>
+  <path id="west" d="M0 220 99 88H159L193.5 134 162 176 129 132 63 220Z"/>
+  <path id="east" d="M144 220 261 64H315L363 220H304L278 125.33 207 220Z"/>
+</g>
+<g id="wordmark" transform="translate(411 25)">
+<g id="my-solar">
+<path transform="translate(0 0)" d="M0 100V0H23L56 51 89 0H112V100H90V35L57 84H55L22 35V100Z"/>
+<path transform="translate(121 0)" d="M0 0H26L52 42 78 0H104L63 63V100H41V63Z"/>
+<path transform="translate(263 0)" d="M73 12C63 3 50-2 36-2 15-2 2 10 2 28 2 46 14 53 35 58 51 62 56 65 56 71 56 78 50 82 40 82 29 82 19 78 10 70L-3 85C8 96 24 102 39 102 63 102 78 90 78 70 78 53 67 45 46 40 29 36 24 34 24 27 24 21 29 17 38 17 47 17 55 20 62 26Z"/>
+<path transform="translate(355 0)" d="M52-2A52 52 0 1 1 52 102A52 52 0 1 1 52-2ZM52 19A30 31 0 1 0 52 81A30 31 0 1 0 52 19Z"/>
+<path transform="translate(476 0)" d="M0 0H22V80H70V100H0Z"/>
+<path transform="translate(557 0)" d="M-2 100 40 0H62L104 100H80L72 79H29L21 100ZM36 60H65L50.5 23Z"/>
+<path transform="translate(673 0)" d="M0 100V0H45C70 0 84 13 84 34 84 50 76 60 62 65L88 100H61L38 68H22V100ZM22 20V49H44C55 49 62 44 62 34.5 62 25 55 20 44 20Z"/>
+</g>
+<g id="solutions" transform="translate(42 130) scale(.414)">
+<path transform="translate(0 0)" d="M73 12C63 3 50-2 36-2 15-2 2 10 2 28 2 46 14 53 35 58 51 62 56 65 56 71 56 78 50 82 40 82 29 82 19 78 10 70L-3 85C8 96 24 102 39 102 63 102 78 90 78 70 78 53 67 45 46 40 29 36 24 34 24 27 24 21 29 17 38 17 47 17 55 20 62 26Z"/>
+<path transform="translate(188 0)" d="M52-2A52 52 0 1 1 52 102A52 52 0 1 1 52-2ZM52 19A30 31 0 1 0 52 81A30 31 0 1 0 52 19Z"/>
+<path transform="translate(410 0)" d="M0 0H22V80H70V100H0Z"/>
+<path transform="translate(594 0)" d="M0 0H21V57C21 73 29 82 44 82S67 73 67 57V0H88V57C88 86 71 102 44 102S0 86 0 57Z"/>
+<path transform="translate(790 0)" d="M0 0H86V20H54V100H32V20H0Z"/>
+<path transform="translate(990 0)" d="M0 0H22V100H0Z"/>
+<path transform="translate(1131 0)" d="M52-2A52 52 0 1 1 52 102A52 52 0 1 1 52-2ZM52 19A30 31 0 1 0 52 81A30 31 0 1 0 52 19Z"/>
+<path transform="translate(1355 0)" d="M0 0H20L69 64V0H90V100H71L21 34V100H0Z"/>
+<path transform="translate(1560 0)" d="M73 12C63 3 50-2 36-2 15-2 2 10 2 28 2 46 14 53 35 58 51 62 56 65 56 71 56 78 50 82 40 82 29 82 19 78 10 70L-3 85C8 96 24 102 39 102 63 102 78 90 78 70 78 53 67 45 46 40 29 36 24 34 24 27 24 21 29 17 38 17 47 17 55 20 62 26Z"/>
+</g>
+</g>
+</g>
+</svg>

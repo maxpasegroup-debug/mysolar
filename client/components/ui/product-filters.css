@@ -24,7 +24,7 @@
   font: 650 .98rem/1.35 var(--dashboard-font);
   text-align: start;
 }
-.sm-filter-toggle > img {flex: none; width: 28px; height: 28px; border-radius: 8px}
+.sm-filter-toggle > img {flex: none; width: 28px; height: auto}
 .sm-filter-chevron {
   display: grid;
   place-items: center;

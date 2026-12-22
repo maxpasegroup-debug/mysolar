@@ -1,13 +1,15 @@
 'use client';
 
 import {createRoot} from 'react-dom/client';
-import {flushSync} from 'react-dom';
+import {createPortal, flushSync} from 'react-dom';
 import {Button, Link} from '@heroui/react';
 import {ArrowRight} from 'lucide-react';
 import {FeatureWire} from './landing-feature-wire.jsx';
 import {JourneyRoad} from './landing-journey-road.jsx';
 import {LandingAudiences} from './landing-audiences.jsx';
 import {OwnerAssistant} from './landing-owner-assistant.jsx';
+import {CustomerAssistant} from './customer-assistant.jsx';
+import {SupportMascot} from './vceo-mascot.jsx';
 
 function Arrow() {
   return <ArrowRight aria-hidden="true" size={18} strokeWidth={1.6}/>;
@@ -49,7 +51,12 @@ export function mountLandingFeatures(page, guideActions, audiences, journeySteps
     wire.render(<FeatureWire grid={grid}/>);
     road.render(<JourneyRoad steps={journeySteps}/>);
     roles.render(<LandingAudiences audiences={audiences} initialIndex={Math.max(0,audiences.findIndex(role=>role.key===focusedRole))}/>);
-    assistant.render(<OwnerAssistant href={dashboard.getAttribute('href')} action={dashboard.textContent}/>);
+    assistant.render(<>
+      <OwnerAssistant href={dashboard.getAttribute('href')} action={dashboard.textContent}/>
+      {createPortal(<CustomerAssistant landing path="/">
+        <SupportMascot/>
+      </CustomerAssistant>, document.body)}
+    </>);
   });
   if (focusedRole) roleHost.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});
   if (focusedDashboard) assistantHost.querySelector('a')?.focus({preventScroll:true});

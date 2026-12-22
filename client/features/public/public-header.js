@@ -13,8 +13,13 @@ const PublicHeader = (() => {
   const compact = () => matchMedia('(max-width: 999px)').matches;
   const focusable = root => [...root.querySelectorAll('a[href],button,select,summary,[data-ds-belt]')].filter(node => node.tabIndex >= 0 && !node.disabled && node.getClientRects().length && !node.closest('[hidden]'));
   const isLanding = () => (routeLocation.hash.slice(1).split('?')[0] || '/') === '/';
-  function logo() {
-    return '<span class="ms-logo"><img class="site-logo" src="/assets/my-solar-logo.webp" width="648" height="216" alt="MY SOLAR" decoding="async"></span>';
+  function logo({reverse=false}={}) {
+    const mark=reverse
+      ? '<svg class="site-mark" viewBox="-12 -12 387 244" fill="currentColor" aria-hidden="true"><use href="/assets/my-solar-reverse.svg#solar-m"></use></svg>'
+      : '<img class="site-mark" src="/assets/my-solar-mark.svg" width="387" height="244" alt="" decoding="async">';
+    return `<span class="ms-logo${reverse?' ms-logo-reverse':''}" dir="ltr" translate="no" role="img" aria-label="MY SOLAR SOLUTIONS">
+      ${mark}<span class="ms-logo-copy"><span>MY SOLAR</span><span>SOLUTIONS</span></span>
+    </span>`;
   }
   const startButton = () => `<button type="button" class="ph-start" data-ph-start aria-haspopup="dialog">Get Started ${icon('arrow')}</button>`;
   function workspaceLink(className = 'ph-login') {

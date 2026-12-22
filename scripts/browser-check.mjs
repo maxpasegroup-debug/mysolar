@@ -721,7 +721,7 @@ try{
     return document.documentElement.scrollWidth<=innerWidth+2 && Math.abs(bounds.left-12)<0.5 && Math.abs(bounds.width-208)<0.5 &&
       Math.abs(bounds.right-header.getBoundingClientRect().left)<2 && header.getBoundingClientRect().height>=74 &&
       getComputedStyle(rail).backgroundColor==='rgb(255, 255, 255)' && getComputedStyle(active).backgroundColor==='rgb(17, 17, 17)' &&
-      mark.getBoundingClientRect().width>0 && mark.querySelector('img.site-logo')?.getAttribute('src')==='/assets/my-solar-logo.webp' && mark.querySelector('img').alt==='MY SOLAR' &&
+      mark.getBoundingClientRect().width>0 && mark.querySelector('img.site-mark')?.getAttribute('src')==='/assets/my-solar-mark.svg' && mark.querySelector('.ms-logo')?.getAttribute('aria-label')==='MY SOLAR SOLUTIONS' &&
       !!document.querySelector('.cd-company-card') && !document.querySelector('.dashboard-rail-context,.cd-home-heading');
   })()`));
   check('customer directory fills the available width at '+width,await evaluate(`(()=>{
@@ -905,7 +905,7 @@ try{
  growthFixture='owner-today';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');
  for(const [width,height] of [[1366,768],[1440,900],[1536,864],[390,844],[768,1024],[1024,768]]){
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<768});await evaluate('Account.invalidate();render()');await navigate('/distributor/dashboard?view=business');await wait('!!document.querySelector(".boss-dashboard")');
-  check('Boss dashboard divider and white sidebar '+width+'x'+height,await evaluate('!document.querySelector(".vceo-sidebar img.site-logo") && document.querySelector(".vceo-sidebar .vc-nav-divider")?.getBoundingClientRect().height===1 && getComputedStyle(document.querySelector(".vceo-sidebar")).backgroundColor==="rgba(255, 255, 255, 0.88)"'));
+  check('Boss dashboard divider and white sidebar '+width+'x'+height,await evaluate('!document.querySelector(".vceo-sidebar .ms-logo") && document.querySelector(".vceo-sidebar .vc-nav-divider")?.getBoundingClientRect().height===1 && getComputedStyle(document.querySelector(".vceo-sidebar")).backgroundColor==="rgba(255, 255, 255, 0.88)"'));
   check('Boss dashboard readable layout fits '+width+'x'+height,await evaluate('document.documentElement.scrollWidth<=innerWidth+2'+(width>1100?' && document.documentElement.scrollHeight<=innerHeight+2':'')));
   check('Boss real fixture metrics and assistant action '+width,await evaluate('document.querySelectorAll(".boss-kpi").length===4 && document.querySelector(".boss-team").textContent.includes("3") && document.querySelector(".boss-welcome").textContent.includes("Ask Ummukulsu") && document.querySelector(".boss-sales").textContent.includes("not cash received")'));
   check('Boss panels do not clip content '+width,await evaluate('[...document.querySelectorAll(".boss-panel")].every(n=>n.scrollHeight<=n.clientHeight+2 && n.scrollWidth<=n.clientWidth+2)'));

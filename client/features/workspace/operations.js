@@ -248,7 +248,8 @@ window.Operations=(()=>{
     if(isCustomer)return `<div class="customer-reminder-actions" data-customer-reminder-actions data-user="${e(A().user.id)}" data-unread-count="${e(data.unread)}">${count}${preferences}</div><div class="customer-notification-list">${records}</div>${pager(data)}`;
     return count+preferences+records+pager(data);
    });
-  const header=heading('IN-APP UPDATES',isCustomer?e(t('Notifications')):'Notifications','No email, SMS or WhatsApp delivery is claimed.');
+  const brand=`<span class="notification-brand">${PublicHeader.logo({reverse:true})}</span>`;
+  const header=heading('IN-APP UPDATES',isCustomer?e(t('Notifications')):'Notifications','No email, SMS or WhatsApp delivery is claimed.',brand);
   const purchaseTabs=window.Purchase?.routeTabs();
   if(!isCustomer)return header+nav(purchaseTabs)+results;
   const inboxNav=purchaseTabs?`<nav class="purchase-nav" aria-label="Enquiry and quotation navigation">${purchaseTabs}</nav>`:'';

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="448" height="448" viewBox="0 0 448 448" role="img" aria-label="MY SOLAR">
+<title>MY SOLAR</title>
+<g fill="#FFFFFF" fill-rule="evenodd">
+<rect width="448" height="448" rx="100" fill="#103D25"/>
+<g transform="translate(48 106) scale(.91)">
+<g id="solar-m">
+  <path id="sun" fill="#FFBF32" d="M116.262 76A66 66 0 1 1 247.388 62.15L201 124 165 76Z"/>
+  <path id="west" d="M0 220 99 88H159L193.5 134 162 176 129 132 63 220Z"/>
+  <path id="east" d="M144 220 261 64H315L363 220H304L278 125.33 207 220Z"/>
+</g>
+</g>
+</g>
+</svg>

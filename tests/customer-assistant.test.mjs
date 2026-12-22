@@ -1,6 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {customerReply,suggestions} from '../client/components/ui/customer-assistant.js';
+import {customerReply,suggestions,visitorReply,visitorSuggestions} from '../client/components/ui/customer-assistant.js';
+
+test('landing product questions only send a public category and retain follow-up choices', async()=>{
+  const previous=await visitorReply({prompt:'Explore solar products',option:visitorSuggestions[0]});
+  const api=async url=>{
+    assert.equal(url,'/public/products?kind=product&pageSize=3&search=panel');
+    return {items:[{id:'fixture',name:'Published panel'}]};
+  };
+  const response=await visitorReply({prompt:'1',previous,api});
+  assert.deepEqual(response.options[0],{label:'Published panel',href:'/product?id=fixture'});
+  await visitorReply({prompt:'Show solar panels for my roof at 15 Example Road',api});
+});
+
+test('visitor support routes customers to help without querying private records', async()=>{
+  const api=()=>assert.fail('No private API requests from landing chat');
+  for(const prompt of ['My quotes','Track my order','my invoice','check my installation']){
+    const reply=await visitorReply({prompt,api});
+    assert.equal(reply.options[0].href,'/customer/login');
+  }
+  for(const [prompt,link] of [['contact support','/support'],['Find a distributor','/vendors'],['How do panels work?','/solar-basics']]){
+    const reply=await visitorReply({prompt,api});
+    assert.equal(reply.options[0].href,link);
+  }
+});
 
 test('a product question follows the selected search prompt and uses only the customer catalogue',async()=>{
   const previous=await customerReply({prompt:'Solar Products',option:suggestions.find(s=>s.topic==='catalogue')});

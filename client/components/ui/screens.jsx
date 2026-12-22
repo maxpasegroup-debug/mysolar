@@ -271,7 +271,7 @@ function VceoBrand() {
   const byline=ui('Powered by Ummukulsu');
   return <Button as="a" href="#/distributor/dashboard" className="brand vc-brand" variant="light"
     title={role} aria-label={'MY SOLAR · '+role+' · '+byline}>
-    <Image className="vc-solar-mark" src="/assets/app-mark.png" width={38} height={38} alt="MY SOLAR" loading="eager" unoptimized/>
+    <Image className="vc-solar-mark" src="/assets/my-solar-mark.svg" width={38} height={24} alt="MY SOLAR" loading="eager" unoptimized/>
     <span className="brand-text"><bdi>{role}</bdi><small>{byline}</small></span>
   </Button>;
 }
@@ -642,7 +642,7 @@ function component(node) {
   if (node.matches('.chip,.status,.status-chip,.nav-lock,.boss-tool-status,.cd-record-kind')) {
     return <Chip {...props} variant="flat" size="sm" color="primary">{children(node)}</Chip>;
   }
-  if (node.matches('img.site-logo')) return <SiteLogo/>;
+  if (node.matches('.ms-logo')) return <SiteLogo reverse={node.classList.contains('ms-logo-reverse')}/>;
   if (tag === 'img' && props.src?.startsWith('/assets/') && props.width && props.height && !props.srcSet) {
     return <Image {...props} alt={props.alt || ''}/>;
   }
@@ -1110,7 +1110,7 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
       session.customerPermissions?.includes('customer.sia.own')) {
     customerAssistantRoot ??= createRoot(document.createElement('div'));
     customerAssistantRoot.render(<ScreenProvider>{createPortal(
-      <CustomerAssistant key={session.user.id} userId={session.user.id} path={path}/>, document.body
+      <CustomerAssistant key={session.user.id} userId={session.user.id} path={path} ui={ui}/>, document.body
     )}</ScreenProvider>);
   } else {
     cleanupCustomerAssistant();

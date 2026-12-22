@@ -5,7 +5,6 @@
 @import "./loading-skeleton.css";
 @import "./customer-workspace.css";
 @import "./customer-shell.css";
-@import "./customer-assistant.css";
 @source "./customer-assistant.jsx";
 @import "./customer-home.css";
 @import "./customer-profile.css";

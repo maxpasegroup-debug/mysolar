@@ -13,12 +13,13 @@ function page(res,{title,description,path,body,noindex=false,scripts=[]}){
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${e(title)} · MY Solar Solutions</title><meta name="description" content="${e(description)}">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/assets/app-mark.png" type="image/png" sizes="192x192">
+<link rel="icon" href="/assets/my-solar-icon.svg" type="image/svg+xml" sizes="any">
 <link rel="canonical" href="${e(config.origin+path)}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}"><meta property="og:url" content="${e(config.origin+path)}">
-<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/organization.css"><link rel="stylesheet" href="/energy-public.css">
+<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/organization.css"><link rel="stylesheet" href="/site-logo.css"><link rel="stylesheet" href="/energy-public.css">
 <script type="module" src="/dist/ui/site-scroll.js"></script>
 ${scripts.map(src=>`<script defer src="${e(src)}"></script>`).join('')}</head>
 <body class="solar-public-document"><a class="skip-link" href="#main">Skip to content</a>
-<header class="doc-navigation"><a class="doc-brand" href="/"><img class="site-logo" src="/assets/my-solar-logo.webp" width="648" height="216" alt="MY SOLAR" decoding="async"></a><nav aria-label="Main navigation"><a href="/catalogue">Products</a><a href="/companies">Solar businesses</a><a href="/#/distributor/login">Business login</a></nav></header>
+<header class="doc-navigation"><a class="doc-brand" href="/"><span class="ms-logo" dir="ltr" translate="no" role="img" aria-label="MY SOLAR SOLUTIONS"><img class="site-mark" src="/assets/my-solar-mark.svg" width="387" height="244" alt="" decoding="async"><span class="ms-logo-copy"><span>MY SOLAR</span><span>SOLUTIONS</span></span></span></a><nav aria-label="Main navigation"><a href="/catalogue">Products</a><a href="/companies">Solar businesses</a><a href="/#/distributor/login">Business login</a></nav></header>
 <main id="main" class="public-document" tabindex="-1"><header class="energy-masthead"><h1>${e(title)}</h1><p>${e(description)}</p></header><div class="doc-copy">${body}</div></main>
 <footer class="doc-navigation"><nav aria-label="Help and legal"><a href="/solar-basics">Learn solar</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>
 </body></html>`);

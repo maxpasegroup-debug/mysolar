@@ -12,11 +12,12 @@
 .public-marketplace :focus-visible {outline:3px solid #639321;outline-offset:3px}
 .mp-frame {min-height:100svh;display:flex;flex-direction:column}
 .mp-header,.mp-footer {padding:1rem max(1rem,4vw,calc((100vw - 94rem) / 2));display:flex;align-items:center;gap:clamp(.7rem,2vw,2rem);flex-wrap:wrap}
-.mp-header {background:var(--cd-frame);color:white}
+.mp-header {background:white;color:var(--cd-text)}
 .mp-header nav,.mp-footer nav {display:flex;align-items:center;flex-wrap:wrap;gap:1rem}
 .mp-header nav {margin-inline-start:auto}
 .mp-header a,.mp-footer a {color:inherit;text-decoration:none}
 .mp-header a:hover,.mp-footer a:hover,.mp-listing-title:hover {text-decoration:underline;text-underline-offset:3px}
+.mp-header .mp-brand:hover {text-decoration:none}
 .mp-brand {display:inline-flex;align-items:center;gap:.6rem;font-weight:750;letter-spacing:.02em}
 .mp-header .mp-login {background:var(--cd-accent);color:var(--cd-frame);border:none;padding:.5rem 1rem;font-weight:650}
 .mp-main {width:min(100%,104rem);margin-inline:auto;padding:clamp(1rem,2.5vw,2.5rem) clamp(1rem,4vw,5rem) clamp(2rem,4vw,5rem);flex:1}

@@ -1,5 +1,5 @@
 /* A non-modal, movable customer chat, outside the dashboard scroll containers. */
-.solar-dashboard-screen .customer-assistant {
+:is(.solar-dashboard-screen,.lp-active) .customer-assistant {
   position:fixed;z-index:45;box-sizing:border-box;
   font:500 14px/1.45 var(--dashboard-font);color:var(--dashboard-ink);
 }
@@ -18,7 +18,7 @@
   background:var(--dashboard-action);color:white;border-radius:50%;width:24px;height:24px;
   box-shadow:0 0 0 2px var(--dashboard-paper);
 }
-.solar-dashboard-screen .customer-assistant.ca-panel {
+:is(.solar-dashboard-screen,.lp-active) .customer-assistant.ca-panel {
   display:flex;flex-direction:column;overflow:hidden;
   border-radius:24px;background:var(--dashboard-floating-glass);
   backdrop-filter:var(--dashboard-blur);-webkit-backdrop-filter:var(--dashboard-blur);
@@ -104,4 +104,87 @@
 @media(max-width:760px) {
   .customer-assistant .ca-field input.ca-text {font-size:16px}
   .customer-assistant .ca-header {padding-block:9px}
+}
+
+/* The public page loads without the private workspace stylesheet. */
+.lp-active .customer-assistant.ca-public {
+  --dashboard-font:"Solar DM Sans",system-ui,sans-serif;
+  --dashboard-ink:var(--lp-ink);
+  --dashboard-muted:var(--lp-muted);
+  --dashboard-paper:#fff;
+  --dashboard-tile:var(--lp-sage);
+  --dashboard-action:var(--lp-action);
+  --dashboard-accent:var(--lp-gold);
+  --dashboard-glass:var(--lp-surface);
+  --dashboard-floating-glass:var(--lp-surface);
+  --dashboard-glass-shadow:0 0 0 1px var(--lp-line);
+  --dashboard-blur:none;
+  z-index:55;
+}
+.lp-active:has(.ph-mobile-open,dialog[open]) .customer-assistant.ca-public {display:none}
+.ca-public *, .ca-public *::before, .ca-public *::after {box-sizing:border-box}
+.ca-public button {display:inline-flex;align-items:center;cursor:pointer}
+.ca-public button:disabled {cursor:default}
+.ca-public .ca-launcher {
+  position:relative;display:flex;justify-content:center;cursor:grab;
+  border-radius:18px;background:transparent;padding:0;box-shadow:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+}
+.ca-public .ca-badge {
+  right:0;bottom:4%;width:29px;height:29px;
+  box-shadow:0 0 0 2px var(--lp-surface),0 4px 10px #123d1c36;
+}
+.ca-public .vc-mascot {
+  display:block;width:100%;height:100%;overflow:visible;pointer-events:none;
+  filter:drop-shadow(0 3px 5px #321e1230);
+}
+/* Face into the page from either edge. Keep gaze in screen coordinates. */
+.ca-public[data-face-left] .vc-mascot {transform:scaleX(-1);--ca-direction:-1}
+.ca-public .ca-header button,.ca-public .ca-send {
+  justify-content:center;flex:none;border-radius:50%;padding:0;
+}
+.ca-public .ca-header button {background:transparent}
+.ca-public .ca-header button:hover {background:#fff9}
+.ca-public .ca-identity .vc-ummukulsu-avatar {
+  flex:none;border-radius:50%;overflow:hidden;background:var(--lp-surface);
+}
+.ca-public .ca-choice {white-space:normal;line-height:1.3}
+.ca-public .ca-composer,.ca-public .ca-input,.ca-public .ca-input [data-slot=main-wrapper] {
+  display:flex;flex-direction:column;min-width:0;width:100%;margin:0;
+}
+.ca-public .ca-field,.ca-public .ca-field [data-slot=inner-wrapper] {
+  display:flex;align-items:center;width:100%;min-width:0;
+}
+.ca-public .ca-field input.ca-text {flex:1;width:100%}
+.ca-public .ca-log .ca-choice:hover {background:var(--lp-sage)}
+@media(max-width:600px) {
+  .ca-public .ca-badge {width:24px;height:24px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .ca-public .vc-mascot-head {
+    transform-origin:555px 560px;
+    transform:translateY(var(--head-nod,0px)) rotate(calc(10deg + var(--head-turn,0deg) * var(--ca-direction,1)));
+    transition:transform .32s cubic-bezier(.2,.7,.3,1) .035s;
+  }
+  .ca-public .vc-mascot-gaze {
+    transform:translate(calc(var(--look-x,0px) * var(--ca-direction,1)),var(--look-y,0px));
+    transition:transform .1s ease-out;
+  }
+  .ca-public .vc-mascot-arm {
+    transform-origin:829px 617px;
+    transform:rotate(var(--rest-arm,86deg));
+    transition:transform .5s ease;
+  }
+  .ca-public .vc-mascot-hand {
+    transform-origin:979px 506px;
+    transform:rotate(var(--rest-wrist,14deg));
+    transition:transform .4s ease;
+  }
+  .ca-public .vc-mascot[visibility=visible] .vc-mascot-arm {animation:ca-wave 1.6s ease-in-out}
+  .ca-public .vc-mascot[visibility=visible] .vc-mascot-hand {animation:ca-wave 1.45s ease-in-out}
+}
+@keyframes ca-wave {
+  0%,50% {transform:rotate(0)}
+  18%,43% {transform:rotate(-13deg)}
+  31% {transform:rotate(7deg)}
 }

@@ -185,7 +185,7 @@ export function CompanyRegistration({saved,navigate,setBusy}){
     });
   }
   return <Card shadow="none" className="signup-card cr-card" data-company-registration={done?'complete':step}>
-    <div className="signup-banner"><SiteLogo/>
+    <div className="signup-banner"><SiteLogo reverse/>
       <Button type="button" variant="flat" radius="full" size="sm" isIconOnly isDisabled={pending}
         aria-label={done?'Close':'Save and close'} data-company-close="" onPress={later}><X size={19}/></Button>
     </div>

@@ -21,6 +21,54 @@ const companyLink={label:'Find Solar Companies',href:'/vendors'};
 const supportLink={label:'Contact Us',href:'/support'};
 const choices=(text,...options)=>({text,options});
 
+export const visitorSuggestions=[
+  {label:'Explore solar products',topic:'catalogue'},
+  {label:'Find a distributor',topic:'companies'},
+  {label:'Get a quote',topic:'newQuote'},
+  {label:'Contact support',topic:'support'}
+];
+const equipment=[
+  {label:'Solar panels',topic:'panel',pattern:/\bpanels?\b|സോളാർ പാനൽ|पैनल/i},
+  {label:'Inverters',topic:'inverter',pattern:/\binverters?\b|ഇൻവെർട്ടർ|इन्वर्टर/i},
+  {label:'Batteries',topic:'battery',pattern:/\b(batter(y|ies)|storage)\b|ബാറ്ററി|बैटरी/i}
+];
+
+// Only a known product category can leave the public conversation. Never send a
+// visitor's message, contact information or record numbers to a search endpoint.
+export async function visitorReply({prompt,option,previous,api,signedIn=false}) {
+  const text=prompt.trim();
+  const selected=option || (/^[1-9]$/.test(text) && previous?.options?.[Number(text)-1]);
+  if(selected?.href)return choices('Open this page to continue.',selected);
+  const topic=selected?.topic || questionTopic(text);
+  const account=signedIn ? {label:'My workspace',href:'/customer/home'} : {label:'Customer sign in',href:'/customer/login'};
+  if(topic==='support')return choices('You can reach the MY SOLAR team through our support page.',supportLink);
+  if(!signedIn && /\b(sign[ -]?up|register|create (an? )?account)\b/i.test(text)){
+    return choices('Choose a customer account to request quotes and keep track of your solar project.',{label:'Create an account',href:'/register'},account);
+  }
+  if(topic==='companies')return choices('Search by district or PIN code and check whether the distributor covers your installation address.',companyLink);
+  if(topic==='newQuote' || (topic==='quotations' && !/\bmy\b/i.test(text))){
+    return choices('For a quote, choose a distributor who serves your area. Share your electricity use and roof details in the enquiry, then compare the replies in My Quotes.',companyLink,signedIn?quoteLink:account);
+  }
+  if(Object.hasOwn(records,topic) || /\b(log[ -]?in|sign[ -]?in|account|password)\b/i.test(text)){
+    return choices(signedIn?'Open your customer workspace to check your private records.':'Sign in to see your requests, quotes and order updates.',account,supportLink);
+  }
+  if(topic==='comparison')return choices('Compare model numbers, capacity, warranty terms and what installation includes. Ask the distributor about missing details.',catalogueLink,companyLink);
+  if(!selected && /\b(how|what|why|explain|work|works)\b/i.test(text) && ['storage','solar'].includes(topic)){
+    return choices('Panels turn sunlight into electricity. An inverter converts it for your home. A battery stores energy for later use. Ask the installer if your system supports backup during outages.',{label:'Learn about solar',href:'/solar-basics'},catalogueLink);
+  }
+  const product=equipment.find(item=>selected?selected.topic===item.topic:item.pattern.test(text));
+  if(product){
+    const more={label:'Browse '+product.label.toLowerCase(),href:'/search?search='+product.topic};
+    const result=await api('/public/products?kind=product&pageSize=3&search='+product.topic);
+    const matches=result.items.filter(item=>item?.id && typeof item.name==='string' && item.name.trim());
+    if(!matches.length)return choices('I couldn’t find published matches for '+product.label.toLowerCase()+'. You can browse all products or ask a local distributor.',catalogueLink,companyLink);
+    return choices('Here are some published listings. Open one to see the specifications.',
+      ...matches.slice(0,3).map(item=>({label:item.name,href:'/product?id='+encodeURIComponent(item.id)})),more);
+  }
+  if(['catalogue','solar','storage'].includes(topic))return choices('Which equipment would you like to explore?',...equipment,catalogueLink);
+  return choices(topic==='hello'?'What can I help you with?':'I can help you find products, get a quote or reach the MY SOLAR team.',...visitorSuggestions);
+}
+
 function questionTopic(text) {
   if (/\b(get|request|need|create|new|want|send)\b.*\b(quote|quotation|estimate|enquiry)\b/i.test(text) && !/\bmy\b/i.test(text)) return 'newQuote';
   if (/\b(compare|check|review)\b.*\b(quote|quotation)s?\b/i.test(text) && !/\bmy\b/i.test(text)) return 'comparison';

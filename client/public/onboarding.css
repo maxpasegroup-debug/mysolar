@@ -23,9 +23,8 @@ dialog.solar-signup {
   background:linear-gradient(90deg,#14221df0,transparent 85%),url(/assets/solar-energy-landscape.svg#still) center 62%/cover;
   color:#fff;font-size:14px;letter-spacing:.12em;font-weight:750;
 }
-.solar-signup .signup-banner .site-logo {
-  display:block;width:clamp(120px,32vw,144px);height:auto;box-sizing:border-box;
-  padding-inline:8px;background:#fffffff5;border-radius:10px;
+.solar-signup .signup-banner .ms-logo {
+  width:clamp(120px,32vw,144px);
 }
 .solar-signup .signup-banner button {display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;border:0;border-radius:50%;width:36px;min-width:36px;height:36px;min-height:36px;background:#ffffffe8;font:500 23px/1 var(--cd-font,"DM Sans",system-ui,sans-serif);color:var(--cd-frame,#232729)}
 .signup-body {padding:22px 30px 18px}
@@ -104,8 +103,8 @@ dialog:is(.auth-signin-dialog,.solar-signup):has(.account-scene)::backdrop {
   position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:center;flex:none;
   width:100%;background:white;min-height:0;padding:clamp(24px,4.3dvh,44px) 0 12px;
 }
-.account-scene .account-panel .solar-photo-brand .site-logo {
-  display:block;height:auto;width:clamp(110px,11vw,132px);padding:0;margin:0;
+.account-scene .account-panel .solar-photo-brand .ms-logo {
+  width:clamp(136px,12vw,160px);padding:0;margin:0;
 }
 .account-scene .account-panel .signup-banner .account-close {
   display:grid;place-items:center;position:absolute;inset-inline-end:10px;top:10px;
@@ -145,7 +144,7 @@ dialog:is(.auth-signin-dialog,.solar-signup):has(.account-scene)::backdrop {
   }
   .account-scene .account-panel {grid-column:1;grid-row:2;margin:0 var(--entry-gap) var(--entry-gap)}
   .account-scene .account-panel .signup-banner {padding:18px 0 8px}
-  .account-scene .account-panel .solar-photo-brand .site-logo {width:102px}
+  .account-scene .account-panel .solar-photo-brand .ms-logo {width:134px}
   .account-scene .account-panel h1 {font-size:33px;margin:12px auto 22px}
   .account-scene .account-panel .signup-heading h1 {max-width:none;font-size:30px}
   .account-scene .account-panel > :is(.signup-body,.solar-login-fields) {width:min(100% - 32px,318px)}

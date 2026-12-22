@@ -1,24 +1,26 @@
-// Generate the website and app assets from the original MY SOLAR SOLUTIONS artwork.
+// Render browser and install icons from the same artwork used by the website.
 import sharp from 'sharp';
-import {writeFile} from 'node:fs/promises';
+import {copyFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 
 const asset=name=>fileURLToPath(new URL('../client/public/assets/'+name,import.meta.url));
-const source=sharp(asset('my-solar-solutions-logo.png'));
-// Trim only the outer margins to fit the shared 3:1 logo slot.
-await source.clone().extract({left:137,top:80,width:1848,height:616})
-  .resize(648).webp({quality:94}).toFile(asset('my-solar-logo.webp'));
+// Keep older public URLs working for cached pages.
+const wordmark=sharp(asset('my-solar-header.svg'),{density:144});
+await wordmark.clone().resize(1043).webp({lossless:true}).toFile(asset('my-solar-logo.webp'));
+await wordmark.png().toFile(asset('my-solar-solutions-logo.png'));
+await copyFile(asset('my-solar-icon.svg'),asset('app-mark.svg'));
 
-// The square emblem sits to the left of the wordmark.
-const symbol=source.clone().extract({left:173,top:147,width:480,height:480});
+const symbol=sharp(asset('my-solar-icon.svg'),{density:144});
+const background='#103D25';
 function square(size){
   return symbol.clone().resize(size,size);
 }
 await square(192).png().toFile(asset('app-mark.png'));
 for(const [size,filename] of [[180,'apple-touch-icon.png'],[192,'app-192.png'],[512,'app-512.png']]){
-  const inner=Math.round(size*(size===512 ? 0.8 : 0.94));
+  // Inset the maskable artwork so a circular launcher mask preserves both peaks.
+  const inner=Math.round(size*(size===512 ? 0.8 : 1));
   const icon=await square(inner).png().toBuffer();
-  await sharp({create:{width:size,height:size,channels:3,background:'#ffffff'}})
+  await sharp({create:{width:size,height:size,channels:3,background}})
     .composite([{input:icon,gravity:'centre'}]).png().toFile(asset(filename));
 }
 

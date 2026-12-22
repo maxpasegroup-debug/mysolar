@@ -38,8 +38,8 @@ test('PWA: offline page and animation load from the public install cache, retry 
   await task;
   assert.deepEqual(w.events,['cached','skipWaiting']);
   const resources=[
-    '/offline.html','/offline.css','/dist/ui/offline.js','/assets/offline-hills.svg',
-    '/assets/fonts/dm-sans-latin.woff2','/favicon.ico','/assets/app-mark.png','/assets/my-solar-logo.webp'
+    '/offline.html','/site-logo.css','/offline.css','/dist/ui/offline.js','/assets/offline-hills.svg',
+    '/assets/fonts/dm-sans-latin.woff2','/favicon.ico','/assets/app-mark.png','/assets/my-solar-icon.svg','/assets/my-solar-mark.svg'
   ];
   assert.deepEqual([...w.stored.keys()],resources);
   for(const path of resources) assert.equal(await (await fetchEvent(w,path)).text(),path);

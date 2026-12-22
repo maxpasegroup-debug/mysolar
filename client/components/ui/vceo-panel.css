@@ -16,7 +16,7 @@ body.solar-dashboard-screen .sidebar:not(.vceo-sidebar) .vc-brand .brand-text sm
 .vc-ummukulsu-avatar {
   display:block;flex:none;overflow:hidden;border-radius:50%;background:var(--dashboard-accent);
 }
-.vc-brand > .vc-solar-mark {display:block;flex:none;width:38px;height:38px;max-width:none;border-radius:24%}
+.vc-brand > .vc-solar-mark {display:block;flex:none;width:38px;height:auto;max-width:none}
 body.solar-dashboard-screen .sidebar .nav-item > .icon.vc-ummukulsu-avatar {
   width:23px;height:23px;margin-inline:-3px;
 }

@@ -32,7 +32,7 @@ const Landing = (() => {
       <div class="lp-footer-shell">
         <div class="lp-footer-grid" data-lp-reveal>
           <div class="lp-footer-brand">
-            ${link('/', brand(), 'brand')}
+            ${link('/', PublicHeader.logo({reverse:true}), 'brand')}
             <p class="lp-footer-statement">One connected solar ecosystem.</p>
             <p class="lp-footer-description">A shared platform for the people choosing solar and the businesses making it happen.</p>
           </div>

@@ -110,6 +110,17 @@ body.solar-dashboard-screen .customer-desktop-shell #main > .page-heading {
   box-shadow: var(--dashboard-glass-shadow);
   color: var(--dashboard-ink);
 }
+.page-heading .notification-brand {
+  display: flex;
+  box-sizing: border-box;
+  width: clamp(136px, 14vw, 168px);
+  max-width: 100%;
+  height: auto;
+  flex: none;
+  padding: 10px 14px;
+  border-radius: var(--dashboard-tile-radius);
+  background: var(--dashboard-action);
+}
 .customer-desktop-shell #main > .page-heading .eyebrow {
   display: flex;
   align-items: center;

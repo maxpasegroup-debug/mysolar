@@ -2,15 +2,14 @@
 
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {Button, Card, Form, Input, Spinner} from '@heroui/react';
-import {ArrowUp, ArrowUpRight, ChevronRight, FileText, GripVertical, MessageCircle, Package, PanelsTopLeft, Plus, ReceiptText, X} from 'lucide-react';
+import {ArrowUp, ArrowUpRight, ChevronRight, FileText, GripVertical, Headphones, MapPin, MessageCircle, Package, PanelsTopLeft, Plus, ReceiptText, X} from 'lucide-react';
 import {UmmukulsuAvatar} from './ummukulsu-avatar.jsx';
-import {ui} from './vceo-copy.js';
 import {useInterfaceLanguage} from './interface-language.js';
-import {customerReply, suggestions} from './customer-assistant.js';
+import {customerReply, suggestions, visitorReply, visitorSuggestions} from './customer-assistant.js';
 
 const corner={x:1,y:1};
 const clamp=value=>Math.min(1,Math.max(0,value));
-const icons={catalogue:PanelsTopLeft,newQuote:FileText,quotations:ReceiptText,orders:Package};
+const icons={catalogue:PanelsTopLeft,newQuote:FileText,quotations:ReceiptText,orders:Package,companies:MapPin,support:Headphones};
 
 function viewport() {
   const visual=window.visualViewport;
@@ -25,13 +24,16 @@ function viewport() {
 }
 
 // A relative position keeps the handle on-screen when the phone rotates or its keyboard opens.
-function useChatPosition(open,path) {
+function useChatPosition(open,path,landing) {
   const [bounds,setBounds]=useState(viewport);
   const [position,setPosition]=useState(corner);
   const gesture=useRef(null);
   const moved=useRef(false);
-  const width=Math.min(open?366:60,bounds.width);
-  const height=Math.min(open?506:60,bounds.height);
+  const size=landing ? (bounds.width<600?94:128) : 60;
+  const panelHeight=landing?454:506;
+  const height=Math.min(open?panelHeight:size,bounds.height);
+  const handleWidth=landing?height*1020/1260:size;
+  const width=Math.min(open?366:handleWidth,bounds.width);
   const dx=bounds.width-width,dy=bounds.height-height;
   const style={width,height,left:bounds.left+dx*position.x,top:bounds.top+dy*position.y};
 
@@ -92,32 +94,33 @@ function useChatPosition(open,path) {
     event.preventDefault();
     setPosition(offset?{x:clamp(position.x+offset[0]/(dx||1)),y:clamp(position.y+offset[1]/(dy||1))}:corner);
   }
-  return {style,begin,moveKey,moved};
+  return {style,begin,moveKey,moved,faceLeft:position.x>.5};
 }
 
 const translate=key=>window.CustomerLocale.text(key);
 
-export function CustomerAssistant({userId,path}) {
+export function CustomerAssistant({userId,path,ui=translate,landing=false,children}) {
   useInterfaceLanguage();
   const [open,setOpen]=useState(false);
-  const [state,setState]=useState('idle');
+  const [state,setState]=useState(landing?'ready':'idle');
   const [turns,setTurns]=useState([]);
   const [draft,setDraft]=useState('');
   const [pending,setPending]=useState(false);
   const launcher=useRef(null),input=useRef(null),log=useRef(null);
   const request=useRef(null);
-  const {style,begin,moveKey,moved}=useChatPosition(open,path);
+  const {style,begin,moveKey,moved,faceLeft}=useChatPosition(open,path,landing);
+  const widget=landing?'customer-assistant ca-public':'customer-assistant';
   const title=ui('Talk to Ummukulsu');
 
   useEffect(()=>()=>request.current?.abort(),[]);
   useEffect(()=>{
-    if(!open || state!=='idle') return;
+    if(landing || !open || state!=='idle') return;
     const controller=new AbortController();
     window.Account.api('/customer/sia/status','GET',undefined,{signal:controller.signal}).then(result=>{
       if(!controller.signal.aborted) setState(result.enabled?'ready':'disabled');
     }).catch(()=>{if(!controller.signal.aborted)setState('error');});
     return ()=>controller.abort();
-  },[open,state]);
+  },[open,state,landing]);
   useLayoutEffect(()=>{
     if(open && log.current) log.current.scrollTop=log.current.scrollHeight;
   },[open,turns,pending]);
@@ -137,7 +140,7 @@ export function CustomerAssistant({userId,path}) {
   }
   async function send(prompt,option) {
     const text=prompt.trim();
-    if(!text || request.current || state!=='ready' || window.Account.user?.id!==userId) return;
+    if(!text || request.current || state!=='ready' || (!landing && window.Account.user?.id!==userId)) return;
     const previous=turns.at(-1)?.answer;
     const controller=new AbortController();
     request.current=controller;
@@ -146,15 +149,19 @@ export function CustomerAssistant({userId,path}) {
     const api=(url,method='GET',body)=>window.Account.api(url,method,body,{signal:controller.signal,timeout:20000});
     let answer;
     try {
-      answer=await customerReply({prompt:text,option,previous,api});
+      const question={prompt:text,option,previous,api};
+      answer=landing
+        ? await visitorReply({...question,signedIn:window.Account.user?.accountType==='customer'})
+        : await customerReply(question);
     } catch (error) {
       if(controller.signal.aborted) return;
-      answer={text:error.retryAfter?'Please wait a moment before asking again.':'I couldn’t load that information. Please try again.',retry:true};
+      answer={text:error.retryAfter?'Please wait a moment before asking again.':'I couldn’t load that information. Please try again.',retry:true,
+        options:landing?[{label:'Browse the catalogue',href:'/search'}]:undefined};
     }
     if(controller.signal.aborted) return;
     request.current=null;
     setPending(false);
-    if(window.Account.user?.id!==userId) {
+    if(!landing && window.Account.user?.id!==userId) {
       setTurns([]);setState('disabled');return;
     }
     setTurns(old=>[...old.slice(0,-1),{text,answer,option}]);
@@ -162,7 +169,8 @@ export function CustomerAssistant({userId,path}) {
   function follow(option) {
     if(option.href) {
       setOpen(false);
-      window.Account.navigate(option.href);
+      if(['/support','/solar-basics'].includes(option.href)) window.location.assign(option.href);
+      else window.Account.navigate(option.href);
     } else {
       void send(option.id?option.label:translate(option.label),option);
     }
@@ -180,18 +188,18 @@ export function CustomerAssistant({userId,path}) {
     })}</div>;
   }
 
-  if(!open) return <div className="customer-assistant ca-handle" style={style}
+  if(!open) return <div className={widget+' ca-handle'} style={style} data-face-left={landing && faceLeft ? true : undefined}
     onPointerDownCapture={begin} onKeyDownCapture={moveKey}>
-    <Button ref={launcher} isIconOnly radius="full" type="button" className="ca-launcher"
+    <Button ref={launcher} isIconOnly radius="full" type="button" className="ca-launcher" disableRipple={landing}
       aria-label={title} title={title} aria-haspopup="dialog" aria-expanded={false}
       aria-description="Drag or use the arrow keys to move. Home returns to the bottom corner."
       onPress={event=>{if(!moved.current || ['keyboard','virtual'].includes(event.pointerType))setOpen(true);}}>
-      <UmmukulsuAvatar size={54}/>
+      {children ?? <UmmukulsuAvatar size={54}/>}
       <span className="ca-badge"><MessageCircle size={15} strokeWidth={2.3} aria-hidden="true"/></span>
     </Button>
   </div>;
 
-  return <Card shadow="none" className="customer-assistant ca-panel" style={style} role="dialog" aria-label={title}
+  return <Card shadow="none" className={widget+' ca-panel'} style={style} role="dialog" aria-label={title}
     onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();close();}}}>
     <div className="ca-header">
       <div className="ca-handle ca-identity" onPointerDownCapture={begin}>
@@ -213,7 +221,7 @@ export function CustomerAssistant({userId,path}) {
       </>}
       {state==='ready' && <>
         <p className="ca-reply">Hi, I’m Ummukulsu. How can I help?</p>
-        {!turns.length && options(suggestions)}
+        {!turns.length && options(landing?visitorSuggestions:suggestions)}
         {turns.map(({text,answer,option},index)=><div key={index} className="ca-turn">
           <p className="ca-question" dir="auto">{text}</p>
           {answer && <p className="ca-reply" dir="auto">{answer.text}</p>}

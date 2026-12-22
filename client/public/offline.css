@@ -23,7 +23,7 @@ main {
     max(env(safe-area-inset-bottom),calc(var(--landscape)*.52 + 1rem)) max(20px,env(safe-area-inset-left));
   background:url("/assets/offline-hills.svg") center bottom / 100% var(--landscape) no-repeat;
 }
-.site-logo {display:block;width:clamp(116px,11vw,148px);height:auto}
+.ms-logo {width:clamp(116px,11vw,148px);height:auto}
 section {align-self:center;min-width:0;padding-block:clamp(14px,3svh,44px)}
 #offline-art {
   width:min(82vw,43svh,380px);
@@ -65,7 +65,7 @@ p {margin:0 auto;text-wrap:balance}
     padding-top:max(16px,env(safe-area-inset-top));
     padding-bottom:max(env(safe-area-inset-bottom),calc(var(--landscape)*.42 + .5rem));
   }
-  .site-logo {width:118px}
+  .ms-logo {width:118px}
   section {padding-block:8px}
   h1 {font-size:clamp(2.4rem,min(5vw,8svh),3.25rem)}
   #reconnect p {margin-block:10px 20px}
@@ -73,7 +73,7 @@ p {margin:0 auto;text-wrap:balance}
 }
 @media (max-height:580px) {
   main {--landscape:min(28vw,22svh);padding-top:max(12px,env(safe-area-inset-top))}
-  .site-logo {width:100px}
+  .ms-logo {width:100px}
   #offline-art {width:32svh;margin-bottom:-7svh}
   h1 {font-size:2rem}
   #reconnect p,.note {margin-block:10px 0}

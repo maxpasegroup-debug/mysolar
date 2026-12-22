@@ -53,7 +53,7 @@ function focusPose(svg,x,y,turn,arm,wrist) {
   svg.style.setProperty('--rest-wrist',wrist+'deg');
 }
 
-function useMascotGaze(root,field,atInput,landing,reading,faceForward=false) {
+function useMascotGaze(root,{field,atInput,landing,reading,faceForward,tracking}) {
   useEffect(()=>{
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const svg=root.current;
@@ -90,6 +90,14 @@ function useMascotGaze(root,field,atInput,landing,reading,faceForward=false) {
       const point=caret ? field.current && caretPoint(field.current) : target;
       if (!point) return rest();
       const box=(atInput && landing.current ? landing.current : svg).getBoundingClientRect();
+      if (tracking) {
+        if (!box.width) return;
+        // Ease into the limits of the eye sockets, even near a screen edge.
+        const x=Math.tanh((point.x-box.left-box.width*.52)/Math.max(120,innerWidth*.35));
+        const y=Math.tanh((point.y-box.top-box.height*.29)/Math.max(110,innerHeight*.4));
+        focusPose(svg,x*16,y*12,x*11,82-x*10,8);
+        return;
+      }
       const clamp=n=>Math.max(-1,Math.min(1,n));
       const rangeX=atInput && field.current ? Math.max(180,field.current.clientWidth*.85) : innerWidth*.55;
       const x=clamp((point.x-box.left-box.width*.52)/rangeX);
@@ -122,8 +130,10 @@ function useMascotGaze(root,field,atInput,landing,reading,faceForward=false) {
     window.addEventListener('blur',reset,options);
     document.addEventListener('visibilitychange',reset,options);
     reduced.addEventListener('change',reset,options);
-    for (const name of ['input','selectionchange','focusin','scroll']) {
-      document.addEventListener(name,followCaret,{...options,capture:true});
+    if(field) {
+      for (const name of ['input','selectionchange','focusin','scroll']) {
+        document.addEventListener(name,followCaret,{...options,capture:true});
+      }
     }
     reset();
     return ()=>{
@@ -131,7 +141,13 @@ function useMascotGaze(root,field,atInput,landing,reading,faceForward=false) {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
     };
-  },[root,field,atInput,landing,reading,faceForward]);
+  },[root,field,atInput,landing,reading,faceForward,tracking]);
+}
+
+export function SupportMascot() {
+  const root=useRef(null);
+  useMascotGaze(root,{tracking:true});
+  return <UmmukulsuMascot root={root}/>;
 }
 
 // Keep a single portal target throughout the trip. Moving its container leaves
@@ -145,7 +161,7 @@ export function MascotJourney({headingHost,welcome,onPortrait,landing,field,atIn
   const [position,setPosition]=useState('home');
   const faceForward=Boolean(welcome && !atInput && position==='home');
   const notes=useNoteTaking(field,atInput,reading,position==='input');
-  useMascotGaze(root,field,atInput,landing,reading,faceForward);
+  useMascotGaze(root,{field,atInput,landing,reading,faceForward});
   useLayoutEffect(()=>{
     carrier.className='vc-mascot-carrier';
     return ()=>carrier.remove();
@@ -180,8 +196,7 @@ export function MascotJourney({headingHost,welcome,onPortrait,landing,field,atIn
 
 export function VoiceMascot({reading,lipSource,tempo}) {
   const root=useRef(null);
-  const empty=useRef(null);
-  useMascotGaze(root,empty,false,empty,reading);
+  useMascotGaze(root,{reading});
   useLayoutEffect(()=>{
     if (tempo) return animateDance(root.current,tempo);
   },[tempo]);

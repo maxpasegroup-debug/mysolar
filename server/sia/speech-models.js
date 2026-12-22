@@ -58,9 +58,9 @@ async function isValid(target,file) {
   return true;
 }
 
-async function download(model,file,target) {
+async function verifyOrInstall(model,file,target,install) {
   if (await isValid(target,file)) return;
-  if (process.env.SIA_VOICE_DOWNLOAD === 'false') throw new Error('voice_model_missing');
+  if (!install || process.env.SIA_VOICE_DOWNLOAD === 'false') throw new Error('voice_model_missing');
   await mkdir(path.dirname(target),{recursive:true});
   const headers = process.env.HF_TOKEN ? {Authorization:'Bearer ' + process.env.HF_TOKEN} : {};
   const url = 'https://huggingface.co/' + model.repo + '/resolve/' + model.revision + '/' + file.remote;
@@ -88,14 +88,14 @@ async function download(model,file,target) {
 
 // Only the pinned manifest decides which files can be fetched. A language code
 // from a request is never interpolated into a URL or a file path.
-export async function ensureSpeechModel(language = 'en') {
+export async function ensureSpeechModel(language = 'en', {install=false}={}) {
   for (const group of groupsFor(language)) {
     const dir = speechModelDir(group);
     const model = manifest[group];
     for (const file of model.files) {
       const target = path.join(dir,file.name);
       if (!inFlight.has(target)) {
-        inFlight.set(target,download(model,file,target).finally(() => inFlight.delete(target)));
+        inFlight.set(target,verifyOrInstall(model,file,target,install).finally(() => inFlight.delete(target)));
       }
       await inFlight.get(target);
     }

@@ -45,13 +45,18 @@ try{
  connection.pathname='/mysolar_test_phase1';
  process.stdout.write('Isolated local PostgreSQL ready. Running tests; credentials are kept in memory.\n');
  const testEnv={...process.env,NODE_ENV:'test',DATABASE_URL:connection.href,TEST_DATABASE_URL:connection.href,SIA_PROVIDER:'disabled'};
- for(const name of ['GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','AUTH_PIN_PEPPER','DATA_ENCRYPTION_KEY','AUTH_REQUIRE_VERIFIED_EMAIL','AUTH_REQUIRE_PRIVILEGED_MFA','RESEND_API_KEY','SMTP_HOST','SMTP_USER','SMTP_PASSWORD','MAIL_FROM','SIA_API_KEY','SIA_PROVIDER_URL','SIA_MODEL','SESSION_SECRET','RAZORPAY_BILLING_MODE','RAZORPAY_KEY_ID','RAZORPAY_KEY_SECRET','RAZORPAY_WEBHOOK_SECRET','RAZORPAY_LIVE_ENABLED','FILE_SCAN_URL','FILE_SCAN_KEY','OPS_ALERT_RECIPIENT','OPS_ALERTS_ENABLED','STAGING_MODE','STAGING_ACCESS_USER','STAGING_ACCESS_PASSWORD','STAGING_EMAIL_RECIPIENTS'])delete testEnv[name];
+ for(const name of ['GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','AUTH_PIN_PEPPER','DATA_ENCRYPTION_KEY','AUTH_REQUIRE_VERIFIED_EMAIL','AUTH_REQUIRE_PRIVILEGED_MFA','RESEND_API_KEY','SMTP_HOST','SMTP_USER','SMTP_PASSWORD','MAIL_FROM','UMMUKULSU_LOCAL_LLM','UMMUKULSU_PYTHON','SESSION_SECRET','RAZORPAY_BILLING_MODE','RAZORPAY_KEY_ID','RAZORPAY_KEY_SECRET','RAZORPAY_WEBHOOK_SECRET','RAZORPAY_LIVE_ENABLED','FILE_SCAN_URL','FILE_SCAN_KEY','OPS_ALERT_RECIPIENT','OPS_ALERTS_ENABLED','STAGING_MODE','STAGING_ACCESS_USER','STAGING_ACCESS_PASSWORD','STAGING_EMAIL_RECIPIENTS'])delete testEnv[name];
  testEnv.SESSION_SECRET=randomBytes(48).toString('hex');testEnv.APP_ORIGIN='http://localhost:3000';testEnv.DATABASE_SSL='disable';
  const result=spawnSync(process.execPath,['--test','--test-concurrency=2','--test-timeout=180000',...specs],{windowsHide:true,stdio:'inherit',env:testEnv});
  process.exitCode=result.status??1;
 }finally{
- if(started)run('pg_ctl',['-D',cluster,'-m','fast','-w','stop']);
- if(needsPrivateDisk)await unlink(cluster);
- await rm(scratch,{recursive:true});
+ // The checkout may have been unmounted while a disposable cluster was running.
+ // Use the actual private directory for shutdown, independent of its symlink.
+ if(started)run('pg_ctl',['-D',needsPrivateDisk?resolve(scratch,'data'):cluster,'-m','fast','-w','stop'],{cwd:scratch});
+ try{
+   if(needsPrivateDisk)await unlink(cluster).catch(error=>{if(error.code!=='ENOENT')throw error;});
+ }finally{
+   await rm(scratch,{recursive:true});
+ }
  process.stdout.write((started?'Local test cluster stopped.':'Local test cluster did not start.')+' Railway production was not used.\n');
 }

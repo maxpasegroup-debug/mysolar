@@ -52,13 +52,13 @@ async function encodeAudio(recording) {
 
 // The single microphone button always edits a draft. Live conversation
 // owns its longer-lived microphone separately from the shared speech player.
-export function useVoice(active, setDraft, setError, account, base, allowCohere, status, chatKey,initialLanguage=null) {
+export function useVoice(active, setDraft, setError, account, base, status, chatKey,initialLanguage=null) {
   const allowServerSpeech = Boolean(status?.voiceReplies);
   const [preference,setLanguage] = useState(initialLanguage);
-  const canRecord = Boolean(allowCohere && navigator.mediaDevices?.getUserMedia &&
+  const canRecord = Boolean(status?.voiceTranscriber==='whisper' && navigator.mediaDevices?.getUserMedia &&
     (setDraft ? window.MediaRecorder && window.OfflineAudioContext : window.AudioContext && window.AudioWorkletNode));
   const language = preference === 'ml-IN' ? preference :
-    canRecord && preference !== 'en-IN' ? 'cohere' : 'en-IN';
+    canRecord && preference !== 'en-IN' ? 'whisper' : 'en-IN';
   const [listening,setListening] = useState('');
   const [elapsed,setElapsed] = useState(0);
   const [speaking,setSpeaking] = useState(null);
@@ -156,7 +156,7 @@ export function useVoice(active, setDraft, setError, account, base, allowCohere,
   const warm = useCallback((text,target)=>{
     if (!active || !status?.voicePreload || !allowServerSpeech || document.hidden ||
         navigator.connection?.saveData || playback.current) return;
-    const plan = readPlan(text,target,status,document.documentElement.lang);
+    const plan = readPlan(text,target,status,document.documentElement.lang,!setDraft);
     if (!plan.clips.length) return;
     const revision = preloadRevision.current;
     let job;
@@ -171,22 +171,21 @@ export function useVoice(active, setDraft, setError, account, base, allowCohere,
     };
   },[active,status,allowServerSpeech,loader,account,base,chatKey,setDraft]);
 
-  async function speakServer(token,plan) {
+  function speakServer(token,plan) {
     token.loader=setTimeout(()=>{
       if (playback.current===token) setPreparing(token.id);
     },200);
-    try {
-      const live=!setDraft;
-      const thinking=live && plan.clips.length>1 && status?.voicePauses;
-      if (thinking) {
-        token.audio=new Audio();
-        pauses.prepare(account,base);
-      }
-      token.buffer=createSectionBuffer(plan.clips,
-        clip=>loader.get(account,base,plan.language,clip,true,live),loader.abort);
-      const blob=await token.buffer.prepare(thinking ?
-        (job,previous)=>pauses.waitForSection(token,job,previous) : null);
+    const live=!setDraft;
+    const thinking=live && plan.clips.length>1 && status?.voicePauses;
+    if (thinking) pauses.prepare(account,base);
+    token.buffer=createSectionBuffer(plan.clips,
+      clip=>loader.get(account,base,plan.language,clip,true,live),loader.abort);
+    const wait=thinking ? (job,previous)=>pauses.waitForSection(token,job,previous) : null;
+    async function playNext() {
+      const blob=live ? await token.buffer.next(wait) : await token.buffer.prepare();
       if (playback.current!==token) return;
+      if (!blob) return finishPlayback(token);
+      if (token.url) URL.revokeObjectURL(token.url);
       token.url=URL.createObjectURL(blob);
       const audio=token.audio || new Audio(token.url);
       if (token.audio) audio.src=token.url;
@@ -197,15 +196,19 @@ export function useVoice(active, setDraft, setError, account, base, allowCohere,
         }
         finishPlayback(token,audio.error || true);
       };
-      audio.onended=()=>finishPlayback(token);
+      audio.onended=()=>{
+        if (playback.current!==token) return;
+        if (!live) return finishPlayback(token);
+        setLipSource(null);
+        playNext().catch(error=>finishPlayback(token,error));
+      };
       await audio.play();
       if (playback.current!==token) return;
       setLipSource({audio,blob,levels});
       clearTimeout(token.loader);
       setPreparing(null);
-    } catch (error) {
-      finishPlayback(token,error);
     }
+    return playNext().catch(error=>finishPlayback(token,error));
   }
 
   function speak(id,text,targetLanguage,onEnded) {
@@ -214,7 +217,7 @@ export function useVoice(active, setDraft, setError, account, base, allowCohere,
     silence();
     if (stop) return;
     setError('');
-    const plan = readPlan(text,targetLanguage,status,document.documentElement.lang);
+    const plan = readPlan(text,targetLanguage,status,document.documentElement.lang,!setDraft);
     const token = {id,onEnded};
     playback.current = token;
     setSpeaking(id);
@@ -229,9 +232,9 @@ export function useVoice(active, setDraft, setError, account, base, allowCohere,
       return setError(unsupportedLanguage);
     }
     try {
-      const voices = window.speechSynthesis.getVoices();
+      const voices = window.speechSynthesis.getVoices().filter(item=>item.localService===true);
       const {voice,locale} = localVoice(voices,plan.language);
-      if (!voice && voices.length) {
+      if (!voice) {
         silence();
         return setError(unsupportedLanguage);
       }
@@ -305,7 +308,7 @@ export function useVoice(active, setDraft, setError, account, base, allowCohere,
         try {
           const pcm = await encodeAudio(new Blob(chunks,{type:recorder.mimeType}));
           if (recognition.current !== session) return;
-          const result = await account.api(base+'/transcribe','POST',{pcm,expectedProvider:'cohere',confirm:true},
+          const result = await account.api(base+'/transcribe','POST',{pcm,expectedProvider:'whisper',confirm:true},
             {signal:session.controller.signal});
           if (recognition.current !== session) return;
           const value = [original.trimEnd(),result.text].filter(Boolean).join(' ');
@@ -348,14 +351,18 @@ export function useVoice(active, setDraft, setError, account, base, allowCohere,
     if (recognition.current) return;
     silence();
     setError('');
-    if (language==='cohere') return record(original);
+    if (language==='whisper') return record(original);
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!window.isSecureContext || !Recognition) {
       setError('Live dictation is unavailable. Try another voice option or type your message.');
       return;
     }
     let input;
-    try { input = new Recognition(); }
+    try {
+      input = new Recognition();
+      if (!('processLocally' in input)) return setError('On-device dictation is unavailable. Try recording or type your message.');
+      input.processLocally = true;
+    }
     catch { return setError(errors['audio-capture']); }
     const session = {input,original,heard:false};
     recognition.current = session;

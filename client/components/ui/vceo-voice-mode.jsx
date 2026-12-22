@@ -1,7 +1,8 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {Button,Modal,ModalBody,ModalContent,ModalHeader} from '@heroui/react';
-import {AudioLines,Music,Music2,X} from 'lucide-react';
-import {needsVoiceTranslation,voiceLanguage} from '../../../shared/voice-language.js';
+import {Button,ButtonGroup,Modal,ModalBody,ModalContent,ModalHeader} from '@heroui/react';
+import {AudioLines,Captions,Music,Music2,X} from 'lucide-react';
+import {needsVoiceTranslation,voiceCommand,voiceConfirmations,voiceLanguage} from '../../../shared/voice-language.js';
+import {findChatLanguage} from '../../../shared/chat-languages.js';
 import {ui} from './vceo-copy.js';
 import {VoiceMascot} from './vceo-mascot.jsx';
 import {spokenReply,voiceMeter} from './vceo-playback.js';
@@ -9,27 +10,40 @@ import {isEcho,liveDictation,liveRecording} from './vceo-live-input.js';
 import {useVoice} from './vceo-voice.js';
 
 const labels={listening:'Listening…',speaking:'Speaking…',connecting:'Starting…',
-  thinking:'Ummukulsu is replying…',dancing:'Music detected',error:'Voice mode'};
+  transcribing:'Transcribing…',thinking:'Ummukulsu is replying…',dancing:'Music detected',error:'Voice mode'};
 const greeting='How can I help today?';
+const languages=[['auto','Auto'],['en','English'],['ml','മലയാളം']];
+const locales={ml:'ml-IN',en:'en-IN',zh:'zh-CN','zh-Hant':'zh-TW',hi:'hi-IN',ta:'ta-IN',kn:'kn-IN',te:'te-IN'};
 
-export function VoiceMode({account,base,status,chatKey,allowCohere,allowTranslation,onQuestion,onClose}) {
+export function VoiceMode({account,base,status,chatKey,allowTranslation,onQuestion,onClose}) {
   const [phase,setPhase]=useState('connecting');
   const [problem,setProblem]=useState('');
   const [shortcut,setShortcut]=useState(null);
   const [attempt,retry]=useState(0);
+  const [preference,setPreference]=useState('auto');
+  const choices=languages.some(([code])=>code===preference) ? languages :
+    [...languages.slice(0,2),[preference,findChatLanguage(preference).native]];
+  const preferred=useRef('auto');
+  const [showCaptions,setShowCaptions]=useState(false);
+  const [caption,setCaption]=useState('');
   const session=useRef(null);
   const tempo=useRef(null);
   const latest=useRef(null);
-  const local=status?.voiceTranscriber==='whisper';
   const voice=useVoice(true,null,message=>session.current?.playbackError(message),
-    account,base,allowCohere || local,status,chatKey);
-  const transcriber=voice.canRecord ? (local ? 'whisper' : 'cohere') : null;
+    account,base,status,chatKey);
+  const transcriber=voice.canRecord ? 'whisper' : null;
   const locale=navigator.language || 'en-IN';
   const Recognition=window.SpeechRecognition || window.webkitSpeechRecognition;
   const state=voice.lipSource ? 'speaking' : phase;
   // Keep the same microphone when the first reply creates a saved thread.
   // Every subsequent question uses the latest thread and access settings.
   useLayoutEffect(()=>{latest.current={voice,onQuestion,onClose,shortcut};});
+
+  function selectLanguage(code) {
+    preferred.current=code;
+    setPreference(code);
+    session.current?.setLanguage(code);
+  }
 
   function close() {
     session.current?.stop();
@@ -46,7 +60,8 @@ export function VoiceMode({account,base,status,chatKey,allowCohere,allowTranslat
     let meter;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     let turn,reply='',echoUntil=0,noticeTimer;
-    let dictation,transcribing=false,releasePrompt;
+    let dictation,transcribing=false,releasePrompt,releaseConfirmation;
+    const inputLocale=()=>preferred.current==='auto' ? locale : locales[preferred.current] || preferred.current;
     let lastLanguage=voiceLanguage('',document.documentElement.lang || locale);
     function cancelTurn() {
       turn?.abort();
@@ -58,6 +73,7 @@ export function VoiceMode({account,base,status,chatKey,allowCohere,allowTranslat
       controller.abort();
       tempo.current=null;
       releasePrompt?.();
+      releaseConfirmation?.();
       clearTimeout(noticeTimer);
       cancelTurn();
       meter?.clear();
@@ -84,6 +100,7 @@ export function VoiceMode({account,base,status,chatKey,allowCohere,allowTranslat
     function playing() {return Boolean(latest.current.voice.lipSource);}
     function audible() {return playing() || performance.now()<echoUntil ? reply : '';}
     function speakAnswer(request,language) {
+      setCaption(reply);
       latest.current.voice.speak(crypto.randomUUID(),reply,language,()=>{
         if (request.signal.aborted) return;
         echoUntil=performance.now()+650;
@@ -98,6 +115,7 @@ export function VoiceMode({account,base,status,chatKey,allowCohere,allowTranslat
       if (dancing===Boolean(beat)) return;
       if (beat) {
         dictation?.suspend();
+        setCaption('');
         setProblem('');
         setPhase('dancing');
         const prompt=ui(greeting,lastLanguage);
@@ -124,6 +142,7 @@ export function VoiceMode({account,base,status,chatKey,allowCohere,allowTranslat
       speakAnswer(request,reply===greeting ? 'en' : lastLanguage);
     }
     function preview(text,final) {
+      if (!playing()) setCaption(text);
       if (!playing() || isEcho(text,reply)) return;
       if (final || text.trim().split(/\s+/u).length>=2) {
         echoUntil=performance.now()+650;
@@ -148,7 +167,13 @@ export function VoiceMode({account,base,status,chatKey,allowCohere,allowTranslat
       setPhase('thinking');
       const request=turn=new AbortController();
       try {
-        const language=voiceLanguage(text,hint);
+        const command=voiceCommand(text);
+        if (command) {
+          text=command.text;
+          selectLanguage(command.language);
+        }
+        setCaption(text);
+        const language=preferred.current==='auto' ? voiceLanguage(text,hint) : preferred.current;
         lastLanguage=language;
         const result=await latest.current.onQuestion(text,request,language);
         if (request.signal.aborted) return;
@@ -160,7 +185,9 @@ export function VoiceMode({account,base,status,chatKey,allowCohere,allowTranslat
         // Never send local company records, drafts or review forms to the
         // translator. Only provider answers and public greetings may use it.
         const providerAnswer=Boolean(result.provider && result.text);
-        if (allowTranslation && (providerAnswer || result.source==='MY SOLAR') &&
+        // Language confirmations are already authored in the requested
+        // language, including those that share the Latin alphabet.
+        if (!command && allowTranslation && (providerAnswer || result.source==='MY SOLAR') &&
             needsVoiceTranslation(reply,language,providerAnswer)) {
           const translated=await account.api(base+'/translate','POST',
             {text:reply,language,voiceMode:true},{signal:request.signal});
@@ -177,13 +204,19 @@ export function VoiceMode({account,base,status,chatKey,allowCohere,allowTranslat
       latest.current.onClose();
     }
     function hidden() {if (document.hidden) leave();}
-    session.current={stop,playbackError};
+    session.current={stop,playbackError,setLanguage(code) {
+      lastLanguage=code==='auto' ? voiceLanguage('',locale) : code;
+      dictation?.setLanguage(inputLocale());
+    }};
     setPhase('connecting');
     setProblem('');
     document.addEventListener('visibilitychange',hidden,{signal});
     window.addEventListener('pagehide',leave,{signal});
     const input={signal,fail,submit,preview,notice,playing,audible,music,busy:()=>turn || transcribing,ready:()=>{
       if (!signal.aborted && !turn && !tempo.current) setPhase('listening');
+      // Preload only the fixed public acknowledgement after microphone access.
+      if (!signal.aborted && !releaseConfirmation && status?.voiceLanguages?.includes('ml'))
+        releaseConfirmation=latest.current.voice.warm(voiceConfirmations.ml,'ml');
     }};
     // Let a development remount or immediate close cancel before asking
     // for permission. Only the waveform button opens this dialog.
@@ -193,7 +226,7 @@ export function VoiceMode({account,base,status,chatKey,allowCohere,allowTranslat
       if (!window.isSecureContext || !voice.canSpeak || (!transcriber && !Recognition))
         return fail('Voice mode needs microphone and speech support. Try another browser.');
       if (!transcriber) {
-        dictation=liveDictation(Recognition,locale,input);
+        dictation=liveDictation(Recognition,inputLocale(),input);
         if (signal.aborted || !navigator.mediaDevices?.getUserMedia || !window.AudioContext || !window.AudioWorkletNode) return;
       }
       void liveRecording({...input,level:rms=>{
@@ -202,11 +235,12 @@ export function VoiceMode({account,base,status,chatKey,allowCohere,allowTranslat
           meter.draw(7*rms,performance.now());
         }
       },transcribe:transcriber && (async pcm=>{
-        if (!turn) setPhase('thinking');
+        if (!turn) {setCaption('');setPhase('transcribing');}
         transcribing=true;
         try {
           return await account.api(base+'/transcribe','POST',{
-            pcm,expectedProvider:transcriber,confirm:true,voiceMode:true,language:'auto'
+            pcm,expectedProvider:transcriber,confirm:true,voiceMode:true,language:'auto',
+            ...(['en','ml'].includes(preferred.current) ? {preferredLanguage:preferred.current} : {})
           },{signal});
         } finally {transcribing=false;}
       })});
@@ -221,6 +255,15 @@ export function VoiceMode({account,base,status,chatKey,allowCohere,allowTranslat
         <span className="vc-call-brand"><span><AudioLines size={21}/></span>{ui('Voice mode')}</span>
         <Button isIconOnly radius="full" className="vc-call-close" aria-label={ui('Close')} onPress={close}><X size={21}/></Button>
       </ModalHeader>
+      <div className="vc-call-controls">
+        <ButtonGroup className="vc-call-languages" aria-label={ui('Voice language')} radius="full">
+          {choices.map(([code,label])=><Button key={code} data-language={code}
+            aria-pressed={preference===code} onPress={()=>selectLanguage(code)}
+            lang={code==='auto' ? 'en' : code}>{label}</Button>)}
+        </ButtonGroup>
+        <Button isIconOnly radius="full" className="vc-call-captions" aria-label={ui('Captions')}
+          aria-pressed={showCaptions} onPress={()=>setShowCaptions(value=>!value)}><Captions size={20}/></Button>
+      </div>
       <ModalBody className="vc-call-body" data-state={state}>
         <div className="vc-call-center">
           <div className="vc-call-halo" aria-hidden="true">
@@ -233,10 +276,11 @@ export function VoiceMode({account,base,status,chatKey,allowCohere,allowTranslat
           </div>
         </div>
         <div className="vc-call-status">
+          {showCaptions && caption && <div className="vc-call-caption" dir="auto">{caption}</div>}
           <div ref={voice.levels} className="vc-levels" aria-hidden="true">
             {Array.from({length:17},(_,i)=><i key={i} style={{animationDelay:-(i*.13)+'s'}}/>)}
           </div>
-          <strong role="status">{ui(labels[state])}</strong>
+          <strong role="status">{ui(labels[state],preference==='auto' ? undefined : preference)}</strong>
           {shortcut && state!=='dancing' && <Button radius="full" className="vc-call-retry"
             onPress={()=>shortcut.manual ? close() : review(shortcut)}>{shortcut.manual?'Review in chat':shortcut.label}</Button>}
           {problem && <span role="alert">{problem}</span>}

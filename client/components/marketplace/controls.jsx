@@ -1,6 +1,7 @@
 'use client';
 
 import NextLink from 'next/link';
+import { Search } from 'lucide-react';
 import { Button, Card, CardBody, HeroUIProvider, Input, Link, Skeleton } from '@heroui/react';
 
 export function MarketplaceProvider({ children }) {
@@ -28,6 +29,11 @@ export function ListingCard({ children }) {
 }
 
 export function SearchForm({ path, keyword, label }) {
+  if (path === '/catalogue') return <form action={path} method="get" className="mp-catalogue-search" role="search">
+    <Input name="search" type="search" maxLength={120} aria-label={label} placeholder={label} defaultValue={keyword}
+      isClearable startContent={<Search size={20} aria-hidden="true" />} variant="flat" className="mp-search-field" />
+    <Button type="submit" className="resource-action">Search</Button>
+  </form>;
   return <form action={path} method="get" className="mp-search" role="search">
     <Input name="search" type="search" maxLength={120} label={label} defaultValue={keyword} isClearable
       labelPlacement="inside" variant="flat" className="mp-search-field" />

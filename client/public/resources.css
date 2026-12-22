@@ -1,0 +1,396 @@
+/* Shared editorial shell for standalone resources and the public catalogue. */
+@font-face {
+  font-family:"Instrument Serif";
+  src:url("/assets/fonts/instrument-serif-latin.woff2") format("woff2");
+  font-display:swap;
+}
+:is(.resource-page,.public-marketplace) {
+  --resource-green:#18392f;
+  --resource-link:#195543;
+  --resource-lime:var(--cd-accent,#d6ef8d);
+  --resource-muted:var(--cd-muted,#56605b);
+  --resource-line:var(--cd-line,#dce1d9);
+  --resource-side:max(4vw,1rem,calc((100vw - 82rem) / 2));
+  --resource-serif:"Instrument Serif",Georgia,serif;
+  --resource-gap:clamp(1.25rem,2.4vw,2.5rem);
+}
+.resource-page {line-height:1.6}
+.resource-page :is(p,h1,h2,h3,h4) {margin:0}
+.resource-page :is(h2,h3,h4) {color:var(--resource-green);line-height:1.2;letter-spacing:-.025em}
+.resource-page h2 {font:400 clamp(1.75rem,2.45vw,2.6rem)/1.12 var(--resource-serif)}
+.resource-page p {color:var(--resource-muted);text-wrap:pretty}
+.resource-page p + p,.resource-page :is(h2,h3) + p {margin-top:.75rem}
+.resource-page a,.mp-catalogue a:not(.mp-button) {color:var(--resource-link);text-underline-offset:.2em}
+.resource-page .skip-link {position:absolute;z-index:1;top:0;left:1rem;background:white;padding:.7rem;transform:translateY(-150%)}
+.resource-page .skip-link:focus {transform:none}
+.resource-page .public-document,.public-marketplace .mp-main:has(.mp-catalogue) {
+  width:min(100%,calc(82rem + max(8vw,2rem)));
+  padding:var(--resource-gap) max(4vw,1rem) clamp(3rem,6vw,6rem);
+  overflow-wrap:anywhere;
+}
+header.resource-header,.resource-footer {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:1rem;
+  padding:1rem var(--resource-side);
+}
+header.resource-header {background:white;color:var(--resource-green)}
+.resource-header nav,.resource-footer nav {display:flex;align-items:center;flex-wrap:wrap;gap:.25rem clamp(1rem,2.3vw,2.5rem)}
+.resource-header nav a,.resource-footer a {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  font:600 .93rem/1.2 "DM Sans",system-ui,sans-serif;
+  color:inherit;
+  text-decoration:none;
+}
+.resource-header nav a:last-child {
+  padding:.65rem 1.3rem;
+  background:var(--resource-lime);
+  color:var(--resource-green);
+  border-radius:999px;
+}
+.resource-header nav a:hover,.resource-footer nav a:hover,.mp-catalogue a:hover {text-decoration:underline;text-underline-offset:.25em}
+.resource-footer {color:#fff;background:var(--resource-green);padding-block:1.65rem}
+.resource-footer .resource-home .ms-logo {width:142px}
+.resource-footer nav a {font-size:.9rem;font-weight:500}
+.resource-footer nav a:is(:hover,[aria-current=page]) {color:var(--resource-lime)}
+.resource-footer a:focus-visible {outline-color:var(--resource-lime)}
+.resource-hero {
+  position:relative;
+  isolation:isolate;
+  display:grid;
+  align-items:center;
+  grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);
+  margin-bottom:var(--resource-gap);
+  padding:clamp(2.1rem,3.5vw,4rem) clamp(1.4rem,4.4vw,5rem);
+  border-radius:clamp(1.3rem,2.4vw,2.3rem);
+  overflow:hidden;
+  color:var(--resource-green);
+  background:#faf2e4;
+}
+.resource-art {position:absolute;z-index:-1;inset:0 0 0 55%;background:no-repeat center / contain}
+.resource-intro {min-width:0}
+.resource-label {
+  display:flex;
+  align-items:center;
+  gap:.7rem;
+  margin-bottom:1.1rem;
+  text-transform:uppercase;
+  color:var(--resource-link);
+  font-size:.75rem;
+  letter-spacing:.13em;
+  font-weight:750;
+}
+.resource-label::before {
+  content:"";
+  width:.8rem;
+  height:.8rem;
+  border-radius:50%;
+  background:#f3b43d;
+  box-shadow:0 0 0 3px #f3b43d42;
+}
+.resource-intro h1,.mp-main .resource-intro h1 {
+  color:inherit;
+  font:400 clamp(3.25rem,5.65vw,5.6rem)/.99 var(--resource-serif);
+  letter-spacing:-.035em;
+  text-wrap:balance;
+}
+.resource-intro > p,.mp-main .resource-intro > p {
+  margin:1.15rem 0 0;
+  max-width:52ch;
+  font-size:clamp(1rem,1.28vw,1.15rem);
+  line-height:1.5;
+  color:#46574f;
+  text-wrap:pretty;
+}
+.resource-actions,.resource-version {display:flex;align-items:center;flex-wrap:wrap;gap:1rem 1.45rem;margin-top:1.6rem}
+.resource-actions a:not(.resource-action) {font-weight:650;font-size:.95rem}
+.resource-intro > .resource-action {margin-top:1.6rem}
+.resource-page .resource-action,.public-marketplace .resource-action {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:3.1rem;
+  height:auto;
+  max-width:100%;
+  padding:.85rem 1.45rem;
+  border:none;
+  border-radius:999px;
+  background:var(--resource-green);
+  color:white;
+  font:650 .95rem/1.3 "DM Sans",system-ui,sans-serif;
+  text-align:center;
+  text-decoration:none;
+  white-space:normal;
+  cursor:pointer;
+}
+.resource-page .resource-action:hover,.public-marketplace .resource-action:hover {background:var(--resource-link);color:white}
+.resource-hero .resource-note {font-size:.88rem;max-width:58ch}
+.resource-learn .resource-art {background-image:url("/assets/solar-site-planning.webp");inset:5% 2% 0 56%}
+.resource-support {background:#e5efe7}
+.resource-support .resource-art {
+  background-image:url("/assets/dashboard-support-agent.webp"),radial-gradient(circle closest-side,#f7d986 99%,transparent 100%);
+  background-size:auto 96%,95% 115%;
+  background-position:center bottom,center top;
+}
+.resource-legal .resource-art {background-image:url("/assets/discover-solar-landscape.webp");background-size:cover;background-position:center 55%;inset-inline-start:53%}
+.resource-policy .resource-art {background-image:url("/assets/solar-coast-sketch.webp");inset-inline-start:35%;background-position:right 57%;background-size:cover}
+.resource-legal .resource-art,.resource-policy .resource-art {mask-image:linear-gradient(to right,transparent,#000 47%)}
+.resource-catalogue {background:#e7eee5}
+.resource-catalogue .resource-art {
+  background-image:url("/assets/solar-product-studio.webp"),radial-gradient(circle closest-side,#f8da91 99%,transparent);
+  background-size:contain,90% 96%;
+  inset:4% 3% 4% 60%;
+}
+
+/* The guide and help pages keep the same reading order at every width. */
+.resource-lessons,.resource-help {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,1.8vw,2rem)}
+.resource-lessons > *,.resource-help section,.resource-sheet {
+  padding:clamp(1.35rem,2.2vw,2.25rem);
+  background:white;
+  border-radius:1.5rem;
+}
+.resource-lessons > section {display:flex;flex-direction:column;padding-top:.75rem}
+.lesson-art {position:relative;height:clamp(9rem,13.5vw,13rem);margin-bottom:1.2rem}
+.lesson-art img {display:block;width:100%;height:100%;object-fit:contain}
+.lesson-art span,.resource-toc span,.resource-policy-text h2 span {
+  font:700 .76rem/1 "DM Sans",sans-serif;
+  letter-spacing:.04em;
+  color:var(--resource-link);
+  font-variant-numeric:tabular-nums;
+}
+.lesson-art span {
+  position:absolute;
+  inset: .65rem auto auto -.5rem;
+  background:#eef4dc;
+  padding:.65rem;
+  border-radius:50%;
+}
+.resource-help section:first-child {background:var(--resource-green)}
+.resource-help section:first-child :is(h2,p) {color:white}
+.resource-help strong {color:var(--resource-lime);font-weight:550}
+.resource-help a {font-weight:650}
+.resource-page .resource-lessons h2 {font-size:clamp(1.75rem,2.2vw,2.25rem)}
+
+/* Policies stay readable without JavaScript, including the version reference. */
+.resource-version {font-size:.9rem;color:var(--resource-muted);gap:.7rem 1.1rem}
+.resource-status {
+  display:inline-block;
+  border-radius:1rem;
+  padding:.4rem .8rem;
+  background:#e8f4d3;
+  color:#305332;
+  font-size:.78rem;
+  line-height:1.4;
+  font-weight:700;
+}
+.resource-status[data-status=draft] {color:#7a401b;background:#f9e2bf}
+.resource-columns {
+  display:grid;
+  grid-template-columns:minmax(14rem,1fr) minmax(0,2.7fr);
+  align-items:start;
+  gap:var(--resource-gap);
+}
+.resource-aside {position:sticky;top:1.5rem;padding:1.4rem 0 1rem .6rem;font-size:.95rem}
+.resource-page .resource-aside h2 {font:700 1.08rem/1.3 "DM Sans",sans-serif;margin-bottom:1rem}
+.resource-aside strong {font-size:.9rem;color:var(--resource-green)}
+.resource-page .resource-toc a {
+  display:flex;
+  align-items:baseline;
+  gap:.95rem;
+  padding:.85rem 0;
+  border-top:1px solid var(--resource-line);
+  text-decoration:none;
+  font-weight:550;
+  line-height:1.4;
+}
+.resource-toc a:hover {text-decoration:underline}
+.resource-sheet {padding:clamp(1.4rem,3.5vw,3.8rem)}
+.resource-sheet + .resource-sheet {margin-top:var(--resource-gap)}
+.resource-policy-text section,#preferences,#legal-feedback {scroll-margin-block-start:1.25rem}
+.resource-policy-text section + section {margin-top:2rem;border-top:1px solid var(--resource-line);padding-top:2rem}
+.resource-policy-text section h2 {display:flex;align-items:center;gap:.9rem}
+.resource-policy-text section:target h2 span {border-radius:.7rem;background:var(--resource-lime);box-shadow:0 0 0 .4rem var(--resource-lime)}
+.resource-policy-text section p {max-width:72ch;font-size:clamp(1rem,1.2vw,1.125rem);line-height:1.72}
+.resource-policy-text details {margin-top:1.5rem;background:#f5f6f2;border-radius:.85rem;padding:.85rem 1rem}
+.resource-policy-text summary {cursor:pointer;color:var(--resource-green);font-weight:650}
+.resource-policy-text details p {font:.85rem/1.5 monospace;overflow-wrap:anywhere}
+.resource-policies {list-style:none;margin:1.6rem 0 0;padding:0}
+.resource-policies li {border-top:1px solid var(--resource-line)}
+.resource-policies a {
+  display:flex;
+  gap:1rem;
+  justify-content:space-between;
+  align-items:center;
+  padding:1rem 0;
+  font-size:clamp(1rem,1.4vw,1.2rem);
+  font-weight:650;
+  text-decoration:none;
+}
+.resource-policies a:hover > :first-child {text-decoration:underline}
+.resource-policies small {display:block;font-size:.8rem;color:var(--resource-muted);font-weight:450}
+.resource-policies .resource-status {flex-shrink:0;text-transform:capitalize}
+.resource-policies li:last-child a {padding-bottom:0}
+
+/* HeroUI controls in the account section and catalogue. */
+#legal-feedback:not(:empty),#legal-centre article {
+  margin-top:1rem;
+  padding:1rem;
+  background:#f0f5eb;
+  border-radius:1rem;
+  color:var(--resource-green);
+}
+#legal-centre {margin-top:1rem}
+#legal-centre .legal-secondary {background:var(--resource-lime);color:var(--resource-green)}
+#legal-centre .resource-actions + p {margin-top:1rem;font-size:.9rem}
+#legal-centre h3 {margin:2rem 0 1rem;border-top:1px solid var(--resource-line);padding-top:2rem;font-size:1.25rem}
+#legal-centre form {display:flex;flex-direction:column;align-items:start;gap:1.1rem;width:100%;margin-top:1.3rem}
+#legal-centre form p {font-size:.92rem}
+#legal-centre :is(input,textarea,button),.legal-options {font-family:inherit}
+#legal-centre :is([data-slot=input-wrapper],[data-slot=trigger]) {
+  background:#f0f3ef;
+  min-height:3.1rem;
+  border:none;
+  border-radius:.8rem;
+  box-shadow:none;
+}
+#legal-centre [data-slot=label] {color:var(--resource-green)}
+#legal-centre :is(input,textarea) {border:0;background:transparent;outline:0;box-shadow:none;font-size:1rem}
+#legal-centre :is([data-slot=input-wrapper]:focus-within,[data-slot=trigger][data-focus-visible=true]) {
+  outline:2px solid var(--resource-link);
+  outline-offset:2px;
+}
+#legal-centre [data-slot=wrapper]::before {border-style:solid}
+#legal-centre [data-slot=wrapper]::after {background:var(--resource-green)}
+#legal-centre [data-slot=error-message] {color:#9e3627}
+#legal-centre a:not(.resource-action) {white-space:normal;text-decoration:underline;gap:.5rem}
+#legal-centre nav {display:flex;flex-wrap:wrap;gap:1rem}
+#legal-centre nav:not(:empty) {margin-top:1rem}
+.legal-options {background:#fff;color:var(--resource-green)}
+.legal-options ul {list-style:none;margin:0;padding:0}
+.legal-options [role=option] {min-height:2.7rem}
+.legal-options [role=option][aria-selected=true] {background:var(--resource-lime)}
+.mp-catalogue-search {
+  display:flex;
+  align-items:center;
+  gap:.4rem;
+  max-width:34rem;
+  margin-top:1.7rem;
+  border-radius:999px;
+  background:white;
+  padding:.35rem;
+  box-shadow:0 .4rem 1.25rem #18392f08;
+}
+.mp-catalogue-search .mp-search-field {flex:1;min-width:0}
+.mp-catalogue-search [data-slot=input-wrapper] {padding-left:1rem;background:transparent;box-shadow:none}
+.mp-catalogue-search :is([data-slot=input],button[data-slot=clear-button]) {
+  font:inherit;
+  color:var(--resource-green);
+  appearance:none;
+  background:none;
+  border:none;
+  min-width:0;
+}
+.mp-catalogue-search [data-slot=input]:focus-visible {outline:0}
+.mp-catalogue-search [data-slot=input]::-webkit-search-cancel-button {display:none}
+.mp-catalogue-search [data-slot=input]::placeholder {color:var(--resource-muted)}
+.mp-catalogue-search:has([data-slot=input]:focus) {outline:2px solid var(--resource-link);outline-offset:2px}
+.mp-catalogue .mp-results-bar {font-size:1.1rem;color:var(--resource-green)}
+.mp-catalogue .mp-results-bar a,.mp-catalogue .mp-empty a {gap:.35rem;font-size:.97rem;font-weight:650;text-decoration:underline}
+.mp-catalogue .mp-card {border:none;border-radius:1.5rem}
+.mp-catalogue .mp-card-body {gap:.6rem;padding:1rem 1.25rem 1.55rem;overflow:visible}
+.mp-catalogue .mp-product-preview {margin-bottom:.5rem;border-radius:1rem}
+.mp-catalogue .mp-muted {font-size:.85rem;font-weight:650}
+.mp-catalogue .mp-listing-title {width:100%;display:flex;justify-content:space-between;align-items:start;gap:.65rem;overflow-wrap:anywhere}
+.mp-catalogue .mp-listing-title svg {flex:none}
+.mp-catalogue .mp-card h2 {width:100%}
+.mp-catalogue .mp-card:focus-within {box-shadow:none}
+.mp-catalogue .mp-empty {
+  display:grid;
+  justify-items:center;
+  gap:.85rem;
+  padding:clamp(2rem,4vw,4rem) 1.5rem;
+  border-radius:1.5rem;
+  background:white;
+  text-align:center;
+  color:var(--resource-green);
+}
+.mp-catalogue .mp-empty h2 {font:400 clamp(1.75rem,2.5vw,2.5rem)/1.15 var(--resource-serif);letter-spacing:-.02em}
+@media (max-width:950px) {
+  .resource-hero {grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+  .resource-art,.resource-learn .resource-art {inset-inline-start:60%}
+  .resource-catalogue .resource-art {inset-inline-start:64%}
+  .resource-policy .resource-art,.resource-legal .resource-art {inset-inline-start:59%;background-position:80% center}
+  .resource-page .resource-aside {padding-left:0}
+  .resource-support .resource-art {background-size:contain,95% 100%;background-position:center bottom}
+  .resource-help {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .resource-help section:first-child {grid-column:1/-1}
+  .resource-lessons {grid-template-columns:1fr}
+  .resource-lessons > section {display:grid;grid-template-columns:30% 1fr;align-content:center;padding:1.4rem;column-gap:1.4rem}
+  .lesson-art {grid-row:span 2;align-self:center;margin:0}
+  .lesson-art span {inset:0 auto auto 0}
+  .resource-footer {flex-direction:column;align-items:start;gap:.3rem}
+}
+@media (max-width:760px) {
+  .resource-columns {display:flex;flex-direction:column;align-items:stretch}
+  .resource-aside {position:static;padding:.7rem .3rem}
+  .resource-columns:has(#preferences) .resource-aside {order:1}
+  .resource-page .resource-toc a {padding:.75rem .25rem}
+  .resource-header nav {gap:.75rem}
+  .resource-header nav a {font-size:.84rem}
+  .resource-header nav a:last-child {padding:.65rem .85rem}
+  .resource-header .ms-logo {width:135px}
+}
+@media (max-width:640px) {
+  header.resource-header {gap:.3rem;padding-block:.85rem .55rem;display:grid;grid-template-columns:1fr auto}
+  .resource-header nav {display:contents}
+  .resource-header nav a:last-child {grid-area:1/2;justify-self:end;min-height:40px;padding:.5rem .85rem}
+  .resource-header nav a:nth-child(2) {justify-self:end}
+  .resource-header .ms-logo {width:139px}
+  .resource-header .doc-brand {min-height:40px}
+  .resource-footer nav {display:grid;grid-template-columns:1fr 1fr;width:100%;gap:.1rem .75rem}
+  .resource-hero {display:flex;flex-direction:column;align-items:stretch;padding:1.55rem 1.3rem 0}
+  .resource-label {font-size:.68rem;margin-bottom:.9rem}
+  .resource-intro h1,.mp-main .resource-intro h1 {font-size:clamp(2.5rem,11.2vw,3.65rem)}
+  .resource-intro > p,.mp-main .resource-intro > p {margin-top:.9rem;font-size:.98rem}
+  .resource-intro .resource-note {font-size:.82rem}
+  .resource-art {position:static;min-height:clamp(10rem,44vw,14rem);margin:.7rem -1.3rem 0}
+  .resource-learn .resource-art {background-position:center bottom;min-height:clamp(11rem,56vw,16rem)}
+  .resource-policy .resource-art,.resource-legal .resource-art {mask-image:linear-gradient(to bottom,transparent,#000 40%);background-position:right 64%;min-height:clamp(7.5rem,36vw,11rem);margin-top:0}
+  .resource-legal .resource-art {background-position:center 70%}
+  .resource-catalogue .resource-art {margin:1rem 0 1.2rem}
+  .resource-support .resource-art {background-size:auto 100%,94% 110%}
+  .resource-version {font-size:.84rem}
+  .resource-version,.resource-intro > .resource-action,.resource-actions {margin-top:1.25rem;gap:.7rem 1rem}
+  .resource-page .resource-action {padding:.8rem 1rem;font-size:.88rem}
+  .resource-help,.resource-lessons > section {display:block}
+  .resource-help section + section {margin-top:1rem}
+  .resource-lessons > section {padding-top:1rem}
+  .lesson-art {margin-bottom:1rem;height:10rem}
+  .resource-sheet {padding:1.35rem 1.15rem}
+  .resource-policy-text section p {line-height:1.65}
+  .resource-policy-text section + section {margin-top:1.5rem;padding-top:1.5rem}
+  .resource-policies a {gap:.6rem}
+  .resource-status {font-size:.74rem}
+  .mp-catalogue-search {margin:1.25rem -.55rem 0;gap:0}
+  .mp-catalogue-search .resource-action {padding:.65rem .95rem;min-width:auto;min-height:2.8rem}
+  .mp-catalogue-search [data-slot=input-wrapper] {padding-inline:.5rem .25rem}
+  .mp-catalogue-search [data-slot=input] {font-size:1rem}
+}
+@media (max-width:380px) {
+  .resource-header .ms-logo {width:119px}
+  .mp-catalogue-search [data-slot=inner-wrapper] > svg {display:none}
+  .mp-catalogue-search .resource-action {font-size:.85rem;padding-inline:.7rem}
+  .mp-catalogue-search [data-slot=input]::placeholder {font-size:.85rem}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .resource-intro {animation:energy-title-enter .4s ease-out both}
+  .resource-action,.mp-catalogue .mp-card {transition:background .2s ease,box-shadow .2s ease}
+  .mp-catalogue .mp-card:hover {box-shadow:0 .65rem 2rem #18392f0e}
+}
+@media (prefers-reduced-motion:reduce) {
+  .resource-page *,.mp-catalogue * {animation:none!important;transition:none!important}
+}

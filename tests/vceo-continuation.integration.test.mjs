@@ -1,3 +1,4 @@
+import {sharedBrain} from '../server/sia/brain.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -9,20 +10,16 @@ test('Virtual CEO distinguishes conversation details from live directory, attend
   const app=await isolatedApp(t,{existingCompanyPolicy:true});
   const {db}=app;
   await app.applyMigrations(db);
-  Object.assign(process.env,{SIA_ENABLED:'true',SIA_PROVIDER:'cohere',SIA_SETUP_CHAT_ENABLED:'true',
-    SIA_MODEL:'fixture',COHERE_API_KEY:'offline-only',SIA_REQUESTS_PER_MINUTE:'30'});
+  Object.assign(process.env,{SIA_ENABLED:'true',SIA_PROVIDER:'ummukulsu',SIA_SETUP_CHAT_ENABLED:'true',
+    SIA_REQUESTS_PER_MINUTE:'30'});
   await app.start();
   const {protectReply}=await import('../server/sia/conversations.js');
-  const local=globalThis.fetch, calls=[];
-  t.mock.method(globalThis,'fetch',async(url,options)=>{
-    if (String(url).startsWith(app.base+'/api/')) return local(url,options);
-    const {messages}=JSON.parse(options.body);
-    calls.push(messages);
-    const {prompt}=JSON.parse(messages.at(-1).content);
-    const answer=prompt==='Please do it now' ? 'I added them to the roster.' : 'Let’s review the plan.';
-    return Response.json({finish_reason:'COMPLETE',message:{content:[
-      {type:'text',text:JSON.stringify({answer,factIds:[],questionIds:[]})}
-    ]}});
+  const calls=[];
+  t.mock.method(sharedBrain,'respond',async body=>{
+    const request=JSON.parse(body);
+    calls.push(request);
+    const answer=request.prompt==='Please do it now' ? 'I added them to the roster.' : 'Let’s review the plan.';
+    return {answer,factIds:[],questionIds:[]};
   });
   const owner=app.client(), staff=app.client(), outside=app.client();
   await owner.register('conversation-owner');
@@ -36,7 +33,7 @@ test('Virtual CEO distinguishes conversation details from live directory, attend
     const requestId=randomUUID();
     conversationId??=requestId;
     const response=await owner.request(base+'/messages','POST',{
-      requestId,conversationId,tool:'business',input:{},prompt,useProvider,...useProvider?{expectedProvider:'cohere'}:{}
+      requestId,conversationId,tool:'business',input:{},prompt,useProvider,...useProvider?{expectedProvider:'ummukulsu'}:{}
     });
     assert.equal(response.status,200,JSON.stringify(response.data));
     return response.data.reply;
@@ -56,7 +53,7 @@ test('Virtual CEO distinguishes conversation details from live directory, attend
   // Simulate a saved reply from before the read-only guard.
   const scope=(await db.query('SELECT conversation_scope FROM sia_requests WHERE id=$1',[conversationId])).rows[0].conversation_scope;
   await db.query('UPDATE sia_requests SET reply_sealed=$1 WHERE id=$2',[protectReply(scope,conversationId,conversationId,
-    {text:'Mira Das added to roster: Manager, Day shift.',provider:'cohere'}),conversationId]);
+    {text:'Mira Das added to roster: Manager, Day shift.',provider:'ummukulsu'}),conversationId]);
   const history=await owner.request(base+'/history/chats/'+conversationId);
   assert.match(history.data.turns[0].reply.notice,/Correction/);
   assert.match((await ask('What was her role?')).text,/Mira Das.*Manager.*wrong to say/);
@@ -83,11 +80,10 @@ test('Virtual CEO distinguishes conversation details from live directory, attend
   await ask('private company-only input',false);
   await ask('Continue that plan');
   const last=calls.at(-1);
-  assert.equal(last[0].role,'system');
-  assert.deepEqual(last.slice(-3).map(m=>m.role),['user','assistant','user']);
-  assert.match(JSON.stringify(last),/current customer status/);
-  assert.match(last.at(-3).content,/Prepare a plan/);
-  assert.match(last.at(-2).content,/review the plan/);
+  assert.equal(last.prompt,'Continue that plan');
+  assert.match(JSON.stringify(last.history),/current customer status/);
+  assert.match(last.history.at(-1),/Prepare a plan/);
+  assert.doesNotMatch(JSON.stringify(last),/review the plan/);
   assert.doesNotMatch(JSON.stringify(last),/Mira Das|mira@example.invalid|00000000|private company-only input|private note|Other tenant/);
   assert.match((await ask('Please do it now')).text,/No action was taken/);
   assert.match((await ask('Who is Mira Das?')).text,/You mentioned Mira Das/);

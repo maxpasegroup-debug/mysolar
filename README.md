@@ -8,6 +8,8 @@ npm ci
 
 ## Local development
 
+For private AI assistance, see [Run and train Ummukulsu](docs/UMMUKULSU_BRAIN.md). The existing API manages one shared Python helper for V-CEO, customer support and automation reviews. The helper needs no separate port or start command.
+
 Keep the PostgreSQL credentials, session secret and optional service credentials in the root `.env` (or `server/.env` for a separately launched API). The settings are listed in [.env.example](.env.example). The server validates the configured session secret at startup. The value must be random and at least 64 characters. Configure the public origin and internal API address in `client/.env.local` using [the client environment example](client/.env.example). Next.js reads `SERVER_URL` only in its server runtime.
 
 Run the workspaces in two terminals from the repository root.

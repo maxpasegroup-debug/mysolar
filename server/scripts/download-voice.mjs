@@ -5,11 +5,11 @@ try {
   if (process.env.SIA_VOICE_DOWNLOAD === 'false' && !speechModelReady())
     throw new Error(`Voice model download is disabled and the files are missing from ${speechModelDir()}.`);
   const started = Date.now();
-  await ensureSpeechModel();
+  await ensureSpeechModel('en',{install:true});
   if (!speechModelReady()) throw new Error('The voice model files are incomplete.');
   if (!process.argv.includes('--english-only')) {
     for (const code of indicLanguages) {
-      await ensureSpeechModel(code);
+      await ensureSpeechModel(code,{install:true});
       if (!speechModelReady(code)) throw new Error('Missing pronunciation data for ' + code);
       console.log('Verified pronunciation model for ' + code + '.');
     }

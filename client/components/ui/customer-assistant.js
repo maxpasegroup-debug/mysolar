@@ -1,3 +1,6 @@
+import {assistantReply,assistantTopic,smallTalk} from '../../../shared/vceo-scope.js';
+import {conversationReply} from '../../../shared/assistant-conversation.js';
+
 // Only customer tools are available here. Record IDs come from the customer's own results.
 const records = {
   enquiry: ['requests', '/customer/enquiries', 'My requests'],
@@ -21,6 +24,15 @@ const companyLink={label:'Find Solar Companies',href:'/vendors'};
 const supportLink={label:'Contact Us',href:'/support'};
 const choices=(text,...options)=>({text,options});
 
+function conversationalAnswer(text,previous,options) {
+  const chat=conversationReply(text,previous || {});
+  if (chat) return {...choices(chat.text),...chat,language:chat.language || previous?.language};
+  const subject=assistantTopic(text,previous?.subject);
+  if (subject) return {...choices(assistantReply(subject,text,undefined,true).text),subject};
+  const social=smallTalk(text);
+  return social && choices(social,...options);
+}
+
 export const visitorSuggestions=[
   {label:'Explore solar products',topic:'catalogue'},
   {label:'Find a distributor',topic:'companies'},
@@ -38,6 +50,8 @@ const equipment=[
 export async function visitorReply({prompt,option,previous,api,signedIn=false}) {
   const text=prompt.trim();
   const selected=option || (/^[1-9]$/.test(text) && previous?.options?.[Number(text)-1]);
+  const conversation=!selected && conversationalAnswer(text,previous,visitorSuggestions);
+  if (conversation) return conversation;
   if(selected?.href)return choices('Open this page to continue.',selected);
   const topic=selected?.topic || questionTopic(text);
   const account=signedIn ? {label:'My workspace',href:'/customer/home'} : {label:'Customer sign in',href:'/customer/login'};
@@ -95,12 +109,24 @@ function catalogueQuery(text) {
     .replace(/^(solar )?batteries$/i,'battery').slice(0,100);
 }
 
-export async function customerReply({prompt,option,previous,api}) {
+export async function customerReply({prompt,option,previous,api,localBrain=false}) {
   const text=prompt.trim();
   const selected=option || (/^[1-9]$/.test(text) && previous?.options?.[Number(text)-1]);
+  const conversation=!selected && conversationalAnswer(text,previous,suggestions);
+  if (conversation) return conversation;
   const intent=questionTopic(text);
   const topic=selected?.topic || (previous?.search && (!intent || ['solar','storage'].includes(intent)) ? 'catalogue' : intent);
   if (selected?.href) return choices('Open this page to continue.',selected);
+  let guideFacts;
+  if (localBrain && !selected && (!topic || ['comparison','storage','solar','newQuote','hello'].includes(topic))) {
+    // General questions only. Record lookups remain in the customer tools below.
+    const result=await api('/customer/sia/messages','POST',{
+      requestId:crypto.randomUUID(),prompt:text.slice(0,1200),tool:'categories',input:{},
+      useProvider:true,expectedProvider:'ummukulsu'
+    });
+    if(result.answer) return choices(result.answer,catalogueLink,quoteLink);
+    guideFacts=result.facts;
+  }
   if (topic==='hello') return choices('How can I help with your solar plans?',...suggestions);
   if (topic==='newQuote') return choices('Share your location and what you need. A solar company can review your site and send a quote. You can compare replies in My Quotes.',quoteLink,companyLink);
   if (topic==='companies') return choices('Check each company’s service areas and confirm that they cover your installation address.',companyLink);
@@ -141,7 +167,7 @@ export async function customerReply({prompt,option,previous,api}) {
     return choices(facts.map(f=>f.text).join('\n\n'),{label,href:facts[0]?.href || href});
   }
 
-  const facts=await read('categories',{});
+  const facts=guideFacts ?? await read('categories',{});
   const patterns={comparison:/warranty/i,storage:/batteries/i,solar:/solar panels/i};
   const fact=facts.find(item=>patterns[topic]?.test(item.text));
   return choices(fact?.text || 'Choose a solar product to check the published details.',catalogueLink,quoteLink);

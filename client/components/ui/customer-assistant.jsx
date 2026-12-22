@@ -1,8 +1,8 @@
 'use client';
 
-import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import {Button, Card, Form, Input, Spinner} from '@heroui/react';
-import {ArrowUp, ArrowUpRight, ChevronRight, FileText, GripVertical, Headphones, MapPin, MessageCircle, Package, PanelsTopLeft, Plus, ReceiptText, X} from 'lucide-react';
+import {ArrowUp, ArrowUpRight, ChevronRight, FileText, GripVertical, Headphones, MapPin, MessageCircle, Package, PanelsTopLeft, Plus, ReceiptText, Sun, X} from 'lucide-react';
 import {UmmukulsuAvatar} from './ummukulsu-avatar.jsx';
 import {useInterfaceLanguage} from './interface-language.js';
 import {customerReply, suggestions, visitorReply, visitorSuggestions} from './customer-assistant.js';
@@ -94,12 +94,31 @@ function useChatPosition(open,path,landing) {
     event.preventDefault();
     setPosition(offset?{x:clamp(position.x+offset[0]/(dx||1)),y:clamp(position.y+offset[1]/(dy||1))}:corner);
   }
-  return {style,begin,moveKey,moved,faceLeft:position.x>.5};
+  return {style,bounds,begin,moveKey,moved,faceLeft:position.x>.5};
+}
+
+function WelcomeBubble({id,anchor,bounds,visible}) {
+  // Use the open side of the character. In the middle of a phone screen,
+  // place the bubble above or below her and keep the tail aimed at her.
+  const width=Math.min(bounds.width,204);
+  const x=anchor.left-bounds.left;
+  const available=bounds.width-anchor.width;
+  const side=Math.max(x,available-x)>=width+6;
+  const placement=side ? (x>available/2?'left':'right')
+    : anchor.top-bounds.top>(bounds.height-anchor.height)/2?'above':'below';
+  const center=x+anchor.width/2;
+  const left=Math.max(0,Math.min(center-width/2,bounds.width-width));
+  return <Card id={id} role="tooltip" shadow="none" aria-hidden={!visible}
+    className="ca-welcome" data-placement={placement}
+    style={{width,...(!side && {left:left-x,'--tail':(center-left)+'px'})}}>
+    <strong><Sun size={17} strokeWidth={2.2} aria-hidden="true"/>Hi, I’m Ummukulsu!</strong>
+    <span>Welcome! How can I help?</span>
+  </Card>;
 }
 
 const translate=key=>window.CustomerLocale.text(key);
 
-export function CustomerAssistant({userId,path,ui=translate,landing=false,children}) {
+export function CustomerAssistant({userId,path,ui=translate,landing=false,Mascot}) {
   useInterfaceLanguage();
   const [open,setOpen]=useState(false);
   const [state,setState]=useState(landing?'ready':'idle');
@@ -108,16 +127,34 @@ export function CustomerAssistant({userId,path,ui=translate,landing=false,childr
   const [pending,setPending]=useState(false);
   const launcher=useRef(null),input=useRef(null),log=useRef(null);
   const request=useRef(null);
-  const {style,begin,moveKey,moved,faceLeft}=useChatPosition(open,path,landing);
+  const localBrain=useRef(false);
+  const {style,bounds,begin,moveKey,moved,faceLeft}=useChatPosition(open,path,landing);
   const widget=landing?'customer-assistant ca-public':'customer-assistant';
   const title=ui('Talk to Ummukulsu');
+  const tipId=useId();
+  const [portraitReady,setPortraitReady]=useState(false);
+  const [greeting,setGreeting]=useState(landing?'welcome':null);
+  const showGreeting=portraitReady && !!greeting && !open;
+
+  useEffect(()=>{
+    if(!showGreeting) return;
+    const timer=greeting==='welcome' ? setTimeout(()=>setGreeting(null),5000) : undefined;
+    const dismiss=event=>{if(event.key==='Escape')setGreeting(null);};
+    window.addEventListener('keydown',dismiss);
+    return ()=>{
+      clearTimeout(timer);
+      window.removeEventListener('keydown',dismiss);
+    };
+  },[showGreeting,greeting]);
 
   useEffect(()=>()=>request.current?.abort(),[]);
   useEffect(()=>{
     if(landing || !open || state!=='idle') return;
     const controller=new AbortController();
     window.Account.api('/customer/sia/status','GET',undefined,{signal:controller.signal}).then(result=>{
-      if(!controller.signal.aborted) setState(result.enabled?'ready':'disabled');
+      if(controller.signal.aborted) return;
+      localBrain.current=result.providerAvailable && result.provider==='ummukulsu';
+      setState(result.enabled?'ready':'disabled');
     }).catch(()=>{if(!controller.signal.aborted)setState('error');});
     return ()=>controller.abort();
   },[open,state,landing]);
@@ -152,7 +189,7 @@ export function CustomerAssistant({userId,path,ui=translate,landing=false,childr
       const question={prompt:text,option,previous,api};
       answer=landing
         ? await visitorReply({...question,signedIn:window.Account.user?.accountType==='customer'})
-        : await customerReply(question);
+        : await customerReply({...question,localBrain:localBrain.current});
     } catch (error) {
       if(controller.signal.aborted) return;
       answer={text:error.retryAfter?'Please wait a moment before asking again.':'I couldn’t load that information. Please try again.',retry:true,
@@ -189,12 +226,24 @@ export function CustomerAssistant({userId,path,ui=translate,landing=false,childr
   }
 
   if(!open) return <div className={widget+' ca-handle'} style={style} data-face-left={landing && faceLeft ? true : undefined}
-    onPointerDownCapture={begin} onKeyDownCapture={moveKey}>
+    onPointerDownCapture={event=>{if(landing)setGreeting(null);begin(event);}} onKeyDownCapture={moveKey}
+    onPointerEnter={event=>{
+      if(landing && event.pointerType!=='touch' && !event.buttons && greeting!=='focus')setGreeting('hover');
+    }}
+    onPointerLeave={()=>{if(greeting==='hover')setGreeting(null);}}
+    onFocusCapture={event=>{if(landing && event.target.matches(':focus-visible'))setGreeting('focus');}}
+    onBlurCapture={()=>{if(greeting==='focus')setGreeting(null);}}>
+    {landing && <WelcomeBubble id={tipId} anchor={style} bounds={bounds} visible={showGreeting}/>}
     <Button ref={launcher} isIconOnly radius="full" type="button" className="ca-launcher" disableRipple={landing}
-      aria-label={title} title={title} aria-haspopup="dialog" aria-expanded={false}
+      aria-label={title} title={landing?undefined:title} aria-haspopup="dialog" aria-expanded={false}
+      aria-describedby={showGreeting?tipId:undefined}
       aria-description="Drag or use the arrow keys to move. Home returns to the bottom corner."
-      onPress={event=>{if(!moved.current || ['keyboard','virtual'].includes(event.pointerType))setOpen(true);}}>
-      {children ?? <UmmukulsuAvatar size={54}/>}
+      onPress={event=>{
+        if(moved.current && !['keyboard','virtual'].includes(event.pointerType))return;
+        setGreeting(null);
+        setOpen(true);
+      }}>
+      {Mascot ? <Mascot onPortrait={setPortraitReady}/> : <UmmukulsuAvatar size={54}/>}
       <span className="ca-badge"><MessageCircle size={15} strokeWidth={2.3} aria-hidden="true"/></span>
     </Button>
   </div>;

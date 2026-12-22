@@ -3,6 +3,7 @@ import {
   ListingLink,
   MarketplaceProvider,
 } from "../../components/marketplace/controls";
+import { publicResources } from "../../../shared/public-resources";
 import { SiteLogo } from "../../components/site-logo";
 import { SiteDocument } from "../../components/site-document";
 import "../../styles/marketplace.css";
@@ -13,12 +14,12 @@ export const dynamic = "force-dynamic";
 
 export default function MarketplaceLayout({ children }) {
   return (
-    <SiteDocument className="public-marketplace" stylesheets={["/site-logo.css", "/energy-public.css"]}>
+    <SiteDocument className="public-marketplace" stylesheets={["/site-logo.css", "/energy-public.css", "/resources.css"]}>
       <MarketplaceProvider>
         <a className="mp-skip" href="#main">
           Skip to content
         </a>
-        <header className="mp-header">
+        <header className="mp-header resource-header">
           <ListingLink href="/" className="mp-brand">
             <SiteLogo />
           </ListingLink>
@@ -33,12 +34,12 @@ export default function MarketplaceLayout({ children }) {
         <main id="main" tabIndex={-1} className="mp-main">
           {children}
         </main>
-        <footer className="mp-footer">
-          <nav aria-label="Help and legal">
-            <ListingLink href="/solar-basics">Learn solar</ListingLink>
-            <ListingLink href="/support">Support</ListingLink>
-            <ListingLink href="/privacy">Privacy</ListingLink>
-            <ListingLink href="/terms">Terms</ListingLink>
+        <footer className="resource-footer">
+          <ListingLink className="resource-home" href="/"><SiteLogo reverse /></ListingLink>
+          <nav aria-label="Footer resources">
+            {publicResources.map(([href, label]) => (
+              <ListingLink key={href} href={href}>{label}</ListingLink>
+            ))}
           </nav>
         </footer>
       </MarketplaceProvider>

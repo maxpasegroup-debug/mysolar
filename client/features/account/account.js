@@ -434,7 +434,13 @@ window.Account = (() => {
       if(f.id==='account-login'){
         if(!data.purpose&&!data.accountType)data.accountType=path().startsWith('/distributor')?'business':'customer';
         try{await api('/auth/login','POST',data);}
-        catch(error){if(error.code==='MFA_REQUIRED')requestLoginCode(f);throw error;}
+        catch(error){
+          if(error.code==='MFA_REQUIRED')requestLoginCode(f);
+          if(data.purpose==='platform' && error.code==='INVALID_CREDENTIALS'){
+            throw new Error('Sign-in failed. Check your email and password and confirm that your account has platform administrator access.');
+          }
+          throw error;
+        }
         await finishLogin(data.purpose);
       }
       else if(f.id==='account-password-code-request'){recoveryPurpose=data.accountType;const result=await api('/auth/password-reset/request','POST',data);passwordChallenge=result.challenge;flash=result.message;render();document.querySelector('[name=otp]')?.focus();}

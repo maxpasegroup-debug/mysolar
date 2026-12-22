@@ -38,7 +38,14 @@ function start() {
   return {child,lines,stop};
 }
 
-async function recognize(pcm,signal) {
+function warm() {
+  if (worker || !whisperAvailable()) return;
+  worker=start();
+  idle=setTimeout(worker.stop,180000);
+  idle.unref();
+}
+
+async function recognize(pcm,signal,preference) {
   signal?.throwIfAborted();
   clearTimeout(idle);
   const {child,lines,stop}=worker??=start();
@@ -52,7 +59,8 @@ async function recognize(pcm,signal) {
         lines.off('close',closed);
         resolve(line);
       });
-      child.stdin.write(pcm.toString('base64')+'\n');
+      const prefix=['auto','ml','en'].includes(preference) ? preference+':' : '';
+      child.stdin.write(prefix+pcm.toString('base64')+'\n');
     });
     const {text,language}=JSON.parse(result);
     if (typeof text!=='string' || !text.trim() || text.length>4000) throw new Error('invalid_transcript');
@@ -60,14 +68,17 @@ async function recognize(pcm,signal) {
   } finally {
     signal?.removeEventListener('abort',stop);
     clearTimeout(timer);
-    idle=setTimeout(stop,60000);
+    idle=setTimeout(stop,180000);
     idle.unref();
   }
 }
 
-export function transcribeLocally(pcm,signal) {
+export function transcribeLocally(pcm,signal,preference) {
   if (!whisperAvailable()) throw new Error('voice_unavailable');
-  const result=tail.then(()=>recognize(pcm,signal));
+  const result=tail.then(()=>recognize(pcm,signal,preference));
   tail=result.catch(()=>{});
   return result;
 }
+
+// The API uses one local recognizer for manual recordings and hands-free turns.
+export const speechInput={available:whisperAvailable,transcribe:transcribeLocally,warm};

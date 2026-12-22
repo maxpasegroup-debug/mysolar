@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { seedIdentity } from "./helpers/identity.mjs";
 import { isolatedApp } from "./helpers/isolated-app.mjs";
 import {
   freePort,
@@ -135,6 +137,10 @@ test(
           "login using the entered domain",
         );
         assert.deepEqual(await js("return window.loginAddresses"), [asEntered]);
+        await waitFor(
+          () => js('return document.querySelector("#account-feedback").textContent.includes("platform administrator access")'),
+          "generic administrator sign-in guidance",
+        );
       },
     );
     for (const role of ["customer", "distributor"]) {
@@ -145,5 +151,23 @@ test(
         role + " password recovery",
       );
     }
+    await t.test("an authorised operator can sign in through the admin form", async () => {
+      const email = "browser-operator@example.invalid";
+      const password = randomBytes(20).toString("hex") + "A1!";
+      const id = await seedIdentity(app.db, { name: "Test operator", email, password });
+      await app.db.query("UPDATE users SET email_verified_at=now() WHERE id=$1", [id]);
+      await app.db.query(
+        "INSERT INTO platform_admin_grants(user_id,reason) VALUES ($1,'[TEST] isolated admin form')",
+        [id],
+      );
+      await go("/admin/login");
+      await type("#account-login [name=email]", email);
+      await type("#account-login [name=password]", password);
+      await click("#account-login button[type=submit]");
+      await waitFor(
+        () => js('return location.pathname.startsWith("/platform") && !document.querySelector("#account-login")'),
+        "administrator workspace",
+      );
+    });
   },
 );

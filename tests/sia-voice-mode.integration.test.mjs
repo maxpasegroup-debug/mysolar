@@ -1,3 +1,5 @@
+import {sharedBrain} from '../server/sia/brain.js';
+import {speechInput} from '../server/sia/whisper.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -9,26 +11,24 @@ test('hands-free turns keep working when manual request, translation and read-al
   const app=await isolatedApp(t,{existingCompanyPolicy:true});
   await app.applyMigrations(app.db);
   Object.assign(process.env,{
-    SIA_ENABLED:'true',SIA_PROVIDER:'cohere',SIA_MODEL:'command-a-plus-05-2026',COHERE_API_KEY:'offline-fixture',
+    SIA_ENABLED:'true',SIA_PROVIDER:'ummukulsu',
     SIA_REQUESTS_PER_MINUTE:'1',SIA_TRANSLATE_PER_MINUTE:'1',SIA_VOICE_PER_MINUTE:'1',
     SIA_VOICE_ENABLED:'false',SIA_WHISPER_ENABLED:'false'
   });
   await app.start();
-  const localFetch=globalThis.fetch;
   const languages=[],prompts=[];
-  t.mock.method(globalThis,'fetch',async (url,options)=>{
-    if (String(url).startsWith(app.base+'/api/')) return localFetch(url,options);
-    if (url==='https://api.cohere.com/v2/audio/transcriptions') {
-      languages.push(options.body.get('language'));
-      if (languages.at(-1)==='auto') assert.equal(options.body.get('response_format'),'verbose_json');
-      return Response.json({text:'Bonjour',language:'French'});
-    }
-    assert.equal(url,'https://api.cohere.com/v2/chat');
-    const system=JSON.parse(options.body).messages[0].content;
-    const translation=system.includes('translation engine');
-    if (!translation) prompts.push(system);
-    const data=translation ? {translation:'Bonjour'} : {answer:'Bonjour',factIds:[],questionIds:[]};
-    return Response.json({finish_reason:'COMPLETE',message:{content:[{type:'text',text:JSON.stringify(data)}]}});
+  t.mock.method(speechInput,'available',()=>true);
+  t.mock.method(speechInput,'transcribe',async (pcm,signal,preference)=>{
+    assert.equal(pcm.length,3200);
+    if (preference==='ml') return {text:'Can you speak in my name?',language:'en'};
+    languages.push('fr');
+    return {text:'Bonjour',language:'fr'};
+  });
+  t.mock.method(sharedBrain,'respond',async body=>{
+    const data=JSON.parse(body);
+    if(data.mode==='translate')return {translation:'Bonjour'};
+    prompts.push(data.language);
+    return {answer:'Bonjour',factIds:[],questionIds:[]};
   });
   const owner=app.client();
   await owner.register('handsfree-owner');
@@ -36,18 +36,18 @@ test('hands-free turns keep working when manual request, translation and read-al
   const base='/companies/current/sia';
   const post=(url,body)=>owner.request(base+url,'POST',body);
   const status=(await owner.request(base+'/status')).data;
-  assert.equal(status.voiceTranscriber,'cohere');
+  assert.equal(status.voiceTranscriber,'whisper');
   assert.equal(status.limits.voiceModePerMinute,null);
-  const audio={pcm:Buffer.alloc(3200).toString('base64'),confirm:true,expectedProvider:'cohere'};
+  const audio={pcm:Buffer.alloc(3200).toString('base64'),confirm:true,expectedProvider:'whisper'};
   const clip={text:'Hello',language:'fr'};
   const conversationId=randomUUID();
-  const question={requestId:conversationId,conversationId,tool:'business',input:{},prompt:'Bonjour',useProvider:true,expectedProvider:'cohere'};
+  const question={requestId:conversationId,conversationId,tool:'business',input:{},prompt:'Bonjour',useProvider:true,expectedProvider:'ummukulsu'};
   const live={voiceMode:true};
   for (const path of ['/translate','/speech'])
     assert.equal((await post(path,{...clip,voiceMode:'true'})).status,400);
   assert.equal((await post('/transcribe',{...audio,language:'auto'})).status,400);
   assert.equal((await post('/transcribe',{...audio,...live,confirm:false})).status,403);
-  assert.equal((await post('/transcribe',{...audio,...live,expectedProvider:'whisper',language:'auto'})).status,403);
+  assert.equal((await post('/transcribe',{...audio,...live,expectedProvider:'unsupported',language:'auto'})).status,403);
   assert.equal((await post('/messages',{...question,voiceLanguage:'fr'})).status,400);
   assert.equal((await post('/messages',{...question,...live,voiceLanguage:'evil'})).status,400);
 
@@ -71,12 +71,28 @@ test('hands-free turns keep working when manual request, translation and read-al
     const response=await post('/messages',{...question,...live,voiceLanguage:'fr',requestId:i ? randomUUID() : conversationId});
     assert.equal(response.status,200);
     assert.equal(response.data.reply.text,'Bonjour');
-    assert.match(prompts.at(-1),/French \(fr\)/);
+    assert.equal(prompts.at(-1),'fr');
     assert.equal((await post('/translate',{...clip,...live})).status,200);
     assert.equal(await ipHits(),before,'authorized live turns do not drain the shared IP budget');
     // A disabled model still fails closed. No per-clip countdown intervenes.
     assert.equal((await post('/speech',{...clip,...live})).data.error.code,'VOICE_UNAVAILABLE');
     assert.equal(await ipHits(),before+1,'rejected requests remain counted');
   }
-  assert.deepEqual(languages,['en','auto','auto','auto','auto']);
+  assert.deepEqual(languages,Array(5).fill('fr'));
+  for (const body of [{...audio,preferredLanguage:'ml'},{...audio,...live,language:'auto',preferredLanguage:'other'}])
+    assert.equal((await post('/transcribe',body)).status,400);
+  const heard=await post('/transcribe',{...audio,...live,language:'auto',preferredLanguage:'ml'});
+  assert.deepEqual(heard.data,{text:'Can you speak in Malayalam?',language:'ml'});
+  const before=prompts.length;
+  for (const [prompt,voiceLanguage,expected] of [
+    ['Can you speak in my name?','ml',/മലയാളത്തിൽ/u],['Switch back to English','en',/English/]
+  ]) {
+    const requestId=randomUUID();
+    const switched=await post('/messages',{...question,...live,requestId,prompt,voiceLanguage});
+    assert.equal(switched.status,200);
+    assert.match(switched.data.reply.text,expected);
+    const saved=await app.db.query('SELECT prompt FROM sia_requests WHERE id=$1',[requestId]);
+    assert.equal(saved.rows[0].prompt,voiceLanguage==='ml' ? heard.data.text : prompt);
+  }
+  assert.equal(prompts.length,before,'language confirmations bypass generation');
 });

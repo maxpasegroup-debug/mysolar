@@ -19,6 +19,17 @@ test('customer chat stays in view, supports mouse and touch, and reads customer 
   const resize=(width,height)=>wd('POST','/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',
     params:{width,height,deviceScaleFactor:1,mobile:width<760}});
   const launcher='.ca-launcher',panel='.ca-panel',field='.ca-composer input';
+  const point=(x,y)=>wd('POST','/goog/cdp/execute',{cmd:'Input.dispatchMouseEvent',params:{type:'mouseMoved',x,y}});
+  const greeting=visible=>waitFor(()=>js(`
+    const tip=document.querySelector('.ca-public [role=tooltip]');
+    if(!tip)return false;
+    const style=getComputedStyle(tip),box=tip.getBoundingClientRect();
+    const described=document.querySelector('.ca-launcher').getAttribute('aria-describedby');
+    if(!arguments[0])return style.visibility==='hidden' && !described;
+    return described===tip.id && style.opacity==='1' && style.visibility==='visible'
+      && tip.innerText.includes('Ummukulsu') && box.left>=0 && box.right<=innerWidth
+      && box.top>=0 && box.bottom<=innerHeight;
+  `,visible),visible?'welcome bubble visible and in bounds':'welcome bubble dismissed',7000);
   const drag=async(selector,pointerType)=>{
     const start=await rect(selector);
     const x=Math.round(start.x+start.width/2),y=Math.round(start.y+start.height/2);
@@ -37,30 +48,52 @@ test('customer chat stays in view, supports mouse and touch, and reads customer 
       await find('.ca-public .vc-mascot[visibility="visible"]');
       const start=await rect(launcher);
       assert.ok(start.width>70 && start.height>85 && start.right<=width);
+      await greeting(true);
+      await waitFor(()=>js('return !document.querySelector(".ca-launcher .vc-mascot-arm").getAnimations().length'),'welcome wave');
+      await shot('support-'+width);
       if(width===1440) {
-        const point=async(x,y)=>wd('POST','/goog/cdp/execute',{cmd:'Input.dispatchMouseEvent',params:{type:'mouseMoved',x,y}});
+        await greeting(false);
         const gaze=()=>js(`const model=document.querySelector('.ca-public .vc-mascot');
           return ['--look-x','--look-y','--head-turn'].map(p=>parseFloat(model.style.getPropertyValue(p)));`);
         await point(20,30);
         await waitFor(async()=>(await gaze())[0]<-10,'looking left');
         const [x,y,head]=await gaze();
         await point(1390,790);
+        await greeting(true);
         await waitFor(async()=>{
           const next=await gaze();
           return next[0]>x+8 && next[1]>y+6 && next[2]>head+5;
         },'head and pupils follow the cursor');
         await point(600,420);
+        await greeting(false);
       }
-      await waitFor(()=>js('return !document.querySelector(".ca-launcher .vc-mascot-arm").getAnimations().length'),'welcome wave');
-      await shot('support-'+width);
       await js('window.scrollTo({top:800,behavior:"instant"})');
       await waitFor(()=>js('return scrollY>300'),'landing scroll');
       assert.ok(Math.abs((await rect(launcher)).top-start.top)<2);
       await drag(launcher,width===390?'touch':'mouse');
+      if(width===390){
+        const end=await rect(launcher);
+        await point(end.left+20,end.top+20);
+        await greeting(true);
+        assert.equal(await js('return document.querySelector(".ca-welcome").dataset.placement'),'above');
+        await type(launcher,'\uE00C');
+        await greeting(false);
+        await js(`const handle=document.querySelector('.ca-launcher');
+          handle.blur();
+          handle.focus({preventScroll:true});`);
+        await greeting(true);
+        await type(launcher,'\uE008'+'\uE013'.repeat(10)+'\uE000');
+        await greeting(true);
+        assert.equal(await js('return document.querySelector(".ca-welcome").dataset.placement'),'below');
+        await type(launcher,'\uE008'+'\uE012'.repeat(4)+'\uE000');
+        await greeting(true);
+        assert.equal(await js('return document.querySelector(".ca-welcome").dataset.placement'),'right');
+      }
       await type(launcher,'\uE011');
       await js('window.scrollTo({top:0,behavior:"instant"})');
       await click(launcher);
       await find(field);
+      assert.ok(await js('return !document.querySelector(".ca-welcome")'));
       await waitFor(()=>js('return !document.querySelector(".ca-panel").getAnimations().length'),'panel entrance');
       await shot('visitor-'+width);
       await press('Explore solar products',panel+' ');

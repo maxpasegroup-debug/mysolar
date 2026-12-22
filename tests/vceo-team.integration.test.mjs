@@ -10,8 +10,8 @@ test('chat prepares a private team member and hands the name to the owner for a 
   const app=await isolatedApp(t,{existingCompanyPolicy:true});
   const {db}=app;
   await app.applyMigrations(db);
-  Object.assign(process.env,{SIA_ENABLED:'true',SIA_SETUP_CHAT_ENABLED:'true',SIA_PROVIDER:'cohere',
-    SIA_MODEL:'fixture',COHERE_API_KEY:'offline-only',SIA_REQUESTS_PER_MINUTE:'30'});
+  Object.assign(process.env,{SIA_ENABLED:'true',SIA_SETUP_CHAT_ENABLED:'true',SIA_PROVIDER:'ummukulsu',
+    SIA_REQUESTS_PER_MINUTE:'30'});
   await app.start();
   const original=globalThis.fetch,external=[];
   t.mock.method(globalThis,'fetch',async(url,options)=>{
@@ -27,7 +27,7 @@ test('chat prepares a private team member and hands the name to the owner for a 
     const requestId=randomUUID();
     const r=await client.request(setup?'/business/sia/messages':base,'POST',{
       prompt,requestId,conversationId:setup?(setupChat??=requestId):requestId,tool:setup?'setup':'business',input:{},useProvider,
-      ...voiceMode && {voiceMode:true,voiceLanguage:'en'},...(useProvider && {expectedProvider:'cohere'})});
+      ...voiceMode && {voiceMode:true,voiceLanguage:'en'},...(useProvider && {expectedProvider:'ummukulsu'})});
     assert.equal(r.status,200,prompt+JSON.stringify(r.data));
     return r.data.reply;
   };

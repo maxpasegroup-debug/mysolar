@@ -1,5 +1,3 @@
-// Routes with an illustrative pre-company view. Live account, billing and
-// company setup screens must continue to use their own data sources.
 export const previewMenus = {
   customers: ['Customers', 'sales'],
   crm: ['Follow-ups', 'sales'],

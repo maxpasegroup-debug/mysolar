@@ -14,7 +14,8 @@ const stylesheet = resolve(root, 'client/components/ui/screens.css');
 const css = await postcss([tailwind({ base: root, optimize: true })])
   .process(await readFile(stylesheet, 'utf8'), { from: stylesheet });
 await build({
-  entryPoints: {screens:resolve(root, 'client/components/ui/screens.jsx'), 'site-scroll':resolve(root, 'client/legacy/site-scroll.js')},
+  entryPoints: {screens:resolve(root, 'client/components/ui/screens.jsx'), 'site-scroll':resolve(root, 'client/legacy/site-scroll.js'),
+    'legal-centre':resolve(root, 'client/components/ui/legal-centre.jsx')},
   outdir: output,
   splitting: true,
   chunkNames: 'chunks/[name]-[hash]',
@@ -26,6 +27,10 @@ await build({
   define: { 'process.env.NODE_ENV': '"production"' }
 });
 await writeFile(resolve(output, 'screens.css'), css.css);
+const legalStyle = resolve(root, 'client/components/ui/legal-centre.css');
+const legalCss = await postcss([tailwind({base: root, optimize: true})])
+  .process(await readFile(legalStyle, 'utf8'), {from: legalStyle});
+await writeFile(resolve(output, 'legal-centre.css'), legalCss.css);
 await build({
   entryPoints: [resolve(root, 'client/components/ui/landing-motion.js')],
   outfile: resolve(output, 'landing-motion.js'),

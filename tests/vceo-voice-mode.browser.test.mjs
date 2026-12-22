@@ -52,6 +52,7 @@ test('Voice mode starts hands-free, filters echoes, accepts follow-ups and relea
       return destination.stream;
     };
     window.SpeechRecognition=class {
+      processLocally=false;
       start(){window.rec=this;window.mic=true;this.onstart();}
       abort(){window.mic=false;}
       stop(){window.mic=false;this.onend();}
@@ -203,24 +204,37 @@ test('Voice mode starts hands-free, filters echoes, accepts follow-ups and relea
     };
     window.Account.api=async(path,method,body,options)=>{
       if (path.includes('/sia/history/chats?')) historyLoads++;
-      if (path.endsWith('/sia/speech')) {spoken.push(body);return clip;}
+      if (path.endsWith('/sia/speech')) {
+        spoken.push(body);
+        if (body.text.startsWith('An inverter')) await new Promise(resolve=>{window.finishSynthesis=resolve;});
+        return clip;
+      }
       if (path.endsWith('/sia/translate')) {
         translations.push(body);
         return {translation:'मैं आपकी मदद कर सकती हूँ।'};
       }
       if (path.endsWith('/sia/transcribe')){
-        recordings.push({confirmed:body.confirm,bytes:atob(body.pcm).length,state:track.readyState,
+        recordings.push({confirmed:body.confirm,bytes:atob(body.pcm).length,state:track.readyState,preferred:body.preferredLanguage,
           auto:body.language==='auto' && body.voiceMode && body.expectedProvider==='whisper'});
+        if (recordings.length===3) return {text:'Can you speak in my name?',language:'en'};
+        if (recordings.length===4) return {text:'What is my name?',language:'en'};
+        if (recordings.length===5) return {text:'Switch back to English',language:'en'};
+        if (recordings.length===6) return {text:'How does solar work?',language:'en'};
+        if (recordings.length===7) return {text:'Can you speak in Chinese?',language:'en'};
+        if (recordings.length===8) return {text:'How are you?',language:'en'};
         return recordings.length===1 ? {text:'നമസ്കാരം',language:'ml'} : {text:'मेरी सौर योजना',language:'hi'};
       }
       if (path.endsWith('/sia/messages')){
         questions.push(body);
-        const text=questions.length===1 ? 'ഹായ്! എന്താണ് വേണ്ടത്?' : 'I can help you.';
-        return {conversationId:body.conversationId,createdAt:new Date().toISOString(),reply:{text,provider:'cohere'}};
+        const text=['ഹായ്! എന്താണ് വേണ്ടത്?', 'I can help you.', 'ശരി, നമുക്ക് മലയാളത്തിൽ സംസാരിക്കാം.',
+          'പേര് എനിക്കറിയില്ല.', 'Sure, let’s speak in English.',
+          'Solar panels turn sunlight into electricity. An inverter makes that electricity usable in your home.',
+          '当然可以！我们可以用中文聊天。你想聊什么？','我很好，谢谢你的关心！'][questions.length-1];
+        return {conversationId:body.conversationId,createdAt:new Date().toISOString(),reply:{text,provider:'ummukulsu'}};
       }
       const result=await api(path,method,body,options);
-      if(path.endsWith('/sia/status')) Object.assign(result,{providerAvailable:true,enabled:true,provider:'cohere',
-        voiceTranscriber:'whisper',translationAvailable:true,voiceReplies:true,voiceLanguages:['ml','hi'],voicePreload:false});
+      if(path.endsWith('/sia/status')) Object.assign(result,{providerAvailable:true,enabled:true,provider:'ummukulsu',
+        voiceTranscriber:'whisper',translationAvailable:true,voiceReplies:true,voiceLanguages:['ml','hi','en','zh'],voicePreload:false});
       return result;
     };
   `,wav.toString('base64'));
@@ -262,6 +276,45 @@ test('Voice mode starts hands-free, filters echoes, accepts follow-ups and relea
   `),true,'only a localized spoken offer follows the music');
   await js('testAudio.currentTime=testAudio.duration-.18');
   await mode('listening');
+  await click('.vc-call-captions');
+  for (const [index,language,prompt] of [[2,'ml','Can you speak in Malayalam?'],[3,'ml','What is my name?'],[4,'en','Switch back to English']]) {
+    await js('speakTone()');
+    await mode('speaking');
+    assert.equal(await js(`
+      const i=arguments[0],lang=arguments[1];
+      return questions[i].prompt===arguments[2] && questions[i].voiceLanguage===lang &&
+        spoken[i+1].language===lang && opens===1 &&
+        document.querySelector('.vc-call-languages button[aria-pressed=true]').dataset.language===lang &&
+        document.querySelector('.vc-call-caption').textContent===spoken[i+1].text;
+    `,index,language,prompt),true);
+    if (index===2) await shot('malayalam-phone');
+    await js('testAudio.currentTime=testAudio.duration-.18');
+    await mode('listening');
+  }
+  assert.equal(await js("return recordings[3].preferred==='ml' && recordings[4].preferred==='ml' && translations.length===1"),true);
+  await click('.vc-call-languages [data-language=auto]');
+  assert.equal(await js("return document.querySelector('.vc-call-languages [data-language=auto]').getAttribute('aria-pressed')"),'true');
+  await js('speakTone()');
+  await mode('speaking');
+  assert.equal(await js("return !!window.finishSynthesis && spoken[6].text==='Solar panels turn sunlight into electricity.' && !testAudio.paused"),true);
+  await js("window.firstPart=testAudio.src; finishSynthesis();testAudio.currentTime=testAudio.duration-.18");
+  await waitFor(()=>js("return testAudio.src!==firstPart && !testAudio.paused && testAudio.duration>0"),'second section plays');
+  await js('testAudio.currentTime=testAudio.duration-.18');
+  await mode('listening');
+  for (const index of [6,7]) {
+    await js('speakTone()');
+    await mode('speaking');
+    assert.equal(await js(`
+      const i=arguments[0];
+      return questions[i].voiceLanguage==='zh' && spoken[i+2].language==='zh' &&
+        !recordings[i].preferred && translations.length===1 && opens===1 &&
+        document.querySelector('.vc-call-languages button[aria-pressed=true]').dataset.language==='zh';
+    `,index),true,'Mandarin voice follows the switch and a subsequent question');
+    if (index===6) await shot('chinese-phone');
+    await js('testAudio.currentTime=testAudio.duration-.18');
+    await mode('listening');
+  }
+  await click('.vc-call-languages [data-language=auto]');
   await wd('POST','/goog/cdp/execute',{cmd:'Emulation.setEmulatedMedia',params:{features:[{name:'prefers-reduced-motion',value:'reduce'}]}});
   await js('playMusic()');
   await mode('dancing');
@@ -278,5 +331,5 @@ test('Voice mode starts hands-free, filters echoes, accepts follow-ups and relea
   await mode('listening');
   await js("Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))");
   await closed();
-  assert.equal(await js("return track.readyState==='ended' && recordings.length===2 && spoken.length===3"),true);
+  assert.equal(await js("return track.readyState==='ended' && recordings.length===8 && spoken.length===10"),true);
 });

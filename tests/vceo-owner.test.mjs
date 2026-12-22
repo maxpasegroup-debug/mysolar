@@ -139,7 +139,7 @@ test('setup questions are answered from saved progress, independent of wording a
     guide:{canManage:true,steps:[],completed:7,total:7}},'withdraw');
   assert.match(reply.text,/awaiting review/);
   assert.equal(reply.review.operation,'withdraw');
-  assert.deepEqual(providerHistory([{question:'setup status',reply,topic:{kind:'setup',provider:'cohere'}}],'cohere'),[]);
+  assert.deepEqual(providerHistory([{question:'setup status',reply,topic:{kind:'setup',provider:'ummukulsu'}}],'ummukulsu'),[]);
 });
 
 test('owner commands map only to known resources and review actions',async()=>{

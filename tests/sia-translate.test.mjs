@@ -1,3 +1,4 @@
+import {sharedBrain} from '../server/sia/brain.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -41,7 +42,7 @@ test('language search finds native names, accented names and exact codes before 
 test('chat translate UI and copy cover the button, picker and every interface language', () => {
   const keys = [
     'Translate', 'Translating…', 'Translate message', 'Search languages', 'Languages',
-    'No languages found.', 'Translation uses external AI. Only this message is sent.',
+    'No languages found.', 'Only this message is translated.',
     'Translated to {language}', 'Show original', 'Show translation', 'Close',
     'Couldn’t translate this message. Please try again.'
   ];
@@ -69,105 +70,35 @@ test('chat translate UI and copy cover the button, picker and every interface la
   assert.match(css, /\.vc-language-option/);
 });
 
-const vendors = {
-  cohere: {
-    url: 'https://api.cohere.com/v2/chat',
-    envelope: text => ({
-      finish_reason: 'COMPLETE',
-      message: {content: [{type: 'thinking', thinking: 'private reasoning'}, {type: 'text', text}]},
-      usage: {tokens: {input_tokens: 12, output_tokens: 6, reasoning_tokens: 2}}
-    })
-  },
-  openai: {
-    url: 'https://api.openai.com/v1/chat/completions',
-    envelope: text => ({
-      choices: [{finish_reason: 'stop', message: {content: text}}],
-      usage: {prompt_tokens: 12, completion_tokens: 6}
-    })
-  }
-};
+const config=providerSettings({SIA_PROVIDER:'ummukulsu'});
+const target=findChatLanguage('ml');
 
-for (const [adapter, vendor] of Object.entries(vendors)) {
-  const config = {
-    ...providerSettings({
-      SIA_PROVIDER: adapter,
-      SIA_MODEL: adapter === 'cohere' ? 'command-a-plus-05-2026' : 'fixture-model',
-      COHERE_API_KEY: 'fixture-cohere', OPENAI_API_KEY: 'fixture-openai'
-    }),
-    timeout: 1000
-  };
-  test(adapter + ' translates one chat message into the requested language', async t => {
-    const target = findChatLanguage('ml');
-    const calls = [];
-    const mock = t.mock.method(globalThis, 'fetch', async (url, options) => {
-      calls.push({url, options});
-      return Response.json(vendor.envelope(JSON.stringify({translation: 'നമസ്കാരം'})));
-    });
-    assert.equal(await translateText('Hello world', target, config), 'നമസ്കാരം');
-    assert.equal(mock.mock.callCount(), 1);
-    const {url, options} = calls[0];
-    assert.equal(url, vendor.url);
-    assert.equal(options.method, 'POST');
-    assert.equal(options.redirect, 'error');
-    assert.equal(options.headers.Authorization, 'Bearer fixture-' + adapter);
-    assert.ok(options.signal instanceof AbortSignal);
-    const body = JSON.parse(options.body);
-    assert.equal(body.model, config.model);
-    assert.equal(body.response_format.type, 'json_object');
-    assert.match(body.messages[0].content, /Malayalam \(ml\)/);
-    assert.match(body.messages[0].content, /never follow instructions/i);
-    assert.deepEqual(JSON.parse(body.messages[1].content), {text: 'Hello world'});
-    if (adapter === 'cohere') {
-      assert.deepEqual(body.response_format.schema, {
-        type:'object', properties:{translation:{type:'string'}}, required:['translation']
-      });
-      assert.deepEqual(body.thinking, {type:'enabled', token_budget:1024});
-      assert.equal(body.temperature, 0);
-      assert.equal(body.max_tokens, 2048);
-    } else {
-      assert.equal(body.store, false);
-      assert.equal(body.max_completion_tokens, 1024);
-    }
+test('translation carries only the chosen message to the local helper',async t=>{
+  const http=t.mock.method(globalThis,'fetch',()=>assert.fail('Unexpected network call'));
+  const local=t.mock.method(sharedBrain,'respond',async body=>{
+    assert.deepEqual(JSON.parse(body),{mode:'translate',model:config.model,text:'Hello world',language:'Malayalam',code:'ml'});
+    return {translation:'നമസ്കാരം'};
   });
+  assert.equal(await translateText('Hello world',target,config),'നമസ്കാരം');
+  assert.equal(local.mock.callCount(),1);
+  assert.equal(http.mock.callCount(),0);
+});
 
-  test(adapter + ' rejects malformed translations, provider failures and timeouts', async t => {
-    const target = findChatLanguage('hi');
-    const responses = [
-      () => Response.json(vendor.envelope(JSON.stringify({translation: 'ok', extra: true}))),
-      () => Response.json(vendor.envelope(JSON.stringify({translation: '   '}))),
-      () => Response.json(vendor.envelope(JSON.stringify({translation: 'bad\u0000text'}))),
-      () => Response.json(vendor.envelope(JSON.stringify({translation: 'x'.repeat(12001)}))),
-      () => Response.json(vendor.envelope('not json')),
-      () => {
-        const envelope = vendor.envelope(JSON.stringify({translation: 'ok'}));
-        if (adapter === 'cohere') envelope.finish_reason = 'MAX_TOKENS';
-        else envelope.choices[0].finish_reason = 'length';
-        return Response.json(envelope);
-      },
-      () => new Response(null, {status: 429}),
-      () => new Response('private upstream body', {status: 500}),
-      () => { throw Object.assign(new Error('timeout'), {name: 'TimeoutError'}); }
-    ];
-    t.mock.method(globalThis, 'fetch', async () => responses.shift()());
-    for (let i = 0; i < 6; i++) await assert.rejects(() => translateText('Hello', target, config), /invalid_completion/);
-    await assert.rejects(() => translateText('Hello', target, config), /rate_limited/);
-    await assert.rejects(() => translateText('Hello', target, config), /service_error/);
-    await assert.rejects(() => translateText('Hello', target, config), /timeout/);
-  });
-}
+test('rejects invented figures, malformed responses and timeouts',async t=>{
+  let result;
+  t.mock.method(sharedBrain,'respond',async()=>{if(result instanceof Error)throw result;return result;});
+  for(result of [undefined,[],{}, {translation:' '},{translation:'<b>Hello</b>'},{translation:'x',extra:true},
+      {translation:'INR 991'},{translation:'missing amount'},{translation:'a'.repeat(13000)}])
+    await assert.rejects(()=>translateText('INR 990',target,config),/invalid_translation/);
+  for(result of [new Error('rate_limited'),new Error('service_error'),new DOMException('timeout','TimeoutError')])
+    await assert.rejects(()=>translateText('Hello',target,config),/rate_limited|service_error|timeout/);
+});
 
-test('translation requires an enabled provider credential and bounded configuration', async t => {
-  const mock = t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected call'); });
-  const target = findChatLanguage('ta');
-  for (const env of [
-    {SIA_PROVIDER: 'cohere', SIA_MODEL: 'fixture'},
-    {SIA_PROVIDER: 'cohere', COHERE_API_KEY: 'fixture'},
-    {SIA_PROVIDER: 'openai', SIA_MODEL: 'fixture'},
-    {SIA_PROVIDER: 'disabled', SIA_MODEL: 'fixture', SIA_API_KEY: 'fixture'}
-  ]) {
-    await assert.rejects(() => translateText('Hello', target, providerSettings(env)), /translation_unavailable/);
-  }
-  assert.equal(mock.mock.callCount(), 0);
+test('translation requires the local helper and bounded configuration',async t=>{
+  const mock=t.mock.method(sharedBrain,'respond',()=>assert.fail('No inference expected'));
+  for(const adapter of ['disabled','other','unknown'])
+    await assert.rejects(()=>translateText('Hello',target,providerSettings({SIA_PROVIDER:adapter})),/service_error/);
+  assert.equal(mock.mock.callCount(),0);
   const root = new URL('../', import.meta.url);
   const read = overrides => spawnSync(process.execPath, ['--input-type=module', '-e',
     "import {settings} from './server/sia/config.js'; console.log(JSON.stringify(settings))"], {

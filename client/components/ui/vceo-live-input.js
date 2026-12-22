@@ -24,7 +24,8 @@ export function isEcho(text,answer) {
 // Preserve final phrases across those restarts, but never submit an interim
 // guess or start a second recognizer for the same session.
 export function liveDictation(Recognition,language,{signal,ready,preview,submit,fail,audible}) {
-  let input,flush,restart,watchdog,failures=0;
+  const originalLanguage=language;
+  let input,flush,restart,watchdog,failures=0,suspended=false;
   let pending=[],reference='';
   function stop() {
     clearTimeout(flush);
@@ -54,7 +55,11 @@ export function liveDictation(Recognition,language,{signal,ready,preview,submit,
   function connect() {
     if (signal.aborted) return;
     let rec;
-    try {rec=new Recognition();}
+    try {
+      rec=new Recognition();
+      if (!('processLocally' in rec)) return fail('On-device dictation is unavailable. Try recording or type your message.');
+      rec.processLocally=true;
+    }
     catch {return fail('Live dictation is unavailable. Check your microphone and try again.');}
     input=rec;
     rec.lang=language;
@@ -80,7 +85,7 @@ export function liveDictation(Recognition,language,{signal,ready,preview,submit,
       const text=[...pending,...interim].join(' ');
       if (text) preview(text,!interim.length);
       if (interim.length) waitForFinal();
-      else if (pending.length) flush=setTimeout(finish,650);
+      else if (pending.length) flush=setTimeout(finish,320);
     };
     function reconnect(delay) {
       if (input!==rec) return;
@@ -88,7 +93,7 @@ export function liveDictation(Recognition,language,{signal,ready,preview,submit,
       clearTimeout(watchdog);
       if (pending.length) {
         clearTimeout(flush);
-        flush=setTimeout(finish,650);
+        flush=setTimeout(finish,320);
       }
       restart=setTimeout(connect,delay);
     }
@@ -96,6 +101,12 @@ export function liveDictation(Recognition,language,{signal,ready,preview,submit,
     rec.onerror=event=>{
       if (input!==rec) return;
       const code=event.error;
+      // Some browsers have only one local speech pack. Keep the reply
+      // language and continue listening with the previously available pack.
+      if (code==='language-not-supported' && language!==originalLanguage) {
+        language=originalLanguage;
+        return reconnect(100);
+      }
       if (code==='no-speech') return reconnect(300);
       if ((code==='network' || code==='aborted') && ++failures<=3) return reconnect(400*failures);
       fail({
@@ -112,19 +123,28 @@ export function liveDictation(Recognition,language,{signal,ready,preview,submit,
   // Discard pending lyrics, including any delayed results from the old
   // recognizer. A restart after music still belongs to this same dialog.
   return {
-    suspend() {stop(); pending=[]; reference='';},
-    resume() {if (!input) connect();}
+    setLanguage(locale) {
+      if (language===locale) return;
+      language=locale;
+      stop();
+      pending=[];
+      reference='';
+      if (!suspended) connect();
+    },
+    suspend() {suspended=true;stop(); pending=[]; reference='';},
+    resume() {suspended=false;if (!input) connect();}
   };
 }
 
 // Keep only a short lead-in while waiting. Speech is bounded independently
 // of the time the microphone has been open. The server accepts 45 s per clip.
 export function speechWindows(rate,onTurn) {
-  let detect=turnDetector(),frames=[],clock=0,tooLong=false,reference='';
+  let detect=turnDetector(),frames=[],clock=0,tooLong=false,reference='',quietFrames=0;
   // The worklet delivers 40 ms blocks, independent of UI frame rate.
   return (frame,playing,answer='',rms=volume(frame))=>{
     clock+=1000*frame.length/rate;
     const done=detect(rms,clock,playing);
+    quietFrames=detect.quiet() ? quietFrames+1 : 0;
     if (detect.heard() && answer) reference=answer;
     if (!tooLong) {
       frames.push(frame);
@@ -133,10 +153,12 @@ export function speechWindows(rate,onTurn) {
     }
     if (done) {
       // Leave a little trailing silence to protect soft consonants.
-      onTurn(tooLong ? null : frames.slice(0,-20),reference);
+      const trim=Math.max(0,quietFrames-Math.ceil(.2*rate/frame.length));
+      onTurn(tooLong ? null : frames.slice(0,frames.length-trim),reference);
       reference='';
       frames=[];
       tooLong=false;
+      quietFrames=0;
       detect=turnDetector();
     }
     return rms;

@@ -20,10 +20,11 @@ import {reviewDefaults,reviewLabel} from './vceo-owner-forms.js';
 import {dashboardCommand,workspaceReply} from './vceo-workspace.js';
 import {OwnerAction,OwnerReceipt} from './vceo-owner-action.jsx';
 import {guideReply,registrationReply,setupIntent,setupPromptReply,teamIntent,employeeReview,ownerIntent,ownerResources} from '../../../shared/vceo-owner.js';
-import {codingReply,codingRequest} from '../../../shared/vceo-scope.js';
+import {assistantReply,assistantTopic,smallTalk} from '../../../shared/vceo-scope.js';
+import {voiceCommand,voiceConfirmations} from '../../../shared/voice-language.js';
+import {conversationReply} from '../../../shared/assistant-conversation.js';
 import {WorkflowLink} from './vceo-views.jsx';
 
-const PROVIDERS = new Set(['cohere','openai','json-selector-v1']);
 
 const statusPrompt={label:'Setup status',prompt:'What is my current account setup status?',Icon:Building2};
 const PAGE_PROMPTS=[
@@ -80,8 +81,8 @@ function ChatTools({prompts,prepareQuestion,voice,showMode,companyOnly,setCompan
           {...selected(companyOnly)} onPress={()=>setCompanyOnly(true)}>{ui('Company only')}</DropdownItem>
       </DropdownSection>}
       <DropdownSection title={ui('Voice language')}>
-        {voice.canRecord && <DropdownItem key="cohere" {...selected(voice.language==='cohere')}
-          onPress={()=>voice.setLanguage('cohere')}>English · Recording</DropdownItem>}
+        {voice.canRecord && <DropdownItem key="whisper" {...selected(voice.language==='whisper')}
+          onPress={()=>voice.setLanguage('whisper')}>Auto · Recording</DropdownItem>}
         <DropdownItem key="en-IN" {...selected(voice.language==='en-IN')}
           onPress={()=>voice.setLanguage('en-IN')}>English · Live dictation</DropdownItem>
         <DropdownItem key="ml-IN" {...selected(voice.language==='ml-IN')}
@@ -345,7 +346,7 @@ function LanguagePicker({current,onClose,onSelect}) {
               </ListboxItem>)}
             </Listbox> : <p role="status">{ui('No languages found.')}</p>}
           </div>
-          <small className="vc-translate-note">{ui('Translation uses external AI. Only this message is sent.')}</small>
+          <small className="vc-translate-note">{ui('Only this message is translated.')}</small>
         </ModalBody>
       </>}
     </ModalContent>
@@ -586,14 +587,13 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
   const resumed = useRef(false);
   const checking = canAsk && !status;
   const history = Boolean(canAsk && status?.savedChats);
-  const provider = status?.enabled && status.providerAvailable && PROVIDERS.has(status.provider)
+  const provider = status?.enabled && status.providerAvailable && status.provider==='ummukulsu'
     ? status.provider : null;
-  const useProvider = Boolean(provider && !companyOnly && !companySetup);
-  const allowCohere = (useProvider || companySetup) && provider==='cohere';
-  const voice = useVoice(active && !voiceMode,setDraft,setError,account,base,allowCohere,status,
+  const useProvider = Boolean(provider && !companyOnly);
+  const voice = useVoice(active && !voiceMode,setDraft,setError,account,base,status,
     chatKey+'.'+(thread?.id || ''));
-  const cloudVoice = voice.language==='cohere';
-  const finishVoice = ui(cloudVoice ? 'Transcribe recording' : 'Finish voice input');
+  const recordingMode = voice.language==='whisper';
+  const finishVoice = ui(recordingMode ? 'Transcribe recording' : 'Finish voice input');
   const busy = asking || loading || deleting || Boolean(voice.listening);
   // Staff may operate their own screen without access to the separate owner
   // service. No chat history, transcription or provider API is used in this mode.
@@ -761,16 +761,30 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
       const resource=page.get('kind'),id=page.get('id');
       const pageRecord=inPage && path==='/distributor/record' && Object.hasOwn(ownerResources,resource)
         && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id) ? {resource,id} : null;
-      const team=(setupOnly || localWorkspace) && !codingRequest(text) && teamIntent(text);
+      const switchLanguage=turn && (localWorkspace || setupOnly) && voiceCommand(text);
+      if (switchLanguage) return answer({text:voiceConfirmations[switchLanguage.language],source:'MY SOLAR'},requestId,text,at,turn);
+      if (setupOnly || localWorkspace) {
+        const previous=messages.at(-1);
+        const language=turn ? voiceLanguage : previous?.conversationLanguage;
+        const chat=conversationReply(text,{language,subject:previous?.subject});
+        if (chat) return answer({text:chat.text,source:'MY SOLAR',subject:chat.subject,
+          conversationLanguage:turn ? undefined : chat.language || language},requestId,text,at,turn);
+      }
+      const subject=assistantTopic(text,messages.at(-1)?.subject);
+      if ((setupOnly || localWorkspace) && subject) {
+        return answer({...assistantReply(subject,text,voiceLanguage),subject},requestId,text,at,turn);
+      }
+      const social=(setupOnly || localWorkspace) && smallTalk(text);
+      if (social) return answer({text:social,source:'MY SOLAR'},requestId,text,at,turn);
+      const team=(setupOnly || localWorkspace) && teamIntent(text);
       if (['add','draft'].includes(team?.kind) && company?.role==='owner' &&
           company.status!=='suspended' && account.session.permissions.includes('members.manage')) {
         return answer({text:'Review the employee details and access before saving.',
           review:employeeReview(company.id,team)},requestId,text,at,turn);
       }
-      const command=!setupOnly && !companySetup && !codingRequest(text) && dashboardCommand(account,text,inPage);
+      const command=!setupOnly && !companySetup && !subject && dashboardCommand(account,text,inPage);
       if (command || localWorkspace) {
-        const reply=command || (codingRequest(text) ? codingReply(text,voiceLanguage)
-          : await workspaceReply(account,text,controller.signal,messages.at(-1)?.match,pageRecord));
+        const reply=command || await workspaceReply(account,text,controller.signal,messages.at(-1)?.match,pageRecord);
         if (controller.signal.aborted) return;
         if (reply.pageAction) {
           const {apply,label,manual}=reply.pageAction;
@@ -782,11 +796,6 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
         return answer(reply,requestId,text,at,turn);
       }
       if (setupOnly) {
-        if (codingRequest(text)) {
-          const reply=codingReply(text,voiceLanguage);
-          setMessages(prev=>[...prev,{...reply,id:requestId+'-reply',from:'vceo',at}]);
-          return reply;
-        }
         const tip=setupPromptReply(text);
         if (tip) return answer(tip,requestId,text,at,turn);
         const intent=setupIntent(text);
@@ -945,7 +954,7 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
                     onPress={()=>{voice.silence();setVoiceMode(true);}}><AudioLines size={21}/></Button>
                   <span id="vc-call-description" className="sr-only">Opens the microphone for hands-free chat.
                     {status?.voiceTranscriber==='whisper' ? ' The MY SOLAR server transcribes your speech.' :
-                      allowCohere ? ' Cohere transcribes each spoken question.' : ' Your browser transcribes your speech.'}
+                      ' Live dictation requires on-device speech support.'}
                     {history && ' Questions and answers are saved in this chat.'}</span>
                   <div className="vc-send" data-ready={ready}>
                     <Button type="submit" isIconOnly aria-label={ui('Send message')} title={ui('Send message')}
@@ -956,8 +965,8 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
               </div>
             </div>
           </form>
-          {cloudVoice && ['Recording','Recorded'].includes(voice.listening) &&
-            <small className="vc-voice-hint">Tap ✓ to share this recording for transcription.</small>}
+          {recordingMode && ['Recording','Recorded'].includes(voice.listening) &&
+            <small className="vc-voice-hint">Tap ✓ to transcribe this recording.</small>}
           </>}
         </div>
       </section>
@@ -966,7 +975,7 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
     </div>
     {voiceMode && available ?
       <VoiceMode key={chatKey} account={account} base={base} status={status} chatKey={chatKey}
-        allowCohere={allowCohere} allowTranslation={(useProvider || companySetup) && status?.translationAvailable}
+        allowTranslation={(useProvider || companySetup) && status?.translationAvailable}
         onQuestion={submit} onClose={closeVoiceMode}/> :
       !inPage && <MascotJourney headingHost={headingHost} landing={landing} field={field} atInput={atInput}
         welcome={showWelcome ? welcome : null} onPortrait={intro.setPortrait}

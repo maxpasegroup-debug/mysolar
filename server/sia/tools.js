@@ -35,7 +35,7 @@ export function validate(tool,input,channel){if(!definitions[tool]||!available(c
  if(tool==='tracking'){fields(input,['kind','id']);return {kind:v.choice(input.kind,['orders','projects','invoices','service'],'record type'),id:v.uuid(input.id)};}
  fields(input,['kind','search']);return {kind:v.choice(input.kind,['leads','orders','projects','tasks','service','inventory','purchases','invoices'],'record type'),search:v.text(input.search,'search',100,0)};
 }
-export async function gather(db,ctx,tool,input,{chat=false,daily=false}={}){
+export async function gather(db,ctx,tool,input,{chat=false,daily=false,planning=false}={}){
  const facts=[],questions=[];
  const add=(text,label='Application record',href=null,report)=>facts.push({
   id:'f'+(facts.length+1),text:clean(text),label,href,...(report ? {report} : {})
@@ -96,7 +96,21 @@ export async function gather(db,ctx,tool,input,{chat=false,daily=false}={}){
     (team.overdueTasks==null?'':' Overdue tasks: '+team.overdueTasks+'.'),'Owner dashboard team totals','/distributor/team');
   }
   ask('Which overdue milestone, blocked task or unconfirmed repair needs a human review? Open its authorised workflow. Suggestions do not change records or approve actions.');
-  if(ctx.permissions.includes('automation.read')){const reminders=(await db.query("SELECT count(*) FILTER(WHERE status='dead')::int AS failed,count(*) FILTER(WHERE status IN ('pending','retry','running'))::int AS waiting FROM automation_jobs WHERE company_id=$1",[ctx.companyId])).rows[0];add('Automated reminders: '+reminders.waiting+' waiting; '+reminders.failed+' exhausted deliveries. Review and explicitly approve any retry or rule change.','Authorized reminder delivery records','/distributor/automation');ask('Which failed reminders need review, and which existing records need a human follow-up?');}
+  if(ctx.permissions.includes('automation.read')){
+   const reminders=(await db.query(`SELECT count(*) FILTER(WHERE status='dead')::int AS failed,
+     count(*) FILTER(WHERE status IN ('pending','retry','running'))::int AS waiting
+     FROM automation_jobs WHERE company_id=$1`,[ctx.companyId])).rows[0];
+   const notice='Review and explicitly approve any retry or rule change.';
+   const summary='Automated reminders: '+reminders.waiting+' waiting; '+reminders.failed+' exhausted deliveries. ';
+   if(planning){
+    const {active}=(await db.query('SELECT count(*)::int AS active FROM automation_rules WHERE company_id=$1 AND enabled AND approved_at IS NOT NULL',[ctx.companyId])).rows[0];
+    const metrics=[{label:'Enabled reminder rules',value:active},{label:'Pending reminders',value:reminders.waiting},
+      {label:'Failed deliveries',value:reminders.failed}];
+    add(summary+active+' approved rules enabled. '+notice,'Authorized reminder delivery records','/distributor/automation',
+      {title:'Automation',period:{from:today,to:today},metrics,notice});
+   }else add(summary+notice,'Authorized reminder delivery records','/distributor/automation');
+   ask('Which failed reminders need review, and which existing records need a human follow-up?');
+  }
   for(const group of await priorityWork(db,ctx))for(const r of group.items.slice(0,2))add(group.title+': '+r.label+'; recorded due date '+(r.due_date||'not supplied')+'. Open the existing workflow to review before acting.','Current permission-scoped exception',reference(group.kind,r.id));
   const overview=await businessOverview(db,ctx);
   if(chat && overview.cards.length){

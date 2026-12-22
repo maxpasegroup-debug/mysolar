@@ -34,12 +34,15 @@ export async function waitFor(fn, label, timeout = 15000) {
 export async function workspaceBrowser(t, { api, webPort, artifactDirectory }) {
   const origin = "http://127.0.0.1:" + webPort;
   const children = [];
+  let endSession;
   function start(cmd, args, options = {}) {
     const child = spawn(cmd, args, { stdio: "ignore", ...options });
     children.push(child);
     return child;
   }
   t.after(async () => {
+    // Close the browser before its driver exits, including on a failed test.
+    if (endSession) await endSession().catch(() => {});
     for (const child of children.reverse())
       if (child.exitCode === null && child.signalCode === null) {
         const closed = once(child, "exit");
@@ -107,9 +110,7 @@ export async function workspaceBrowser(t, { api, webPort, artifactDirectory }) {
     },
   });
   prefix = "/session/" + chrome.sessionId;
-  t.after(async () => {
-    await wd("DELETE", "").catch(() => {});
-  });
+  endSession = () => wd("DELETE", "");
   const js = (script, ...args) => wd("POST", "/execute/sync", { script, args });
   const elemKey = "element-6066-11e4-a52e-4f735466cecf";
   async function find(selector) {

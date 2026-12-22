@@ -1,3 +1,4 @@
+import {sharedBrain} from '../server/sia/brain.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isolatedApp} from './helpers/isolated-app.mjs';
@@ -11,17 +12,15 @@ test('Ummukulsu shows four setup cards, restores a saved reply and translates it
   const app=await isolatedApp(t,{origin:'http://127.0.0.1:'+webPort});
   await app.applyMigrations(app.db);
   Object.assign(process.env,{SIA_ENABLED:'true',SIA_SETUP_CHAT_ENABLED:'true',SIA_VOICE_ENABLED:String(realVoice),SIA_VOICE_DOWNLOAD:'false',
-    SIA_PROVIDER:'cohere',SIA_MODEL:'command-a-plus-05-2026',COHERE_API_KEY:'offline-fixture'});
+    SIA_PROVIDER:'ummukulsu',});
   const {as,go,click,type,js,shot,wd}=await workspaceBrowser(t,{
     webPort,api:await app.start(),artifactDirectory:'.verification/translate'
   });
   const calls=[];
-  const request=globalThis.fetch;
-  const translation='നിങ്ങളുടെ അപേക്ഷ പരിശോധിച്ചുകൊണ്ടിരിക്കുകയാണ്.';
-  t.mock.method(globalThis,'fetch',async(url,options)=>{
-    if(url!=='https://api.cohere.com/v2/chat')return request(url,options);
-    calls.push(JSON.parse(options.body).messages);
-    return Response.json({finish_reason:'COMPLETE',message:{content:[{type:'text',text:JSON.stringify({translation})}]}});
+  const translation='0 ഘട്ടങ്ങൾ പൂർത്തിയായി, ആകെ 7 ഘട്ടങ്ങൾ. നിങ്ങളുടെ അപേക്ഷ പരിശോധിച്ചുകൊണ്ടിരിക്കുകയാണ്.';
+  t.mock.method(sharedBrain,'respond',async body=>{
+    calls.push(JSON.parse(body));
+    return {translation};
   });
   const owner=app.client();
   await owner.register('translate-setup');
@@ -73,7 +72,7 @@ test('Ummukulsu shows four setup cards, restores a saved reply and translates it
     await click('.vc-language-option');
     await waitFor(async()=>await text()===translation,'translated reply',5000);
     assert.equal(calls.length,1);
-    assert.deepEqual(JSON.parse(calls[0][1].content),{text:original});
+    assert.equal(calls[0].text,original);
     await click('.vc-translation-note button');
     assert.equal(await text(),original);
     await click('.vc-translation-note button');

@@ -18,3 +18,9 @@ client/generated/
 client/public/dist/ui/
 client/.env.local
 server/.env
+brain/model.npz
+brain/solar-adapter.npz
+brain/solar-policy.npz
+.brain-cache/
+brain/.venv/
+**/__pycache__/

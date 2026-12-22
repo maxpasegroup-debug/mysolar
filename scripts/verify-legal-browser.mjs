@@ -38,7 +38,13 @@ try{
   check('saved grievance is escaped and offers real copy route '+width,await evaluate(`!document.querySelector('#legal-centre img') && !!document.querySelector('a[href$="/receipt"]')`));
  }
  await evaluate('(()=>{const f=document.querySelector("#legal-marketing");f.elements.enabled.checked=true;f.requestSubmit();})()');await wait('document.querySelector("#legal-feedback").textContent.includes("saved")');check('explicit marketing action sends only enabled boolean',marketingPayload?.enabled===true&&Object.keys(marketingPayload).length===1);
- admin=true;await send('Page.navigate',{url:base+'/legal'});await wait('!!document.querySelector("[data-legal-case]")');check('authorised platform queue exposes controlled officer workflow',await evaluate('document.querySelector("[data-legal-case] select").options.length===1 && document.querySelector("[data-legal-case] select").value==="acknowledged"'));
+ admin=true;await send('Page.navigate',{url:base+'/legal'});await wait('!!document.querySelector("[data-legal-case]")');
+ // HeroUI's hidden native select also contains a blank option for browser autofill.
+ check('authorised platform queue exposes controlled officer workflow',await evaluate(`(()=>{
+   const form=document.querySelector('[data-legal-case]');
+   const states=[...form.querySelector('select').options].map(o=>o.value).filter(Boolean);
+   return states.length===1 && states[0]==='acknowledged' && new FormData(form).get('state')==='acknowledged';
+ })()`));
  check('no uncaught legal page browser exceptions',exceptions.length===0);
 }catch(error){check('focused legal browser execution',false);console.log(error.message);}
 finally{await writeFile(resolve(dir,'results.json'),JSON.stringify({checks,exceptions,scope:'Fictional intercepted APIs only; no database or external delivery'},null,2));ws?.close();browser.kill();server.closeAllConnections();await new Promise(r=>server.close(r));await pool.end();}

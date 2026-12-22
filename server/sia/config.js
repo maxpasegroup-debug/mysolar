@@ -1,12 +1,9 @@
-// Server-only configuration. A stored credential alone never enables inference.
+import {brainModel} from './ummukulsu.js';
+// Only the embedded helper can run. Obsolete or unknown settings fail closed.
 const number=(key,fallback,min,max)=>{const n=Number(process.env[key]??fallback);if(!Number.isSafeInteger(n)||n<min||n>max)throw new Error('Invalid '+key);return n;};
 
 export function providerSettings(env) {
-  const adapter = env.SIA_PROVIDER || 'disabled';
-  const model = env.SIA_MODEL || '';
-  if (adapter === 'cohere') return {adapter, model, endpoint:'https://api.cohere.com/v2/chat', key:env.COHERE_API_KEY || ''};
-  if (adapter === 'openai') return {adapter, model, endpoint:'https://api.openai.com/v1/chat/completions', key:env.OPENAI_API_KEY || ''};
-  return {adapter, model, endpoint:env.SIA_PROVIDER_URL || '', key:env.SIA_API_KEY || ''};
+  return env.SIA_PROVIDER==='ummukulsu' ? {adapter:'ummukulsu',model:brainModel} : {adapter:'disabled'};
 }
 
 export const settings=Object.freeze({
@@ -22,11 +19,6 @@ export const settings=Object.freeze({
 });
 
 export function providerAvailable(config = settings) {
-  if (!config.key || !config.model) return false;
-  if (config.adapter === 'cohere' || config.adapter === 'openai') return true;
-  if (config.adapter !== 'json-selector-v1') return false;
-  try {
-    const url = new URL(config.endpoint);
-    return url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash;
-  } catch { return false; }
+  return config.enabled!==false && config.adapter==='ummukulsu' && config.model===brainModel &&
+    !config.endpoint && !config.key;
 }

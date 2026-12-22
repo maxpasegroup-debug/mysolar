@@ -42,13 +42,13 @@ flowchart LR
  T --> D[Existing scoped domain services]
  D --> E
  D --> N[Notification dispatcher]
- O --> P[Budgeted provider adapter]
+ O --> P[Local assistant with usage limits]
  G --> L[Audit and usage ledger]
  D --> L
  P --> L
 ```
 
-For an owner query, derive identity, company, branch and permissions on the server, read the relevant domain projections, label evidence with source and as-of time, optionally select evidence with the consented provider, refresh authorization and return source-linked results. For an event, load the AI principal and approved policy, run entitlement and action checks, classify risk, bind any approval, execute through a controlled service, verify the result, then audit and notify. A model receives bounded evidence. It never receives a database connection, payment credentials or authority to choose its own permissions.
+For an owner query, derive identity, company, branch and permissions on the server, read the relevant domain projections, label evidence with source and as-of time, optionally select evidence with the local assistant, refresh authorization and return source-linked results. For an event, load the AI principal and approved policy, run entitlement and action checks, classify risk, bind any approval, execute through a controlled service, verify the result, then audit and notify. A model receives bounded evidence. It never receives a database connection, payment credentials or authority to choose its own permissions.
 
 ## Reporting hierarchy
 
@@ -91,9 +91,9 @@ For a proposed change from ₹30 lakh to ₹50 lakh, obtain the approved revenue
 
 ## Readiness decision
 
-Ready to develop the foundation in a disposable environment. First deliver an owner-approved company profile, separate entitlement and explainable read-only Business Pulse behind server checks. Keep execution paused until the denial, expiry, concurrency and approval scenarios pass. Product decisions include pricing, retention, delegated limits, finance definitions and the voice contract. Only the scoped provider adapter and owner interface are immediate implementation work. The remaining executive architecture and A–J scenarios are proposed.
+Ready to develop the foundation in a disposable environment. First deliver an owner-approved company profile, separate entitlement and explainable read-only Business Pulse behind server checks. Keep execution paused until the denial, expiry, concurrency and approval scenarios pass. Product decisions include pricing, retention, delegated limits, finance definitions and the voice contract. The local assistant and owner interface have a separate implementation guide. The remaining executive architecture and A–J scenarios are proposed.
 
-## Provider operation in this revision
+## Local assistant operation in this revision
 
 ### Saved owner conversations
 
@@ -107,15 +107,15 @@ The same switch enables `/companies/current/setup/sia` for verified owners durin
 
 ### Conversation and voice
 
-The [chat](../client/components/ui/vceo-chat.jsx) checks access before enabling send. An external request includes the question, bounded current evidence when relevant and up to twelve previous exchanges as chronological user and assistant messages. The server drops older pairs first to fit the request size limit. Company-only turns and exchanges addressed to other providers stay out of the request. The server checks `expectedProvider`, scope and budgets before forwarding. It validates the output, checks cited numbers against the selected records and refreshes source data and access before saving.
+The [chat](../client/components/ui/vceo-chat.jsx) checks access before enabling send. The API verifies the expected assistant, scope and usage limits. The private Python helper gets the question, up to six preceding questions or sanitized topics, and a bounded projection of permitted metrics. The API checks cited records and figures, then refreshes source data and access before saving.
 
 [Conversation handling](../server/sia/dialogue.js) can recall a structured employee draft from the last 24 completed turns of the same authorized chat. [Record checks](../server/sia/chat-records.js) use the current directory, latest daily attendance revisions, customer contacts, leads and unread enquiries. A matching name alone cannot establish identity. Attendance cannot establish live availability. These replies run locally. For an assistant-mode follow-up the server may include a fixed topic summary in place of a local exchange. That summary omits personal details and query results.
 
 Chat cannot create employees or change company records. The assistant points the owner to Team Management to review and save a new employee. The server filters recognizable claims of completed actions and flags earlier unsupported confirmations when reopening a chat. Natural-language checks can miss a misleading answer. The source records remain authoritative.
 
-[Voice input](../client/components/ui/vceo-voice.js) offers English recording when supported and live English or Malayalam dictation through the browser's speech service. The microphone button fills an editable draft and requires a separate send action. Confirming a recording sends its audio for transcription and counts as a separate request. The application does not store the audio. Cancelling before confirmation discards the recording.
+[Voice input](../client/components/ui/vceo-voice.js) supports the local Whisper worker and compatible on-device browser dictation. The microphone button fills an editable draft. Confirming a recording sends audio to the MY SOLAR API for transcription. Cancelling before confirmation discards it. The application does not save the audio.
 
-The waveform button starts [Voice mode](../client/components/ui/vceo-voice-mode.jsx) and opens the microphone for a hands-free conversation. Voice mode automatically detects the language for each question and selects the matching reply language and voice. The browser sends a question after a short pause, reads the answer aloud and continues listening. The microphone stays on during replies so a distinct follow-up can take the floor. Echo filtering compares recognition results with recent spoken text. Closing the dialog, hiding the tab or leaving the page releases the microphone and stops playback.
+The waveform button starts [Voice mode](../client/components/ui/vceo-voice-mode.jsx) and opens the microphone for a hands-free conversation. Auto detects the language of each question. Spoken requests and the language controls can select English or Malayalam for the remainder of the call. Captions are optional. After a short pause, the browser sends the question and plays the reply in sections. The microphone stays on during replies so a distinct follow-up can take the floor. Echo filtering compares recognition results with recent spoken text. Closing the dialog, hiding the tab or leaving the page releases the microphone and stops playback.
 
 While voice mode is listening, a [local music detector](../client/components/ui/vceo-music.js) looks for repeated beats and sustained notes in the microphone audio. Once it recognizes music, it drops the pending audio, suspends question capture and times [Ummukulsu’s dance](../client/components/ui/vceo-dance.js) to the beat. Reduced motion keeps the music indicator and skips the dance. After roughly 1.4 seconds of quiet, Ummukulsu offers to help in the last spoken language or the interface language before the first question. This prompt uses normal voice playback and creates no chat message.
 
@@ -123,14 +123,14 @@ Detection requires microphone samples from an AudioWorklet. Browser dictation ca
 
 [Live input](../client/components/ui/vceo-live-input.js) prefers the local [Whisper worker](../server/sia/whisper.js). Install `faster-whisper==1.2.1` into a Python environment and point `SIA_WHISPER_PYTHON` at its interpreter. Point `SIA_WHISPER_MODEL_DIR` at a complete multilingual CTranslate2 model directory, such as `Systran/faster-whisper-small`. The default paths are `.voice-cache/whisper/venv/bin/python` and `.voice-cache/whisper/model`. Both are outside version control. The worker uses CPU inference, reads PCM over a pipe, downloads nothing and shuts down after one idle minute. Set `SIA_WHISPER_ENABLED=false` to disable it.
 
-Without a local model, voice mode uses Cohere transcription if the assistant is configured for Cohere and the user is in assistant mode. Otherwise it uses browser recognition with the browser locale. Supported languages depend on the recognizer. Short or mixed utterances can be misidentified. A failed local recording is never forwarded to another service. A selected third-party chat provider still receives the question text in assistant mode. For speech playback, translation can correct a provider response in the wrong script. Local record lookups and review forms stay local and may retain their original wording.
+Voice input uses local server transcription or on-device browser recognition. If neither is available, the user can type.
 
-For server transcription the browser detects speech in 40 ms audio frames, discards idle audio after a short lead-in and sends each detected utterance in clips of at most 44 seconds. The browser filters likely echoes before submitting a question. Audio from the speakers can still reach transcription. Browser recognition can use the browser vendor’s speech service.
+For server transcription the browser detects speech in 40 ms audio frames, discards idle audio after a short lead-in and sends each detected utterance in clips of at most 44 seconds. The browser filters likely echoes before submitting a question. Audio from the speakers can still reach transcription. Browser recognition is restricted to on-device processing.
 
-Hands-free transcription, chat, translation and speech clips have no per-minute attempt quota. Manual actions keep their configured limits. Authentication, company access checks, request sizes, shared API protection and upstream service limits still apply. A busy speech model queues live playback until a slot is free.
+Hands-free transcription, chat, translation and speech clips have no per-minute attempt quota. Manual actions keep their configured limits. Authentication, company access checks, request sizes, shared API protection and local inference capacity limits still apply. A busy speech model queues live playback until a slot is free.
 
-The existing text draft is preserved. Saved chats retain the exchange under the same rules as typed messages. Voice requests ask the provider for a short conversational answer unless the user requests details. Actions that require review still need confirmation in chat.
+The existing text draft is preserved. Saved chats retain the exchange under the same rules as typed messages. Actions that require review still need confirmation in chat.
 
 ### Configuration
 
-Configure the server with the values described in [the environment template](../.env.example) and restart the API. Both native adapters support chat and the existing evidence selector. The custom gateway remains selection-only. The service discards reasoning blocks and rejects tool calls. Keep the encryption key stable for saved history. Review service retention terms, consent and usage limits before production.
+Configure the server with [the environment template](../.env.example) and follow the [local model guide](UMMUKULSU_BRAIN.md). Restart the API after preparation. The helper supports chat, evidence selection, description drafts and translation. Keep the encryption key stable for saved history. Review consent, usage limits and the model evaluation before release.

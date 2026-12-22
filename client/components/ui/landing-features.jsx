@@ -53,9 +53,7 @@ export function mountLandingFeatures(page, guideActions, audiences, journeySteps
     roles.render(<LandingAudiences audiences={audiences} initialIndex={Math.max(0,audiences.findIndex(role=>role.key===focusedRole))}/>);
     assistant.render(<>
       <OwnerAssistant href={dashboard.getAttribute('href')} action={dashboard.textContent}/>
-      {createPortal(<CustomerAssistant landing path="/">
-        <SupportMascot/>
-      </CustomerAssistant>, document.body)}
+      {createPortal(<CustomerAssistant landing path="/" Mascot={SupportMascot}/>, document.body)}
     </>);
   });
   if (focusedRole) roleHost.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});

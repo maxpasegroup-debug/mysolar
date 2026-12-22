@@ -53,15 +53,15 @@ Set variables through Railway's protected variable interface. Never commit `.env
 | `LOGO_ALLOWED_HOSTS`, `PRODUCT_IMAGE_ALLOWED_HOSTS` | Exact trusted HTTPS DNS hosts, comma-separated; empty disables external image acceptance. Also controls CSP. No wildcard hosts. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Optional verified mail transport/sender. Complete credentials enable mail. Port defaults 587, `SMTP_SECURE=false` requires STARTTLS; true uses implicit TLS. Missing SMTP leaves recovery/email invitation delivery unavailable; it does not simulate delivery. |
 | `SIA_ENABLED` | Default `true`; `false` disables assistance. Deterministic assistance works without an external model. |
-| `SIA_PROVIDER` | Keep `disabled` unless an operator has configured the compatible `json-selector-v1` HTTPS gateway. No generic model-provider endpoint is assumed. |
-| `SIA_PROVIDER_URL`, `SIA_API_KEY`, `SIA_MODEL` | Optional server-only compatible gateway configuration. No model request is made without explicit user opt-in. Validate on staging using authorized data. |
+| `SIA_PROVIDER` | Set to `ummukulsu` with Python dependencies installed, or `disabled` for record tools only. |
+| `UMMUKULSU_LOCAL_LLM` | Enable only on a host with the verified local weights and enough memory. See [setup](UMMUKULSU_BRAIN.md). |
 | `SIA_TIMEOUT_MS` | Default 12000; bounds and security budgets remain enforced independently of commercial allowances. |
 | `SIA_REQUESTS_PER_MINUTE`, `SIA_USER_DAILY_LIMIT`, `SIA_COMPANY_DAILY_LIMIT` | Defaults 8/30/150. Commercial allowances add restrictions; they do not override these abuse safeguards. |
-| `SIA_VOICE_ENABLED`, `SIA_VOICE_MODEL_DIR`, `SIA_VOICE_DOWNLOAD` | Server read-aloud is enabled by default. On a persistent volume, set the directory and run `npm run voice:download` once to prepare all the models (about 1.54 GB). Otherwise the server can download missing files on demand. See [voice models and licenses](VOICE_MODELS.md). Set `SIA_VOICE_ENABLED=false` to disable server speech. |
+| `SIA_VOICE_ENABLED`, `SIA_VOICE_MODEL_DIR`, `SIA_VOICE_DOWNLOAD` | Server read-aloud is enabled by default. On a persistent volume, set the directory and run `npm run voice:download` once to prepare all the models (about 1.54 GB). The running API uses local files only. See [voice models and licenses](VOICE_MODELS.md). Set `SIA_VOICE_ENABLED=false` to disable server speech. |
 | `HF_TOKEN` | Optional Hugging Face read token for the public model download if anonymous requests are rate limited. |
 | `SIA_VOICE_PRELOAD` | When enabled, an authorized chat warms the server model and silently prepares the first batch of the latest visible reply. Set `false` to wait for a click and reduce idle resource use. |
 | `SIA_VOICE_PER_MINUTE`, `SIA_VOICE_MAX_CHARS` | Defaults are 12 requests per minute and 2,000 characters per request. Longer replies are split into bounded requests and played as one recording. |
-| `SIA_TRANSLATE_PER_MINUTE`, `SIA_TRANSLATE_MAX_CHARS` | Defaults 12/4000; bounds the on-demand chat message translation request rate and text length. Translation uses the configured SIA provider and is only sent after an explicit click. |
+| `SIA_TRANSLATE_PER_MINUTE`, `SIA_TRANSLATE_MAX_CHARS` | Defaults 12/4000; bounds the on-demand chat message translation request rate and text length. Translation runs locally on request. Free text requires prepared language weights. |
 | `TEST_DATABASE_URL`, `BROWSER_EXECUTABLE` | Verification-only; do not configure these on the production app. |
 
 No billing or payment-provider variable is required. Commercial defaults are stored in PostgreSQL, with pre-billing mode and a disabled optional setup-fee proposal. Never turn the ₹35,000 plus GST proposal into a live charge during deployment.

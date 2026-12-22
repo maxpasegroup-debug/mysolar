@@ -56,7 +56,7 @@ export async function* guideSpeech(ort,value,language,split) {
   const {code,text} = pronunciationPlan(value,language);
   if (!text) throw new Error('empty_speech_text');
   const native = {arz:'ar','pt-BR':'pt','fr-CA':'fr'}[code] || code;
-  const local = process.env.SIA_VOICE_DOWNLOAD !== 'false' || speechModelReady(native);
+  const local = speechModelReady(native);
   if (local && multilingualLanguages.includes(native)) {
     await ensureSpeechModel(native);
     for (const chunk of split(text,['ja','ko'].includes(native) ? 65 : 130))

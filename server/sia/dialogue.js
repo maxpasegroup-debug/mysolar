@@ -1,5 +1,6 @@
 import {setupIntent,ownerIntent,followUpRecord,teamIntent,rosterDraft} from '../../shared/vceo-owner.js';
-import {codingRequest,containsProgram} from '../../shared/vceo-scope.js';
+import {assistantTopic,codingRequest,containsProgram} from '../../shared/vceo-scope.js';
+import {conversationReply} from '../../shared/assistant-conversation.js';
 
 // Conversation context is never evidence that a business operation succeeded.
 // Only the owner may see their earlier draft, and only inside this same chat.
@@ -21,8 +22,16 @@ export function claimsWrite(text) {
     || /(?:ചേർത്തു|ചേർത്തിട്ടുണ്ട്|ചേർക്കാം|സേവ് ചെയ്തു|സേവ് ചെയ്യാം|ചേർക്കുന്നതാണ്)/u.test(text);
 }
 
-export function directIntent(prompt, turns, page) {
-  if (codingRequest(prompt)) return {kind:'coding'};
+export function directIntent(prompt, turns, page, language) {
+  const last=turns.at(-1);
+  const conversation=conversationReply(prompt,{language,subject:last?.topic?.subject});
+  if (conversation) return {kind:'conversation',...conversation};
+  // Older saved turns predate the subject tag. Only inspect the last prompt
+  // in this authorized conversation, never a generated answer or a record.
+  const previous=last?.topic?.subject ?? last?.topic?.kind ?? (last && assistantTopic(last.question));
+  const subject=assistantTopic(prompt,previous);
+  if (subject==='coding') return {kind:'coding'};
+  if (subject) return {kind:'assistant',subject};
   const text = compact(prompt).toLowerCase().replace(/[?.!]+$/u,'');
   const setup = setupIntent(prompt);
   if (setup) return setup;
@@ -83,8 +92,8 @@ const topics = {
 };
 
 export function providerHistory(turns, provider) {
-  // Private replies, local lookups and conversations sent to another adapter
-  // stay out of the external request. Never replay a historic invented action.
+  // Keep private replies and legacy sessions out of the Python context.
+  // Never replay a historic invented action.
   return turns.slice(-12).flatMap(({question,reply,topic})=>{
     if (topic?.provider===provider && Object.hasOwn(topics,topic.kind)) {
       return [{question:topics[topic.kind],answer:'We discussed this topic. No changes were made. Use current facts for counts.'}];

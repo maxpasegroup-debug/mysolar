@@ -16,6 +16,8 @@ import {runMailWorker} from './mail-worker.js';
 import { HttpError, errorHandler } from './errors.js';
 import { sameOrigin, limit } from './auth/security.js';
 import { sessionMiddleware, csrfForApi } from './auth/sessions.js';
+import { sharedBrain } from './sia/brain.js';
+import { settings as assistant } from './sia/config.js';
 export const app=express();
 app.disable('x-powered-by');
 app.set('trust proxy',config.proxyHops);
@@ -66,6 +68,7 @@ if (process.env.NODE_ENV !== 'test' && process.env.SIA_VOICE_ENABLED !== 'false'
   });
 }
 const server=app.listen(config.port,process.env.API_HOST || (config.production?'0.0.0.0':'127.0.0.1'),()=>{
+  if (assistant.enabled && assistant.adapter==='ummukulsu') sharedBrain.start();
   console.log(config.production
     ? `MY SOLAR listening on port ${config.port}`
     : `MY SOLAR (Express) ready at http://localhost:${config.port}`);
@@ -78,6 +81,7 @@ const server=app.listen(config.port,process.env.API_HOST || (config.production?'
     console.log('MY SOLAR mail delivery requires a separate worker or --with-mail.');
   }
 });
+server.on('close',()=>sharedBrain.close());
 server.requestTimeout=30000;
 server.headersTimeout=15000;
 function shutdown() {

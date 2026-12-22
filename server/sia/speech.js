@@ -31,7 +31,7 @@ const MAX_CACHE_BYTES = 24 * 1024 * 1024;
 export function speechAvailable(language = 'en') {
   if (!settings.voiceEnabled || !speechLanguages.includes(language) ||
       !existsSync(SPEECH_REFERENCE)) return false;
-  return process.env.SIA_VOICE_DOWNLOAD !== 'false' || speechModelReady();
+  return speechModelReady();
 }
 
 export function availableSpeechLanguages() {

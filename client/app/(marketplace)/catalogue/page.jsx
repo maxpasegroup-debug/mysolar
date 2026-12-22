@@ -1,3 +1,4 @@
+import { ArrowUpRight, SearchX, PackageOpen } from "lucide-react";
 import { Suspense } from "react";
 import { ProductPicture } from "../../../components/ui/product-gallery";
 import {
@@ -34,20 +35,21 @@ async function Results({ searchParams }) {
     data.categories.map((category) => [category.id, category]),
   );
   return (
-    <>
-      <header className="energy-masthead mp-intro">
-        <h1>Solar products and equipment</h1>
-        <p>
-          Confirm supplied specifications and quotation scope with the
-          distributor.
-        </p>
+    <div className="mp-catalogue">
+      <header className="resource-hero resource-catalogue">
+        <div className="resource-intro">
+          <span className="resource-label">Public catalogue</span>
+          <h1>Solar products and equipment</h1>
+          <p>Confirm supplied specifications and quotation scope with the distributor.</p>
+          <SearchForm key={search} path="/catalogue" keyword={search} label="Search products" />
+        </div>
+        <div className="resource-art" aria-hidden="true" />
       </header>
-      <SearchForm path="/catalogue" keyword={search} label="Search products" />
       <div className="mp-row mp-results-bar">
         <strong>
           {data.total} {data.total === 1 ? "product" : "products"}
         </strong>
-        <ListingLink href="/search">Explore categories</ListingLink>
+        <ListingLink href="/search">Explore categories <ArrowUpRight size={18} aria-hidden="true" /></ListingLink>
       </div>
       <div className="mp-grid">
         {data.items.map((product) => (
@@ -58,26 +60,37 @@ async function Results({ searchParams }) {
                 category={categories.get(product.category_id)}
               />
             </div>
+            {product.brand && <span className="mp-muted">{product.brand}</span>}
             <h2>
               <ListingLink
                 className="mp-listing-title"
                 href={"/products/" + product.id}
               >
                 {product.name}
+                <ArrowUpRight size={20} aria-hidden="true" />
               </ListingLink>
             </h2>
-            {product.brand && <span className="mp-muted">{product.brand}</span>}
             {product.description && <p>{product.description}</p>}
           </ListingCard>
         ))}
       </div>
-      {data.total === 0 && <p>No published products match this search.</p>}
+      {data.total === 0 && (
+        <section className="mp-empty">
+          {search ? <SearchX size={32} aria-hidden="true" /> : <PackageOpen size={32} aria-hidden="true" />}
+          <h2>{search ? "No published products match this search." : "No published products are available."}</h2>
+          {search ? (
+            <ListingLink href="/catalogue">Clear search</ListingLink>
+          ) : (
+            <ListingLink href="/solar-basics">Learn solar</ListingLink>
+          )}
+        </section>
+      )}
       <ListingPages
         path="/catalogue"
         page={page}
         pages={pages}
         search={search}
       />
-    </>
+    </div>
   );
 }

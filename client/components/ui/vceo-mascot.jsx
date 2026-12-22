@@ -144,10 +144,10 @@ function useMascotGaze(root,{field,atInput,landing,reading,faceForward,tracking}
   },[root,field,atInput,landing,reading,faceForward,tracking]);
 }
 
-export function SupportMascot() {
+export function SupportMascot({onPortrait}) {
   const root=useRef(null);
   useMascotGaze(root,{tracking:true});
-  return <UmmukulsuMascot root={root}/>;
+  return <UmmukulsuMascot root={root} onPortrait={onPortrait}/>;
 }
 
 // Keep a single portal target throughout the trip. Moving its container leaves

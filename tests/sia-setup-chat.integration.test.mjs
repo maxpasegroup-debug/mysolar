@@ -44,7 +44,7 @@ test('Setup chat saves text and voice turns for the verified owner and isolates 
   assert.deepEqual(latest.data.turns.map(t=>t.reply),[first.data.reply,second.data.reply]);
   assert.equal((await owner.request(base+'/history/chats?search=status')).data.items[0].turns,2);
   assert.equal((await send('Show orders',{tool:'business'})).status,400);
-  assert.equal((await send('Show orders',{useProvider:true,expectedProvider:'cohere'})).status,400);
+  assert.equal((await send('Show orders',{useProvider:true,expectedProvider:'unsupported'})).status,400);
   assert.equal((await send('Show orders',{pageRecord:{resource:'orders',id:randomUUID()}})).status,400);
   const restricted=await send('List overdue tasks');
   assert.match(restricted.data.reply.text,/awaiting review/);

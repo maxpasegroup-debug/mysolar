@@ -134,6 +134,32 @@
   right:0;bottom:4%;width:29px;height:29px;
   box-shadow:0 0 0 2px var(--lp-surface),0 4px 10px #123d1c36;
 }
+.ca-public .ca-welcome {
+  position:absolute;display:flex;flex-direction:column;align-items:flex-start;
+  gap:3px;padding:13px 17px;overflow:visible;pointer-events:none;
+  background:var(--lp-surface);border:0;border-radius:18px;
+  box-shadow:0 1px 3px #18392f0a,0 6px 24px #18392f20;
+  color:var(--lp-muted);font:500 13px/1.4 var(--dashboard-font);
+  text-align:left;direction:ltr;transform-origin:var(--origin);
+}
+.ca-public .ca-welcome strong {
+  display:flex;align-items:center;gap:6px;
+  color:var(--lp-ink);font-size:15px;letter-spacing:-.025em;font-weight:750;
+}
+.ca-public .ca-welcome strong svg {color:#d38c13;fill:var(--lp-gold);flex:none}
+.ca-public .ca-welcome::after {
+  content:"";position:absolute;width:13px;height:13px;
+  background:inherit;transform:rotate(45deg);border-radius:2px;
+}
+.ca-public .ca-welcome[data-placement=left] {top:2%;right:calc(100% + 6px);--origin:right center}
+.ca-public .ca-welcome[data-placement=right] {top:2%;left:calc(100% + 6px);--origin:left center}
+.ca-public .ca-welcome[data-placement=left]::after {right:-5px;top:calc(50% - 6px)}
+.ca-public .ca-welcome[data-placement=right]::after {left:-5px;top:calc(50% - 6px)}
+.ca-public .ca-welcome[data-placement=above] {bottom:calc(100% + 8px);--origin:var(--tail) bottom}
+.ca-public .ca-welcome[data-placement=below] {top:calc(100% + 8px);--origin:var(--tail) top}
+.ca-public .ca-welcome[data-placement=above]::after {bottom:-5px;left:calc(var(--tail) - 6px)}
+.ca-public .ca-welcome[data-placement=below]::after {top:-5px;left:calc(var(--tail) - 6px)}
+.ca-public .ca-welcome[aria-hidden=true] {visibility:hidden;opacity:0}
 .ca-public .vc-mascot {
   display:block;width:100%;height:100%;overflow:visible;pointer-events:none;
   filter:drop-shadow(0 3px 5px #321e1230);
@@ -161,6 +187,10 @@
   .ca-public .ca-badge {width:24px;height:24px}
 }
 @media(prefers-reduced-motion:no-preference) {
+  .ca-public .ca-welcome {
+    transition:opacity .18s ease,transform .24s cubic-bezier(.2,.7,.25,1),visibility .18s;
+  }
+  .ca-public .ca-welcome[aria-hidden=true] {transform:translateY(4px) scale(.96)}
   .ca-public .vc-mascot-head {
     transform-origin:555px 560px;
     transform:translateY(var(--head-nod,0px)) rotate(calc(10deg + var(--head-turn,0deg) * var(--ca-direction,1)));

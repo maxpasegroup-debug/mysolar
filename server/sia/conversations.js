@@ -120,17 +120,7 @@ function money(value) {
     + (n/100n).toLocaleString('en-IN') + '.' + String(n%100n).padStart(2,'0');
 }
 
-export function smallTalk(prompt) {
-  const text = prompt.trim().toLowerCase().replace(/[.!?,…]+/gu,'').replace(/\s+/gu,' ')
-    .replace(/(?:^| )(?:ummu\w*|ഉമ്മു(?:കുൽസു)?)$/u,'').trim();
-  if (/^(hi+|hey+|hello+|good (morning|afternoon|evening))$/.test(text))
-    return 'Hi! I’m Ummukulsu. What would you like to work on today?';
-  if (/^how (are|r) (you|u)( today)?$/.test(text))
-    return 'I’m here and ready to help. How’s your day going?';
-  if (/^(thank you|thanks+|thank you so much)$/.test(text)) return 'You’re welcome!';
-  if (/^(ഹായ്|ഹലോ|നമസ്കാരം|സുഖമാണോ)$/.test(text)) return 'ഹായ്! ഇന്ന് എന്ത് സഹായമാണ് വേണ്ടത്?';
-  return null;
-}
+export {smallTalk} from '../../shared/vceo-scope.js';
 
 export async function companyReply(db,ctx,prompt) {
   const snapshot = dashboardSnapshot(await dashboard(db,ctx),money);

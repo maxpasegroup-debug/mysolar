@@ -1,3 +1,4 @@
+import {sharedBrain} from '../server/sia/brain.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -13,8 +14,8 @@ test('Business signup submits exactly one company per owner, in place or from a 
   const app=await isolatedApp(t,{origin:'http://127.0.0.1:'+webPort});
   await app.applyMigrations(app.db);
   const mail=mockSignupMail(t,nodemailer);
-  Object.assign(process.env,{SIA_ENABLED:'true',SIA_SETUP_CHAT_ENABLED:'true',SIA_PROVIDER:'cohere',
-    SIA_MODEL:'command-a-plus-05-2026',COHERE_API_KEY:'offline-fixture',SETUP_PHOTON_URL:'https://photon.komoot.io/reverse'});
+  Object.assign(process.env,{SIA_ENABLED:'true',SIA_SETUP_CHAT_ENABLED:'true',SIA_PROVIDER:'ummukulsu',
+    SETUP_PHOTON_URL:'https://photon.komoot.io/reverse'});
   const api=await app.start();
   const {mailTick}=await import('../server/mail-queue.js');
   const {go,wd,js,find,click,type,press,option,shot}=await workspaceBrowser(t,{webPort,api,artifactDirectory:'.verification/company-registration'});
@@ -24,12 +25,13 @@ test('Business signup submits exactly one company per owner, in place or from a 
   let delayLookup=false,releaseLookup,delayDescription=false,releaseDescription;
   const descriptions=[];
   const suggestion='Sample Sun Energy എറണാകുളത്തെ സോളാർ സ്ഥാപനം ആണ്. കൊച്ചിയിൽ സോളാർ പാനലുകൾ സ്ഥാപിക്കുന്നു.';
+  t.mock.method(sharedBrain,'respond',async body=>{
+    const request=JSON.parse(body);
+    descriptions.push(request);
+    if(delayDescription)await new Promise(resolve=>{releaseDescription=resolve;});
+    return {description:suggestion.replace('Sample Sun Energy',request.details.name)};
+  });
   t.mock.method(globalThis,'fetch',async(url,options)=>{
-    if(url==='https://api.cohere.com/v2/chat'){
-      descriptions.push(JSON.parse(options.body));
-      if(delayDescription)await new Promise(resolve=>{releaseDescription=resolve;});
-      return Response.json({finish_reason:'COMPLETE',message:{content:[{type:'text',text:JSON.stringify({description:suggestion})}]}});
-    }
     if(url instanceof URL && url.hostname==='photon.komoot.io'){
       if(delayLookup)await new Promise(resolve=>{releaseLookup=resolve;});
       return Response.json({features:[{properties:{countrycode:'IN',street:'Princess Street',city:'Kochi',
@@ -147,8 +149,8 @@ test('Business signup submits exactly one company per owner, in place or from a 
       delayDescription=true;
       await click('.cr-generate');
       await waitFor(()=>!!releaseDescription,'description request started');
-      assert.match(descriptions.at(-1).messages[0].content,/Tamil/);
-      assert.deepEqual(JSON.parse(descriptions.at(-1).messages[1].content).services,[]);
+      assert.match(descriptions.at(-1).language,/Tamil/);
+      assert.deepEqual(descriptions.at(-1).details.services,[]);
     }
     await fill('listingDescription','Solar installation and maintenance.');
     if(!resume){
@@ -163,10 +165,10 @@ test('Business signup submits exactly one company per owner, in place or from a 
       await click('.cr-generate');
       await waitFor(async()=>(await description()).length===300,'300-character Ummukulsu suggestion');
       assert.ok((await description()).startsWith(suggestion));
-      assert.match(descriptions[0].messages[0].content,/exactly 300 characters/);
+      assert.equal(descriptions[0].mode,'description');
       assert.equal(descriptions.length,1);
-      assert.match(descriptions[0].messages[0].content,/Malayalam/);
-      assert.deepEqual(JSON.parse(descriptions[0].messages[1].content),{
+      assert.match(descriptions[0].language,/Malayalam/);
+      assert.deepEqual(descriptions[0].details,{
         name:companyName,businessType:'Solar installer / EPC',district:'Ernakulam',
         services:['Solar panels'],serviceAreas:['Kochi','Ernakulam']
       });

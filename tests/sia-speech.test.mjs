@@ -7,7 +7,7 @@ import {createSpeechCache} from '../client/components/ui/vceo-voice.js';
 import {createClipLoader, createPausePlayer, createSectionBuffer, joinSpeechClips, localVoice, readPlan, spokenReply} from '../client/components/ui/vceo-playback.js';
 import {malayalamPhrases, speechLanguage, speechParts} from '../shared/speech-languages.js';
 import {CHAT_LANGUAGES} from '../shared/chat-languages.js';
-import {speechLanguages, directLanguages, speechModelDir} from '../server/sia/speech-models.js';
+import {speechLanguages, directLanguages, speechModelDir, ensureSpeechModel} from '../server/sia/speech-models.js';
 import {guideTokens, pronunciationPlan} from '../server/sia/pronunciation.js';
 import {indicNumber, indicText} from '../server/sia/indic-text.js';
 import {finishSpeech, resample, shortenSilence, synthesizeFrames} from '../server/sia/speech-audio.js';
@@ -15,6 +15,22 @@ import {finishSpeech, resample, shortenSilence, synthesizeFrames} from '../serve
 unitEnvironment();
 const {normalizeSpeechText, speechSegments, splitSpeechText, encodeWav, speechModelReady, speechAvailable, speechHums, synthesizeSpeech, SPEECH_REFERENCE, SPEECH_SAMPLE_RATE} =
   await import('../server/sia/speech.js');
+
+test('speech: missing weights cannot trigger a download from a user request',async t=>{
+  const oldDir=process.env.SIA_VOICE_MODEL_DIR,oldDownload=process.env.SIA_VOICE_DOWNLOAD;
+  t.after(()=>{
+    if(oldDir===undefined)delete process.env.SIA_VOICE_MODEL_DIR;
+    else process.env.SIA_VOICE_MODEL_DIR=oldDir;
+    if(oldDownload===undefined)delete process.env.SIA_VOICE_DOWNLOAD;
+    else process.env.SIA_VOICE_DOWNLOAD=oldDownload;
+  });
+  process.env.SIA_VOICE_MODEL_DIR='.verification/no-voice-model-'+process.pid;
+  process.env.SIA_VOICE_DOWNLOAD='true';
+  const http=t.mock.method(globalThis,'fetch',()=>{throw new Error('Unexpected request');});
+  assert.equal(speechAvailable(),false);
+  await assert.rejects(ensureSpeechModel('ml'),/voice_model_missing/);
+  assert.equal(http.mock.callCount(),0);
+});
 
 test('speech: an abandoned preload cannot start inference', async () => {
   await assert.rejects(synthesizeSpeech('Hello','en',AbortSignal.abort()),{name:'AbortError'});

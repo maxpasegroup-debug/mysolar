@@ -1,12 +1,12 @@
 import {publicCatalogue} from './legal/catalogue.js';
 import {Router} from 'express';
-import {platformSupport} from './support.js';
+import {learnSolar, support, legalCentre, policyPage, resourceFooter, resourceHero} from './resource-pages.js';
 import {pool} from './db/pool.js';
 import {config} from './config.js';
 import {escapeHtml as e} from './html.js';
 import {publicBrand} from './marketplace/presentation.js';
 export const publicPages=Router();
-function page(res,{title,description,path,body,noindex=false,scripts=[]}){
+function page(res,{title,description,path,body,noindex=false,scripts=[],resource}){
  res.set('Cache-Control','no-store');
  if(noindex)res.set('X-Robots-Tag','noindex, nofollow');
  return res.type('html').send(`<!doctype html><html lang="en"><head>
@@ -15,30 +15,46 @@ function page(res,{title,description,path,body,noindex=false,scripts=[]}){
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/assets/app-mark.png" type="image/png" sizes="192x192">
 <link rel="icon" href="/assets/my-solar-icon.svg" type="image/svg+xml" sizes="any">
 <link rel="canonical" href="${e(config.origin+path)}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}"><meta property="og:url" content="${e(config.origin+path)}">
-<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/organization.css"><link rel="stylesheet" href="/site-logo.css"><link rel="stylesheet" href="/energy-public.css">
+${resource ? '' : '<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/organization.css">'}
+<link rel="stylesheet" href="/site-logo.css"><link rel="stylesheet" href="/energy-public.css">
+${path==='/legal' ? '<link rel="stylesheet" href="/dist/ui/legal-centre.css">' : ''}
+${resource ? '<link rel="stylesheet" href="/resources.css">' : ''}
 <script type="module" src="/dist/ui/site-scroll.js"></script>
-${scripts.map(src=>`<script defer src="${e(src)}"></script>`).join('')}</head>
-<body class="solar-public-document"><a class="skip-link" href="#main">Skip to content</a>
-<header class="doc-navigation"><a class="doc-brand" href="/"><span class="ms-logo" dir="ltr" translate="no" role="img" aria-label="MY SOLAR SOLUTIONS"><img class="site-mark" src="/assets/my-solar-mark.svg" width="387" height="244" alt="" decoding="async"><span class="ms-logo-copy"><span>MY SOLAR</span><span>SOLUTIONS</span></span></span></a><nav aria-label="Main navigation"><a href="/catalogue">Products</a><a href="/companies">Solar businesses</a><a href="/#/distributor/login">Business login</a></nav></header>
-<main id="main" class="public-document" tabindex="-1"><header class="energy-masthead"><h1>${e(title)}</h1><p>${e(description)}</p></header><div class="doc-copy">${body}</div></main>
-<footer class="doc-navigation"><nav aria-label="Help and legal"><a href="/solar-basics">Learn solar</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>
+${scripts.map(src=>`<script defer src="${e(src)}"></script>`).join('')}
+${path==='/legal' ? '<script type="module" src="/dist/ui/legal-centre.js"></script>' : ''}</head>
+<body class="solar-public-document${resource ? ' resource-page' : ''}"><a class="skip-link" href="#main">Skip to content</a>
+<header class="doc-navigation${resource ? ' resource-header' : ''}"><a class="doc-brand" href="/"><span class="ms-logo" dir="ltr" translate="no" role="img" aria-label="MY SOLAR SOLUTIONS"><img class="site-mark" src="/assets/my-solar-mark.svg" width="387" height="244" alt="" decoding="async"><span class="ms-logo-copy"><span>MY SOLAR</span><span>SOLUTIONS</span></span></span></a><nav aria-label="Main navigation"><a href="/catalogue">Products</a><a href="/companies">Solar businesses</a><a href="/#/distributor/login">Business login</a></nav></header>
+<main id="main" class="public-document" tabindex="-1">
+${resource
+   ? resourceHero({title,description,resource}) + body
+   : `<header class="energy-masthead"><h1>${e(title)}</h1><p>${e(description)}</p></header><div class="doc-copy">${body}</div>`}
+</main>
+${resource ? resourceFooter(path) : '<footer class="doc-navigation"><nav aria-label="Help and legal"><a href="/solar-basics">Learn solar</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>'}
 </body></html>`);
 }
-publicPages.get('/catalogue',async(req,res)=>{const rows=(await pool.query('SELECT id,name,brand,description FROM marketplace_products ORDER BY updated_at DESC,id LIMIT 100')).rows;return page(res,{title:'Solar products and equipment',description:'Published product information. Confirm supplied specifications and quotation scope with the distributor.',path:'/catalogue',body:rows.length?rows.map(p=>`<article class="panel facility-card"><h2><a href="/products/${e(p.id)}">${e(p.name)}</a></h2><p>${e(p.brand)}</p><p>${e(p.description)}</p></article>`).join(''):'<p>No published products are available. <a href="/#/search">Explore categories</a>.</p>'});});
+publicPages.get('/catalogue',async(req,res)=>{
+ const {rows}=await pool.query('SELECT id,name,brand,description FROM marketplace_products ORDER BY updated_at DESC,id LIMIT 100');
+ return page(res,{
+   title:'Solar products and equipment',
+   description:'Published product information. Confirm supplied specifications and quotation scope with the distributor.',
+   path:'/catalogue',
+   resource:{kind:'catalogue',label:'Public catalogue',action:'<a class="resource-action" href="/#/search">Explore categories</a>'},
+   body:rows.length ? `<div class="resource-lessons">${rows.map(p=>
+     `<article><h2><a href="/products/${e(p.id)}">${e(p.name)}</a></h2><p>${e(p.brand)}</p><p>${e(p.description)}</p></article>`
+   ).join('')}</div>` : '<p>No published products are available.</p>'
+ });
+});
 publicPages.get('/companies',async(req,res)=>{const rows=(await pool.query('SELECT id,name,city,description FROM marketplace_vendors ORDER BY name,id LIMIT 100')).rows;return page(res,{title:'Find solar businesses',description:'Published distributor and installation company information. Publication does not mean independent technical verification.',path:'/companies',body:rows.length?rows.map(p=>`<article class="panel facility-card"><h2><a href="/companies/${e(p.id)}">${e(p.name)}</a></h2><p>${e(p.city)}</p><p>${e(p.description)}</p></article>`).join(''):'<p>No published businesses are available. <a href="/#/vendors">Search by service area</a>.</p>'});});
 publicPages.get('/products/:id',async(req,res,next)=>{if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.id))return next();const p=(await pool.query('SELECT * FROM marketplace_products WHERE id=$1',[req.params.id])).rows[0];if(!p)return res.status(404).set('X-Robots-Tag','noindex').send('Published product not found.');return page(res,{title:p.name,description:p.description||'Published product information supplied to MY Solar.',path:'/products/'+p.id,body:`<p>${e(p.brand)} ${e(p.model)}</p><h2>Supplied specifications</h2><dl>${Object.entries(p.attributes||{}).map(([k,v])=>`<dt>${e(k)}</dt><dd>${e(typeof v==='object'?JSON.stringify(v):v)}</dd>`).join('')}</dl><p>Specifications and warranty statements are supplied information; suitability and availability are not independently established.</p><a class="btn primary" href="/#/product?id=${e(p.id)}">See offers and request a quotation</a>`});});
 publicPages.get('/companies/:id',async(req,res,next)=>{if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.id))return next();const row=(await pool.query('SELECT * FROM marketplace_vendors WHERE id=$1',[req.params.id])).rows[0];if(!row)return res.status(404).set('X-Robots-Tag','noindex').send('Published company not found.');const p=publicBrand(row);return page(res,{title:p.name,description:p.description||'Published solar business profile.',path:'/companies/'+p.id,body:`<p>${e(p.city)}</p><h2>Declared services</h2><p>${e((p.services||[]).join(', ').replaceAll('_',' '))}</p><h2>Published contact</h2><p>${e(p.public_email)} ${e(p.public_phone)}</p><p>Confirm coverage, quotation terms and technical suitability directly with this business.</p><a class="btn primary" href="/#/storefront?company=${e(p.id)}">View offers and enquire</a>`});});
-publicPages.get('/solar-basics',(req,res)=>page(res,{title:'Understand solar before requesting a quotation',description:'General educational guidance, not a site-specific system design or financial estimate.',path:'/solar-basics',body:'<h2>What a solar system includes</h2><p>Panels generate direct-current electricity. An inverter converts it for suitable electrical use. Batteries store energy where included in the design. Grid-connected, off-grid and hybrid systems have different arrangements and limitations.</p><h2>Before comparing quotations</h2><p>Ask which equipment, installation, protection equipment, approvals, transport, taxes and after-sales support are included. Confirm warranty conditions, service responsibility and payment milestones.</p><h2>Your site matters</h2><p>Ask for a site assessment covering usable roof space, shading, roof condition, electrical safety and your actual electricity use. A catalogue listing cannot establish a suitable system size, savings, payback or subsidy eligibility.</p><a href="/#/search">Explore the published catalogue</a>'}));
-publicPages.get('/support',(req,res)=>page(res,{title:'MY Solar support',description:'Get help with account access, company setup or a platform problem.',path:'/support',body:'<p>For grievances and privacy requests, <a href="/legal">open the Legal & privacy centre</a>. For platform support, prepare your page URL, error reference and a short explanation. Do not send passwords, OTPs, API keys or private invitation links.</p><a class="btn primary" target="_blank" rel="noopener noreferrer" href="'+e(platformSupport.chatUrl)+'">Open a WhatsApp support draft</a><p>You must send the message yourself. Opening WhatsApp does not record a ticket or confirm receipt. For equipment, installation, warranty or supplier disputes, contact the responsible company and retain your agreed terms.</p>'}));
-
-publicPages.get('/legal',(req,res)=>{
- const catalogue=publicCatalogue();return page(res,{title:'Legal & privacy centre',description:'Read versioned policies, manage optional marketing email and record a platform grievance.',path:'/legal',noindex:true,scripts:['/src/api-client.js','/src/legal-center.js'],body:'<p>'+e(catalogue.operator.name)+'<br>'+e(catalogue.operator.address)+'</p><p>Registered-office details supplied by the owner. GST status and professional approval are not yet confirmed.</p><ul>'+catalogue.documents.map(d=>'<li><a href="'+e(d.path)+'?digest='+e(d.digest)+'">'+e(d.title)+'</a> · '+e(d.version)+' · '+e(d.status)+'</li>').join('')+'</ul><p>Draft documents are not approved contracts. No marketing permission is implied by creating an account or reading a policy.</p><p id="legal-feedback" role="status" tabindex="-1"></p><section id="legal-centre" class="settings-panel"><p>Loading your legal preferences…</p></section><p><a href="/support">Account access and support</a> · <a href="tel:+918136906653">Call +91 8136906653</a></p>'});
-});
+publicPages.get('/solar-basics',(req,res)=>page(res,learnSolar));
+publicPages.get('/support',(req,res)=>page(res,support));
+publicPages.get('/legal',(req,res)=>page(res,legalCentre(publicCatalogue())));
 for(const definition of publicCatalogue().documents)publicPages.get(definition.path,(req,res)=>{
- const d=publicCatalogue().documents.find(d=>d.key===definition.key);
+ const catalogue=publicCatalogue();
+ const d=catalogue.documents.find(d=>d.key===definition.key);
  if(req.query.digest!==undefined&&req.query.digest!==d.digest)return res.status(404).set('X-Robots-Tag','noindex').send('This policy version is unavailable. Contact support with your receipt reference.');
- const body='<p><strong>'+e(d.status==='reviewed'?'Reviewed version':'DRAFT — awaiting professional approval')+'</strong> · Version '+e(d.version)+'</p><p>'+e(d.operator.name)+'<br>'+e(d.operator.address)+'</p>'+(publicCatalogue().grievance?'<p>Grievance officer: '+e(publicCatalogue().grievance.name)+' · '+e(publicCatalogue().grievance.designation)+' · <a href="mailto:'+e(publicCatalogue().grievance.email)+'">'+e(publicCatalogue().grievance.email)+'</a></p>':'<p>Grievance officer and direct email: appointment/confirmation pending.</p>')+d.sections.map(([title,text])=>'<section><h2>'+e(title)+'</h2><p>'+e(text)+'</p></section>').join('')+'<details><summary>Version reference</summary><p>'+e(d.digest)+'</p></details><p><a href="/legal">Legal & privacy centre</a> · <a href="/support">Contact support</a></p>';
- return page(res,{title:d.title,description:d.status==='reviewed'?'Versioned policy information.':'Draft for operator and professional review. Not a compliance certification.',path:d.path,noindex:d.status!=='reviewed',body});
+ return page(res,policyPage(d,catalogue.grievance));
 });
 publicPages.get('/robots.txt',(req,res)=>res.type('text').send('User-agent: *\nDisallow: /api/\nDisallow: /privacy\nDisallow: /terms\nSitemap: '+config.origin+'/sitemap.xml\n'));
 publicPages.get('/sitemap.xml',async(req,res)=>{const products=(await pool.query('SELECT id FROM marketplace_products ORDER BY id LIMIT 10000')).rows,companies=(await pool.query('SELECT id FROM marketplace_vendors ORDER BY id LIMIT 10000')).rows;const sites=(await pool.query("SELECT w.company_id FROM company_websites w JOIN companies c ON c.id=w.company_id WHERE w.published_version_id IS NOT NULL AND c.status='active' AND c.lifecycle='active' AND commercial_public_allowed(c.id,'white_label') ORDER BY w.company_id LIMIT 10000")).rows;const paths=['/','/catalogue','/companies','/solar-basics','/support',...products.map(x=>'/products/'+x.id),...companies.map(x=>'/companies/'+x.id),...sites.map(x=>'/sites/'+x.company_id)];res.set('Cache-Control','no-store').type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(path=>'<url><loc>'+e(config.origin+path)+'</loc></url>').join('')+'</urlset>');});

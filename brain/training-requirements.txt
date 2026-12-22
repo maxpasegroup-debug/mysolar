@@ -1,0 +1,3 @@
+-r requirements.txt
+# Only the trainer reads the original Qwen vocabulary projection.
+gguf==0.19.0

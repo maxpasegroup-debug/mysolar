@@ -1,4 +1,4 @@
-import {speechLanguage, speechParts} from '../../../shared/speech-languages.js';
+import {speechLanguage, speechParts, splitSpeechText} from '../../../shared/speech-languages.js';
 
 export const playbackError = 'Audio playback is unavailable for this voice.';
 export const unsupportedLanguage = 'This voice language is unavailable. Try another language.';
@@ -6,18 +6,23 @@ export const unsupportedLanguage = 'This voice language is unavailable. Try anot
 // Require sustained speech before a pause can submit a turn. A short click
 // or the quiet at the start of a recording must never send an empty message.
 export function turnDetector() {
-  let floor=.003, onset=null, lastSpeech=null;
+  let floor=.003, onset=null, lastSpeech=null, interrupted=false;
   function detect(rms,now,playing=false) {
     if (rms>Math.max(playing ? .027 : .009,floor*3)) {
       onset??=now;
-      if (lastSpeech!==null || now-onset>=135) lastSpeech=now;
+      if (lastSpeech!==null || now-onset>=135) {
+        lastSpeech=now;
+        interrupted ||= playing;
+      }
     } else {
       onset=null;
       floor=.95*floor+.05*rms;
     }
-    return lastSpeech!==null && onset===null && now-lastSpeech>=1100;
+    // Keep more room for a pause when speaking over the assistant.
+    return lastSpeech!==null && onset===null && now-lastSpeech>=(interrupted ? 1100 : 600);
   }
   detect.heard=()=>lastSpeech!==null;
+  detect.quiet=()=>onset===null;
   return detect;
 }
 
@@ -67,13 +72,25 @@ export function voiceMeter(node) {
   };
 }
 
-export function readPlan(value,target,settings,locale) {
+function liveParts(text,language,limit) {
+  const size=language==='ml' ? 112 : 88;
+  if (text.length<=size) return speechParts(text,language,limit);
+  const max=Number.isSafeInteger(limit) && limit>0 ? Math.min(size,limit) : size;
+  // A short first sentence can start playing while the next one synthesizes.
+  // Keep the remaining sections close in duration so playback stays ahead.
+  const end=text.slice(0,max+1).search(/(?<=[.!?।。！？])\s/u);
+  if (end>=22) return [text.slice(0,end),...splitSpeechText(text.slice(end),max)];
+  return splitSpeechText(text,max);
+}
+
+export function readPlan(value,target,settings,locale,live=false) {
   const text = spokenText(value);
   const language = speechLanguage(text,target,locale);
   // An old server that doesn't advertise languages only has English.
   const supported = settings?.voiceLanguages || ['en'];
   const server = Boolean(settings?.voiceReplies && supported.includes(language));
-  const clips = server ? speechParts(text,language,settings?.voiceMaxChars) : [];
+  const split=live ? liveParts : speechParts;
+  const clips = server ? split(text,language,settings?.voiceMaxChars) : [];
   return {text,language,server,clips};
 }
 
@@ -196,8 +213,19 @@ export async function joinSpeechClips(blobs) {
 // Only one request at a time. Stop cancels the outstanding request and
 // prevents a delayed result from starting another one or playing stale audio.
 export function createSectionBuffer(clips,load,abort) {
-  let stopped=false,job;
+  let stopped=false,job,index=0;
   return {
+    // Live playback requests one section ahead. The current clip never has
+    // to wait for the next request, and clear() owns the outstanding job.
+    async next(wait) {
+      if (stopped || index>=clips.length) return null;
+      job??=load(clips[index]);
+      const blob=job.blob || await (wait && index ? wait(job,clips[index-1]) : job.promise);
+      if (stopped) return null;
+      index++;
+      job=index<clips.length ? load(clips[index]) : null;
+      return blob;
+    },
     async prepare(wait) {
       const blobs=[];
       for (let i=0;i<clips.length;i++) {

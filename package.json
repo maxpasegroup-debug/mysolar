@@ -7,6 +7,15 @@
     "node": ">=22.14.0"
   },
   "scripts": {
+    "brain:prepare": "python3 -m brain.prepare",
+    "brain:train": "python3 -m brain.model",
+    "brain:train:solar": "python3 -m brain.train_adapter",
+    "brain:train:policy": "python3 -m brain.train_policy",
+    "brain:evaluate:solar": "python3 -m brain.train_adapter --evaluate-only",
+    "brain:evaluate": "python3 -m brain.evaluate",
+    "brain:scaling": "python3 -m brain.scaling",
+    "brain:benchmark": "python3 -m brain.benchmark",
+    "brain:test": "python3 -m unittest brain.test_brain brain.test_solar_math",
     "check": "node scripts/check.mjs",
     "lint": "node scripts/check.mjs",
     "build": "npm run build --workspace @my-solar/client && npm run check",

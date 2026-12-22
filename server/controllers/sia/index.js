@@ -10,14 +10,15 @@ import * as v from '../../validation.js';
 import { list, listingAreas, paragraph, plain } from '../../setup/validation.js';
 import { setupCatalogue } from '../../setup/sia-plan.js';
 import { HttpError, badInput } from '../../errors.js';
+import {isBrainReport} from '../../sia/ummukulsu.js';
 import { settings, providerAvailable } from '../../sia/config.js';
 import { definitions, available, validate, gather, customerPermissions } from '../../sia/tools.js';
-import { generateCompanyDescription, selectEvidence, transcribe, translateText } from '../../sia/provider.js';
+import { generateCompanyDescription, selectEvidence, translateText } from '../../sia/provider.js';
 import { findChatLanguage } from '../../../shared/chat-languages.js';
-import { transcribeLocally, whisperAvailable } from '../../sia/whisper.js';
-import { voiceLanguage } from '../../../shared/voice-language.js';
+import { speechInput } from '../../sia/whisper.js';
+import { voiceCommand, voiceConfirmations, voiceLanguage } from '../../../shared/voice-language.js';
 import { speechLanguage } from '../../../shared/speech-languages.js';
-import { codingReply } from '../../../shared/vceo-scope.js';
+import { assistantReply, codingReply } from '../../../shared/vceo-scope.js';
 import { ownerResources } from '../../../shared/vceo-owner.js';
 import { companySetupReply } from '../../sia/owner-records.js';
 import { directIntent, providerHistory } from '../../sia/dialogue.js';
@@ -50,7 +51,6 @@ const unavailable = () =>
     'SIA_UNAVAILABLE',
     'Ummukulsu is unavailable for this account or company. Existing business screens remain available.'
   );
-const textGenerationAvailable = () => ['cohere', 'openai'].includes(settings.adapter) && providerAvailable();
 function authorize(req, company, work, {manualTranslation=false}={}) {
   if (!settings.enabled) throw unavailable();
   const run = (db, ctx) => {
@@ -128,7 +128,7 @@ async function translateReply(req,res,live,authorizeReply) {
     throw badInput('Choose a message that can be translated.');
   if (!live) await limit(req,'sia-translate',req.session.user_id,settings.translatePerMinute,60);
   const scope = await authorizeReply(async (db,ctx,identity)=>{
-    if (!textGenerationAvailable())
+    if (!providerAvailable())
       throw new HttpError(503,'TRANSLATION_UNAVAILABLE','Translation is unavailable right now.');
     if (!await budget(db,ctx))
       throw new HttpError(503,'TRANSLATION_UNAVAILABLE','Translation is temporarily unavailable. Please try again later.');
@@ -228,7 +228,7 @@ export function siaControllers(company) {
         return res.json({ enabled: false, providerAvailable: false, provider: null, tools: [], history: [], limits: null, voiceReplies: false, translationAvailable: false });
       const status = await authorize(req, company, async (db, ctx) => {
         const access = setup ? {status:'setup',limits:{siaDaily:settings.userDaily}} : await policy(db, ctx.companyId || null),
-          general = setup && ['cohere','openai'].includes(settings.adapter),
+          general = setup && providerAvailable(),
           commercialAllowed = setup ? general : company
             ? enabled(access, 'sia_ceo')
             : access.customerAssistantEnabled === true;
@@ -245,13 +245,13 @@ export function siaControllers(company) {
           providerAvailable: canUseProvider,
           provider: canUseProvider ? settings.adapter : null,
           voiceReplies: savedChats && (setup || commercialAllowed) && speechAvailable(),
-          voiceTranscriber: savedChats && (setup || commercialAllowed) && whisperAvailable()
-            ? 'whisper' : savedChats && canUseProvider && settings.adapter === 'cohere' ? 'cohere' : null,
-          translationAvailable: savedChats && canUseProvider && textGenerationAvailable(),
+          voiceTranscriber: savedChats && (setup || commercialAllowed) && speechInput.available()
+            ? 'whisper' : null,
+          translationAvailable: savedChats && canUseProvider,
           savedChats,
           commercialAccess: {
             status: access.status,
-            externalAllowed: commercialAllowed,
+            externalAllowed: false,
             limits: company
               ? access.limits
               : { siaDaily: access.customerSiaDaily, siaMonthly: access.customerSiaMonthly }
@@ -284,6 +284,7 @@ export function siaControllers(company) {
         status.voiceMaxChars = settings.voiceMaxChars;
       }
       res.json(status);
+      if (status.voiceTranscriber==='whisper' && settings.voicePreload) speechInput.warm();
       if (status.voiceReplies && settings.voicePreload) {
         prepareSpeechModel().catch(() => {
           // A click can retry a transient model or filesystem error.
@@ -300,13 +301,13 @@ export function siaControllers(company) {
 
     postTranscribe: async (req,res) => {
       const required=['pcm','expectedProvider','confirm'];
-      v.body(req.body,[...required,'voiceMode','language'],required);
+      v.body(req.body,[...required,'voiceMode','language','preferredLanguage'],required);
       const live=handsFree(req.body);
       const auto=req.body.language==='auto';
+      const preferred=req.body.preferredLanguage;
+      if (preferred!==undefined && (!live || !['ml','en'].includes(preferred))) throw badInput();
       if (req.body.language!==undefined && (!live || !auto)) throw badInput();
-      const local=req.body.expectedProvider==='whisper';
-      if (req.body.confirm!==true || (local ? !auto || !whisperAvailable() :
-          req.body.expectedProvider!=='cohere' || settings.adapter!=='cohere' || !providerAvailable()))
+      if (req.body.confirm!==true || req.body.expectedProvider!=='whisper' || !speechInput.available() || (live && !auto))
         throw unavailable();
       // Mono 16 kHz, signed little-endian 16-bit samples, maximum 45 seconds.
       if (typeof req.body.pcm !== 'string' || req.body.pcm.length>1920000) throw badInput();
@@ -315,7 +316,6 @@ export function siaControllers(company) {
       if (!live) await limit(req,'sia-user',req.session.user_id,settings.perMinute,60);
       const scope = await authorize(req,company,async (db,ctx)=>{
         await checkAccess(db,ctx);
-        if (!local && !await budget(db,ctx)) throw new HttpError(503,'VOICE_UNAVAILABLE','The assistant is temporarily unavailable. Please try again later.');
         await event(db,ctx,null,'transcription_requested');
         if (live) await acceptLiveRequest(db,req);
         return conversationScope(ctx);
@@ -326,7 +326,7 @@ export function siaControllers(company) {
       res.once('close',cancel);
       let result;
       try {
-        result=local ? await transcribeLocally(pcm,controller.signal) : await transcribe(pcm,settings,auto);
+        result=await speechInput.transcribe(pcm,controller.signal,live ? preferred || 'auto' : null);
       } catch {
         if (controller.signal.aborted) return;
         throw new HttpError(503,'VOICE_UNAVAILABLE','Couldn’t transcribe this recording. Try live dictation or type your message.');
@@ -337,7 +337,8 @@ export function siaControllers(company) {
         await checkAccess(db,ctx);
         await event(db,ctx,null,'transcription_completed');
       });
-      res.json(auto ? {text:result.text,language:voiceLanguage(result.text,result.language)} : result);
+      if (!auto) return res.json(result);
+      res.json(voiceCommand(result.text) || {text:result.text,language:voiceLanguage(result.text,result.language)});
     },
 
     getSpeechPauses: async (req,res) => {
@@ -410,7 +411,7 @@ export function siaControllers(company) {
       await limit(req,'sia-description',req.session.user_id,settings.perMinute,60);
       const scope=await authorize(req,company,async(db,ctx)=>{
         await checkAccess(db,ctx);
-        if (!textGenerationAvailable() || !await budget(db,ctx)) throw unavailable();
+        if (!providerAvailable() || !await budget(db,ctx)) throw unavailable();
         await event(db,ctx,null,'description_requested');
         return conversationScope(ctx);
       });
@@ -516,9 +517,9 @@ export function siaControllers(company) {
         v.uuid(pageRecord.id);
       }
       if (setup) {
-        if (companySetup && req.body.useProvider) throw badInput();
+        if (companySetup && req.body.useProvider && req.body.expectedProvider!=='ummukulsu') throw badInput();
         if (!conversationId || req.body.tool !== 'setup' || (req.body.useProvider &&
-            !['cohere','openai'].includes(req.body.expectedProvider))) throw badInput();
+            req.body.expectedProvider!=='ummukulsu')) throw badInput();
         v.body(req.body.input,[]);
       } else if (conversationId && (!company || req.body.tool !== 'business')) throw badInput();
       if (req.body.voiceMode!==undefined && !conversationId) throw badInput();
@@ -526,18 +527,20 @@ export function siaControllers(company) {
       const language=findChatLanguage(req.body.voiceLanguage)?.code;
       if (req.body.voiceLanguage!==undefined && (!voiceMode || !language)) throw badInput();
       const dashboardOnly = conversationId && !req.body.useProvider;
+      const question=paragraph(req.body.prompt, 'question');
+      const switchLanguage=voiceMode && question && voiceCommand(question);
       const id = v.uuid(req.body.requestId),
-        prompt = paragraph(req.body.prompt, 'question'),
+        prompt = switchLanguage?.text || question,
         // Company conversations are stored as business turns. Only the setup
         // router can mark one as visible before activation (client input is empty).
         tool = companySetup ? 'business' : setup ? 'setup' : v.choice(req.body.tool, Object.keys(definitions), 'assistance'),
         input = companySetup ? {mode:'setup'} : setup ? {} : validate(tool, req.body.input, company ? 'company' : 'customer');
       if (!prompt || prompt.length > 1200) throw badInput('Write a question of up to 1200 characters.');
-      if (typeof req.body.useProvider !== 'boolean') throw badInput('Choose whether to request external AI.');
+      if (typeof req.body.useProvider !== 'boolean') throw badInput('Choose whether to ask Ummukulsu.');
       // A question addressed to one provider must never be forwarded to a different one.
       if (req.body.expectedProvider !== undefined &&
           (!req.body.useProvider || req.body.expectedProvider !== settings.adapter)) {
-        throw new HttpError(409, 'PROVIDER_CHANGED', 'The AI provider changed. Reopen the chat and try again.');
+        throw new HttpError(409, 'PROVIDER_CHANGED', 'Assistant settings changed. Reopen the chat and try again.');
       }
       try {
         if (!voiceMode) await limit(req, 'sia-user', req.session.user_id, settings.perMinute, 60);
@@ -547,15 +550,23 @@ export function siaControllers(company) {
       }
       const fingerprint = hash({ prompt, tool, input, pageRecord, useProvider: req.body.useProvider, ...(voiceMode ? {voiceMode} : {}), ...(language ? {voiceLanguage:language} : {}), ...(conversationId ? {conversationId} : {}),
         ...(req.body.expectedProvider === undefined ? {} : {expectedProvider:req.body.expectedProvider}) });
-      const chat = conversationId && req.body.useProvider && ['cohere','openai'].includes(settings.adapter);
+      const chat = conversationId && req.body.useProvider && providerAvailable();
+      const customerGuide = !company && tool==='categories' && req.body.useProvider &&
+        req.body.expectedProvider==='ummukulsu';
       const daily = chat && /\btoday\b|ഇന്ന/u.test(prompt.toLowerCase()) && !/\b(month|week|yesterday)\b|മാസ|ആഴ്ച/i.test(prompt);
       const contextFor = (db,ctx) => dashboardOnly || setup || (chat && smallTalk(prompt))
-        ? {facts:[],questions:[]} : gather(db,ctx,tool,input,{chat,daily});
+        ? {facts:[],questions:[]} : gather(db,ctx,tool,input,{chat,daily,planning:chat});
       const prepared = await authorize(req, company, async (db, ctx) => {
         // Tool reads check module permissions/ownership before a request can be claimed.
         const scope = conversationId ? await checkConversation(db,ctx,conversationId,id) : null;
-        const turns = conversationId && conversationId !== id ? await recentTurns(db,ctx,conversationId) : [];
-        const direct = conversationId && (directIntent(prompt,turns,pageRecord) || (setup && dashboardOnly ? {kind:'setup'} : null));
+        const turns = conversationId && conversationId !== id && !switchLanguage ? await recentTurns(db,ctx,conversationId) : [];
+        // Text preferences live inside this thread's sealed turns. A call has
+        // its own language control and never changes the saved chat setting.
+        const preference=turns.findLast(turn=>turn.topic?.textLanguage)?.topic.textLanguage;
+        const replyLanguage=voiceMode ? language : preference;
+        const intent = switchLanguage ? {kind:'voiceLanguage'} :
+          conversationId && (directIntent(prompt,turns,pageRecord,replyLanguage) || (setup && dashboardOnly ? {kind:'setup'} : null));
+        const direct = chat && !setup && isBrainReport(prompt,intent) ? null : intent;
         const context = direct ? {facts:[],questions:[]} : await contextFor(db,ctx),
           access = key(ctx);
         const existing = (
@@ -582,7 +593,10 @@ export function siaControllers(company) {
           allowed = !providerRequested || (await budget(db, ctx));
         if (!allowed) await event(db, ctx, id, 'usage_limit_reached');
         const history = allowed && chat && !direct ? providerHistory(turns,settings.adapter) : [];
-        return { context, access, allowed, scope, history, direct };
+        const last=turns.at(-1);
+        const continuous=Boolean(last && last.reply.provider===settings.adapter && history.at(-1)?.question===last.question);
+        return { context, access, allowed, scope, history, direct, continuous, replyLanguage,
+          textLanguage:!voiceMode && direct?.kind==='conversation' && direct.language ? direct.language : preference };
       });
       if (prepared.duplicate)
         return res.json({
@@ -591,12 +605,13 @@ export function siaControllers(company) {
           reason:
             'This request was already ' +
             prepared.status +
-            '. Current rule-based data is shown without repeating the external request.',
+            '. Current rule-based data is shown without repeating the request.',
           usage: null,
           requestId: id
         });
       const selection = prepared.direct ? {mode:'rules'} : prepared.allowed
-        ? await selectEvidence({ prompt, ...prepared.context, ...(chat ? {chat:{setup,workspaceActions:!setup,voiceMode,voiceLanguage:language,history:prepared.history}} : {}) }, req.body.useProvider)
+        ? await selectEvidence({ prompt, ...prepared.context, ...(chat ? {chat:{setup,voiceMode,voiceLanguage:prepared.replyLanguage,history:prepared.history,continuous:prepared.continuous}} :
+          customerGuide ? {chat:{customer:true}} : {}) }, req.body.useProvider)
         : {
             mode: 'rules',
             reason:
@@ -605,6 +620,8 @@ export function siaControllers(company) {
       res.json(
         await authorize(req, company, async (db, ctx) => {
           if (key(ctx) !== prepared.access || (conversationId && conversationScope(ctx) !== prepared.scope)) throw unavailable();
+          if (customerGuide && selection.mode==='ai_selection' && (await policy(db,null)).customerAssistantEnabled!==true)
+            throw unavailable();
           if (chat && !setup && selection.mode==='ai_selection' && !enabled(await policy(db,ctx.companyId),'sia_ceo'))
             throw unavailable();
           // Revalidate source access and refresh values after any provider latency. Model IDs refer to the original snapshot only.
@@ -624,17 +641,19 @@ export function siaControllers(company) {
           }
           let reply;
           if (conversationId) {
-            if (prepared.direct?.kind==='coding' || selection.coding) {
-              reply = codingReply(prompt,language);
-            } else if (companySetup) {
+            if (prepared.direct?.kind==='voiceLanguage') {
+              reply = {text:voiceConfirmations[switchLanguage.language],source:'MY SOLAR'};
+            } else if (prepared.direct?.kind==='conversation') {
+              reply = {text:prepared.direct.text,source:'MY SOLAR'};
+            } else if (prepared.direct?.kind==='coding' || selection.coding) {
+              reply = codingReply(prompt,prepared.replyLanguage);
+            } else if (prepared.direct?.kind==='assistant') {
+              reply = assistantReply(prepared.direct.subject,prompt,prepared.replyLanguage);
+            } else if (companySetup && selection.mode!=='ai_selection') {
               const greeting = smallTalk(prompt);
               reply = greeting ? {text:greeting,source:'MY SOLAR'} : await companySetupReply(db,ctx,prompt,prepared.direct);
             } else if (prepared.direct) {
               reply = await recordReply(db,ctx,prepared.direct);
-            } else if (selection.mode==='ai_selection' && selection.suggestion) {
-              // Re-read the user's actual records in this authorization transaction.
-              // The suggested action is never a write and model prose is discarded.
-              reply = await recordReply(db,ctx,selection.suggestion);
             } else if (selection.event==='unsupported_action') {
               reply = {text:'No action was taken. Name the record and the change you want so you can review it before saving.'};
             } else if (selection.event==='unverified_figure' && selection.factIds.length) {
@@ -662,14 +681,18 @@ export function siaControllers(company) {
                 throw new HttpError(503,'CHAT_UNAVAILABLE','The assistant is temporarily unavailable. Please try again later.');
               }
               const greeting = smallTalk(prompt);
-              reply = greeting ? {text:greeting,source:'MY SOLAR'} : await companyReply(db,ctx,prompt);
+              reply = greeting ? {text:greeting,source:'MY SOLAR'}
+                : chat && selection.event
+                  ? {text:'I couldn’t check that question. Please try again shortly.'}
+                  : await companyReply(db,ctx,prompt);
               if (!dashboardOnly) reply.notice = !prepared.allowed
                 ? 'Showing rule-based assistance.'
                 : selection.event ? 'Full chat is temporarily unavailable.' : 'Your records changed. Here’s the latest update.';
             }
           }
-          const topic = prepared.direct && chat && providerAvailable()
-            ? {provider:settings.adapter,kind:prepared.direct.kind} : undefined;
+          const topic = ['assistant','conversation'].includes(prepared.direct?.kind)
+            ? {kind:prepared.direct.kind,subject:prepared.direct.subject}
+            : prepared.direct && chat && providerAvailable() ? {provider:settings.adapter,kind:prepared.direct.kind} : undefined;
           const updated = await db.query(
             "UPDATE sia_requests SET status='completed',mode=$1,input_tokens=$2,output_tokens=$3,completed_at=now(),reply_sealed=$7 WHERE id=$4 AND user_id=$5 AND access_key=$6 RETURNING id,created_at",
             [
@@ -679,7 +702,8 @@ export function siaControllers(company) {
               id,
               ctx.userId,
               key(ctx),
-              reply ? protectReply(prepared.scope,conversationId,id,reply,topic) : null
+              reply ? protectReply(prepared.scope,conversationId,id,reply,prepared.textLanguage
+                ? {...topic,textLanguage:prepared.textLanguage} : topic) : null
             ]
           );
           if (!updated.rowCount)
@@ -694,6 +718,7 @@ export function siaControllers(company) {
           if (reply) return {requestId:id, conversationId, createdAt:updated.rows[0].created_at, reply};
           return {
             ...responseContext,
+            ...(customerGuide && selection.mode==='ai_selection' ? {answer:selection.answer} : {}),
             mode: selection.mode,
             provider: selection.mode === 'ai_selection' ? settings.adapter : null,
             reason: selection.reason,

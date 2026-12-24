@@ -1,17 +1,17 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Button,ButtonGroup,Modal,ModalBody,ModalContent,ModalHeader} from '@heroui/react';
 import {AudioLines,Captions,Music,Music2,X} from 'lucide-react';
-import {needsVoiceTranslation,voiceCommand,voiceConfirmations,voiceLanguage} from '../../../shared/voice-language.js';
+import {needsVoiceTranslation,voiceCommand,voiceLanguage} from '../../../shared/voice-language.js';
 import {findChatLanguage} from '../../../shared/chat-languages.js';
 import {ui} from './vceo-copy.js';
 import {VoiceMascot} from './vceo-mascot.jsx';
 import {spokenReply,voiceMeter} from './vceo-playback.js';
 import {isEcho,liveDictation,liveRecording} from './vceo-live-input.js';
 import {useVoice} from './vceo-voice.js';
+import {loadWelcome} from './vceo-welcome.js';
 
 const labels={listening:'Listening…',speaking:'Speaking…',connecting:'Starting…',
   transcribing:'Transcribing…',thinking:'Ummukulsu is replying…',dancing:'Music detected',error:'Voice mode'};
-const greeting='How can I help today?';
 const languages=[['auto','Auto'],['en','English'],['ml','മലയാളം']];
 const locales={ml:'ml-IN',en:'en-IN',zh:'zh-CN','zh-Hant':'zh-TW',hi:'hi-IN',ta:'ta-IN',kn:'kn-IN',te:'te-IN'};
 
@@ -60,7 +60,7 @@ export function VoiceMode({account,base,status,chatKey,allowTranslation,onQuesti
     let meter;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     let turn,reply='',echoUntil=0,noticeTimer;
-    let dictation,transcribing=false,releasePrompt,releaseConfirmation;
+    let dictation,transcribing=false;
     const inputLocale=()=>preferred.current==='auto' ? locale : locales[preferred.current] || preferred.current;
     let lastLanguage=voiceLanguage('',document.documentElement.lang || locale);
     function cancelTurn() {
@@ -72,8 +72,6 @@ export function VoiceMode({account,base,status,chatKey,allowTranslation,onQuesti
       if (signal.aborted) return;
       controller.abort();
       tempo.current=null;
-      releasePrompt?.();
-      releaseConfirmation?.();
       clearTimeout(noticeTimer);
       cancelTurn();
       meter?.clear();
@@ -115,31 +113,33 @@ export function VoiceMode({account,base,status,chatKey,allowTranslation,onQuesti
       if (dancing===Boolean(beat)) return;
       if (beat) {
         dictation?.suspend();
+        cancelTurn();
         setCaption('');
         setProblem('');
         setPhase('dancing');
-        const prompt=ui(greeting,lastLanguage);
-        if (lastLanguage==='en' || prompt!==greeting)
-          releasePrompt=latest.current.voice.warm(prompt,lastLanguage);
         return;
       }
       dictation?.resume();
       if (!disconnected && !signal.aborted) void offerHelp();
-      releasePrompt?.();
-      releasePrompt=null;
     }
-    // Speak a public greeting directly. Music never creates a chat turn.
+    // Music never creates a saved chat turn. Ask the same model for a fresh
+    // greeting and resume listening silently if generation is unavailable.
     async function offerHelp() {
       const request=turn=new AbortController();
       setPhase('thinking');
-      reply=ui(greeting,lastLanguage);
-      if (reply===greeting && lastLanguage!=='en' && allowTranslation) {
-        const result=await account.api(base+'/translate','POST',
-          {text:greeting,language:lastLanguage,voiceMode:true},{signal:request.signal}).catch(()=>null);
+      const language=lastLanguage;
+      try {
+        const greeting=await loadWelcome(account,base,language,request.signal);
         if (request.signal.aborted) return;
-        reply=result?.translation || greeting;
+        if (lastLanguage===language) {
+          reply=greeting;
+          return speakAnswer(request,language);
+        }
+      } catch {
+        if (request.signal.aborted) return;
       }
-      speakAnswer(request,reply===greeting ? 'en' : lastLanguage);
+      turn=null;
+      setPhase('listening');
     }
     function preview(text,final) {
       if (!playing()) setCaption(text);
@@ -178,17 +178,17 @@ export function VoiceMode({account,base,status,chatKey,allowTranslation,onQuesti
         const result=await latest.current.onQuestion(text,request,language);
         if (request.signal.aborted) return;
         setShortcut(result.pageAction || null);
+        if (result.provider!=='ummukulsu') {
+          // Local form previews and shortcuts remain visible as controls.
+          setCaption('');
+          turn=null;
+          setPhase('listening');
+          return;
+        }
         reply=spokenReply(result);
-        if (result.pageAction) reply+=result.pageAction.manual ? ' Review the details in chat.' : ' Say “review” to continue.';
         echoUntil=0;
         if (!reply) return playbackError('There is no spoken answer for this request. Return to chat for details.');
-        // Never send local company records, drafts or review forms to the
-        // translator. Only provider answers and public greetings may use it.
-        const providerAnswer=Boolean(result.provider && result.text);
-        // Language confirmations are already authored in the requested
-        // language, including those that share the Latin alphabet.
-        if (!command && allowTranslation && (providerAnswer || result.source==='MY SOLAR') &&
-            needsVoiceTranslation(reply,language,providerAnswer)) {
+        if (allowTranslation && needsVoiceTranslation(reply,language,true)) {
           const translated=await account.api(base+'/translate','POST',
             {text:reply,language,voiceMode:true},{signal:request.signal});
           if (request.signal.aborted) return;
@@ -214,9 +214,6 @@ export function VoiceMode({account,base,status,chatKey,allowTranslation,onQuesti
     window.addEventListener('pagehide',leave,{signal});
     const input={signal,fail,submit,preview,notice,playing,audible,music,busy:()=>turn || transcribing,ready:()=>{
       if (!signal.aborted && !turn && !tempo.current) setPhase('listening');
-      // Preload only the fixed public acknowledgement after microphone access.
-      if (!signal.aborted && !releaseConfirmation && status?.voiceLanguages?.includes('ml'))
-        releaseConfirmation=latest.current.voice.warm(voiceConfirmations.ml,'ml');
     }};
     // Let a development remount or immediate close cancel before asking
     // for permission. Only the waveform button opens this dialog.

@@ -1,28 +1,45 @@
 'use client';
 
-import {useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import Image from 'next/image';
-import {Button, Link} from '@heroui/react';
+import {Button, Link, Spinner} from '@heroui/react';
 import {ArrowRight} from 'lucide-react';
+import {generatedText} from './customer-assistant.js';
 
-const examples = [
-  {
-    topic:'Today', question:'Where am I headed today?',
-    reply:'First, a roof survey in Kottooli. Then an inverter check in Beypore at two.'
-  },
-  {
-    topic:'Customers', question:'Add Anjali Menon as a customer.',
-    reply:'I’ve started a draft for Anjali. What’s her phone number?'
-  },
-  {
-    topic:'Invoices', question:'Any overdue invoices?',
-    reply:'Just one. Malabar Homes still owes ₹12,500 on invoice 104.'
-  }
+const questions = [
+  {topic:'Today', question:'How can I plan today’s solar site visits?'},
+  {topic:'Customers', question:'What should I ask a new solar customer?'},
+  {topic:'Invoices', question:'What should I check on a solar invoice?'}
 ];
 
 export function OwnerAssistant({href, action}) {
   const [selected, setSelected] = useState(0);
-  const {topic, question, reply} = examples[selected];
+  const [result, setResult] = useState(null);
+  const request=useRef(null);
+  const {topic, question} = questions[selected];
+  useEffect(()=>()=>request.current?.abort(),[]);
+  function select(index) {
+    if(index===selected)return;
+    request.current?.abort();
+    request.current=null;
+    setSelected(index);
+    setResult(null);
+  }
+  async function ask() {
+    if(request.current)return;
+    const controller=new AbortController();
+    request.current=controller;
+    setResult({pending:true});
+    try {
+      const data=await window.Account.api('/public/assistant','POST',{prompt:question},
+        {signal:controller.signal,timeout:32000});
+      if(!controller.signal.aborted)setResult({reply:generatedText(data)});
+    } catch {
+      if(!controller.signal.aborted)setResult({failed:true});
+    } finally {
+      if(request.current===controller)request.current=null;
+    }
+  }
   return <>
     <div className="lp-sia-scene">
       <div className="lp-sia-portrait" aria-hidden="true">
@@ -34,21 +51,27 @@ export function OwnerAssistant({href, action}) {
             stroke="currentColor" strokeWidth="6" strokeLinecap="round"/>
         </svg>
       </div>
-      <div className="lp-sia-examples" role="group" aria-label="Example conversations">
+      <div className="lp-sia-examples" role="group" aria-label="Example questions">
         <div className="lp-sia-topics">
-          {examples.map(({topic:label},index)=>
+          {questions.map(({topic:label},index)=>
             <Button type="button" key={label} variant="light" disableRipple disableAnimation
               aria-pressed={index===selected} aria-controls="lp-sia-chat"
-              onPress={()=>setSelected(index)}>{label}</Button>)}
+              onPress={()=>select(index)}>{label}</Button>)}
         </div>
         <div id="lp-sia-chat">
           <div aria-live="polite" aria-atomic="true">
             <div key={topic} className="lp-sia-exchange">
               <p className="lp-sia-ask"><span className="sr-only">You ask </span>{question}</p>
-              <p className="lp-sia-reply"><span className="sr-only">Ummukulsu replies </span>{reply}</p>
+              {result?.reply ? <p className="lp-sia-reply" dir="auto"><span className="sr-only">Ummukulsu replies </span>{result.reply}</p>
+                : result?.pending ? <Spinner color="current" size="sm" aria-label="Waiting for reply"/>
+                : <>
+                  {result?.failed && <small role="status">Reply unavailable.</small>}
+                  <Button type="button" onPress={ask} className="lp-sia-send" endContent={<ArrowRight size={16} aria-hidden="true"/>}>
+                    {result?.failed?'Try again':'Ask Ummukulsu'}
+                  </Button>
+                </>}
             </div>
           </div>
-          <small>Example AI chat</small>
         </div>
       </div>
     </div>

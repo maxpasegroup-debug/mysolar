@@ -5,18 +5,20 @@ import os
 import sys
 from functools import partial
 from concurrent.futures import ThreadPoolExecutor
-from threading import Lock, Timer
+from threading import Lock, Timer, BoundedSemaphore
+from time import monotonic
 
-from .dialogue import Turn, respond
-from .language import SolarWriter, reference
+from .dialogue import Turn, selection
+from .autopilot import Brief, Planning, advise, decide
+from .document_qa import DocumentQuestion, answer_document
+from .language import SolarWriter
 from .model import VERSION, SolarModel
 from .solar_math import Calculation, calculate
-from .services import Description, Translation, description, translate, translate_known
+from .services import Description, Translation, description, translate
 
 
 def bounded_reply(key, result, send, seconds, operation):
-    # The original result remains available under CPU pressure. Never emit a
-    # second reply after the deadline, even if the worker later completes.
+    # Report failure at the deadline. Never publish a late completion.
     completion = Lock()
 
     def finish(answer):
@@ -32,30 +34,6 @@ def bounded_reply(key, result, send, seconds, operation):
     finally:
         deadline.cancel()
     finish(answer)
-
-
-def compose(writer, key, question, source, result, send, seconds):
-    def write():
-        text = writer.write(question, source)
-        return {**result, "answer": text} if text else result
-    bounded_reply(key, result, send, seconds, write)
-
-
-def translate_message(writer, key, request, send, seconds):
-    completed = Lock()
-
-    def finish(text=None):
-        if completed.acquire(blocking=False):
-            send({"id": key, "result": {"translation": text}} if text else {"id": key, "error": "rejected"})
-
-    deadline = Timer(seconds, finish)
-    deadline.start()
-    try:
-        finish(translate(writer, request))
-    except Exception:
-        finish()
-    finally:
-        deadline.cancel()
 
 
 def serve():
@@ -76,11 +54,23 @@ def serve():
         return writer
 
     send({"ready": VERSION})
-    # Only one generation can use the model. Fast record queries and additional
-    # users keep getting grounded answers during startup or a slow generation.
+    # One isolated writer. A real question can queue behind the welcome or
+    # model startup. Expired jobs never start inference or return stale text.
     with ThreadPoolExecutor(max_workers=1) as executor:
         loading = executor.submit(load) if os.getenv("UMMUKULSU_LOCAL_LLM") == "true" else None
-        busy = None
+        capacity = BoundedSemaphore(4)
+
+        def run(key, operation, deadline):
+            try:
+                writer = loading.result()
+                remaining = deadline - monotonic()
+                if writer and remaining > 0:
+                    bounded_reply(key, {"unavailable": True}, send, remaining, partial(operation, writer))
+                else:
+                    send({"id": key, "result": {"unavailable": True}})
+            finally:
+                capacity.release()
+
         for line in iter(lambda: sys.stdin.buffer.readline(65601), b""):
             if len(line) > 65600 or not line.endswith(b"\n"):
                 return
@@ -88,44 +78,42 @@ def serve():
             request_id = packet["id"]
             try:
                 data = packet["data"]
-                if data.get("mode") == "solar_math":
+                mode = data.get("mode")
+                if mode == "solar_math":
                     send({"id": request_id, "result": calculate(Calculation.model_validate(data))})
                     continue
-                if data.get("mode") == "description":
-                    draft = description(Description.model_validate(data))
-                    send({"id": request_id, "result": {"description": draft}})
+                if mode == "select":
+                    send({"id": request_id, "result": selection(Turn.model_validate(data))})
                     continue
-                if data.get("mode") == "translate":
-                    request = Translation.model_validate(data)
-                    known = translate_known(request)
-                    if known:
-                        send({"id": request_id, "result": {"translation": known}})
-                    elif not loading or not loading.done() or (busy and not busy.done()):
-                        send({"id": request_id, "error": "busy" if loading else "rejected"})
-                    elif loading.result():
-                        busy = executor.submit(translate_message, loading.result(), request_id, request, send,
-                                               min(15, packet["timeout"] / 1000 - 0.4))
-                    else:
-                        send({"id": request_id, "error": "rejected"})
-                    continue
-                turn = Turn.model_validate(data)
-                result = respond(model, turn)
-                seconds = min(1 if turn.live else 6, packet["timeout"] / 1000 - 1)
-                if seconds >= (1 if turn.live else 2) and loading and loading.done() and (busy is None or busy.done()):
-                    writer = loading.result()
-                    if writer and (public := writer.solar_question(model, turn, result)):
-                        busy = executor.submit(bounded_reply, request_id, result, send, seconds,
-                                               partial(writer.explain, model, public))
-                        continue
-                    # A verified, authored response is ready. Don't delay
-                    # hands-free playback for an optional prose rewrite.
-                    if writer and not turn.live and (source := reference(model, turn, result)):
-                        busy = executor.submit(compose, writer, request_id, turn.prompt, source, result, send, seconds)
-                        continue
-                send({"id": request_id, "result": result})
+                schema, operation = {
+                    "autopilot": (Planning, decide),
+                    "executive_brief": (Brief, advise),
+                    "document_qa": (DocumentQuestion, answer_document),
+                    "translate": (Translation, translation),
+                    "description": (Description, description),
+                }.get(mode, (Turn, partial(generate, model)))
+                request = schema.model_validate(data)
+                if not loading:
+                    send({"id": request_id, "result": {"unavailable": True}})
+                elif not capacity.acquire(blocking=False):
+                    send({"id": request_id, "error": "busy"})
+                else:
+                    executor.submit(run, request_id, partial(invoke, operation, request),
+                                    monotonic() + min(27, packet["timeout"] / 1000 - 0.25))
             except Exception:
-                # Never echo an input, stack trace or business facts on failure.
                 send({"id": request_id, "error": "rejected"})
+
+
+def invoke(operation, request, writer):
+    return operation(writer, request)
+
+
+def generate(model, writer, request):
+    return writer.reply(model, request)
+
+
+def translation(writer, request):
+    return {"translation": translate(writer, request)}
 
 
 if __name__ == "__main__":

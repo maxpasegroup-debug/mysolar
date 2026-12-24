@@ -145,8 +145,8 @@ const Landing = (() => {
     return `<section class="lp-sia lp-section" id="lp-sia" aria-labelledby="lp-sia-title">
       <div class="lp-wrap lp-sia-inner">
         <div class="lp-sia-intro">
-          <h2 id="lp-sia-title">Hi, I’m <em>Ummukulsu.</em></h2>
-          <p>Out on a site visit? Ask me by voice or chat to find an invoice or add a customer. I’ll have the details ready for you to review in your owner dashboard.</p>
+          <h2 id="lp-sia-title">Meet <em>Ummukulsu.</em></h2>
+          <p>Ask by voice or chat while you’re on a site visit. Open your owner dashboard to find invoices and review new customer details.</p>
         </div>
         <div data-lp-assistant>${link('/distributor/dashboard', 'Open owner dashboard', 'lp-button lp-sia-action')}</div>
       </div>

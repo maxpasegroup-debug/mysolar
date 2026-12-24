@@ -48,6 +48,7 @@
   display:flex;flex-direction:column;gap:12px;
 }
 .customer-assistant .ca-log>* {flex-shrink:0}
+.customer-assistant .ca-log small {color:var(--dashboard-muted);font:500 13px/1.5 var(--dashboard-font)}
 .customer-assistant .ca-log p,.customer-assistant .ca-pending {
   margin:0;padding:11px 14px;max-width:92%;white-space:pre-line;
   overflow-wrap:anywhere;font-size:14px;line-height:1.5;color:var(--dashboard-ink);
@@ -147,6 +148,10 @@
   color:var(--lp-ink);font-size:15px;letter-spacing:-.025em;font-weight:750;
 }
 .ca-public .ca-welcome strong svg {color:#d38c13;fill:var(--lp-gold);flex:none}
+.ca-public .ca-welcome>span {
+  max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;
+  -webkit-line-clamp:3;line-clamp:3;overflow:hidden
+}
 .ca-public .ca-welcome::after {
   content:"";position:absolute;width:13px;height:13px;
   background:inherit;transform:rotate(45deg);border-radius:2px;

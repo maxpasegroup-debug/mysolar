@@ -2,9 +2,7 @@ import {createHash} from 'node:crypto';
 import {config} from '../config.js';
 import {seal, unseal} from '../auth/sealed.js';
 import {HttpError, badInput} from '../errors.js';
-import {dashboard} from '../models/operations/read.js';
 import {claimsWrite} from './dialogue.js';
-import {buildReply, dashboardSnapshot} from '../../shared/vceo-briefing.js';
 
 // A new membership, assignment or permission set cannot inherit a saved reply.
 export function conversationScope(ctx) {
@@ -54,7 +52,7 @@ function readTurn(row,scope) {
       return {reply,topic};
     }
   } catch { /* Leave a readable question when a historic encryption key is unavailable. */ }
-  return {reply:{text:'This saved reply is unavailable.'}};
+  return {reply:{notice:'This saved reply is unavailable.'}};
 }
 
 export async function listConversations(db,ctx,page,search) {
@@ -111,20 +109,6 @@ export async function recentTurns(db,ctx,id) {
   const result = await db.query(`SELECT id,conversation_id,prompt,reply_sealed FROM sia_requests
     WHERE ${visible(ctx)} AND conversation_id=$4 ORDER BY created_at DESC,id DESC LIMIT 24`,values);
   return result.rows.reverse().map(row=>({question:row.prompt,...readTurn(row,values[2])}));
-}
-
-function money(value) {
-  const amount = BigInt(value ?? 0);
-  const n = amount < 0n ? -amount : amount;
-  return (amount < 0n ? '-' : '') + '₹'
-    + (n/100n).toLocaleString('en-IN') + '.' + String(n%100n).padStart(2,'0');
-}
-
-export {smallTalk} from '../../shared/vceo-scope.js';
-
-export async function companyReply(db,ctx,prompt) {
-  const snapshot = dashboardSnapshot(await dashboard(db,ctx),money);
-  return {...buildReply(prompt,snapshot),source:'Company records'};
 }
 
 export function chatPage(value) {

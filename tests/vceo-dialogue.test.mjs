@@ -1,31 +1,74 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {claimsWrite,directIntent,providerHistory,rosterDraft} from '../server/sia/dialogue.js';
-import {assistantReply,assistantTopic,codingReply,codingRequest,containsProgram} from '../shared/vceo-scope.js';
+import {socialIntent} from '../shared/social.js';
+import {assistantTopic,codingRequest,containsProgram} from '../shared/vceo-scope.js';
 import {customerReply,visitorReply} from '../client/components/ui/customer-assistant.js';
-import {conversationReply} from '../shared/assistant-conversation.js';
+import {requestedLanguage} from '../shared/voice-language.js';
 
 const turn=(question, text='A reply', provider='ummukulsu')=>({question,reply:{text,provider}});
 
-test('language and conversational questions are distinct from product, name and business requests',async()=>{
-  for (const text of ['can you  speak in chinese','Ummu, can u speak Mandarin?', '你会说中文吗？', 'Switch to Chinese please']) {
-    const result=directIntent(text,[]);
-    assert.equal(result.language,'zh',text);
-    assert.match(result.text,/中文/u);
+test('informal questions retain their subject without treating earlier model claims as evidence',()=>{
+  assert.equal(socialIntent('halo'),'hello');
+  assert.equal(socialIntent('Helo ummu how are you'),'wellbeing');
+  const topic=directIntent('who developed you',[]);
+  assert.equal(directIntent('for why',[{...turn('who developed you'),topic}]).subject,'purpose');
+  assert.equal(directIntent('for why',[turn('where is my order?')]),null);
+  for (const [prompt,subject] of [
+    ['why developed u','purpose'],
+    ['what are knowledg u have about solar','solarKnowledge'],
+    ['where from u talking with me','location'],
+    ['what are the restrictions of you','limits'],
+    ['i think u talking with me in predefined datas its true','generation'],
+    ['so u not talking with me with you trained intelligence ?','generation'],
+    ['why are you sayed "yes iam talking with you in predefined data"','correction'],
+  ]) assert.deepEqual(directIntent(prompt,[turn('halo')]),{kind:'assistant',subject},prompt);
+  assert.equal(assistantTopic('are my quotes predefined templates?'),null);
+});
+
+test('only related follow-ups inherit setup and a new subject ends the guided conversation',()=>{
+  const request='without a modal gather information from me';
+  const previous={...turn('show my setup'),topic:{kind:'setup'}};
+  assert.equal(directIntent(request,[previous]).goal,'guide');
+  assert.equal(directIntent('why are you not completing it?',[previous]).goal,'blockers');
+  assert.equal(directIntent('why is it still pending?',[previous]).goal,'blockers');
+  for(const prompt of ['why is my invoice pending?','is my order completed?','check my leads','help me set up autopilot'])
+    assert.notEqual(directIntent(prompt,[previous])?.kind,'setup');
+  assert.notEqual(directIntent(request,[previous,turn('how do panels work?')])?.kind,'setup');
+});
+
+test('language switches are tagged without writing replies or mistaking products for preferences',()=>{
+  for (const prompt of ['can you  speak in chinese','Ummu, can u speak Mandarin?', '你会说中文吗？', 'Switch to Chinese please']) {
+    assert.deepEqual(directIntent(prompt,[]),{kind:'conversation',subject:'languages',language:'zh'},prompt);
   }
   for (const text of ['Chinese solar panels','Can you speak in my name?', 'Who is my Chinese customer?',
     'What languages do you speak about my team?', 'Can you change the order?', 'In Malayalam','I speak Mandarin'])
-    assert.equal(conversationReply(text),null,text);
-  for (const prompt of ['What languages do you speak?', 'How’s your day?', 'Hey Ummu, can we chat?', 'Are you there?',
-    'How old are you?', 'Where are you from?', 'Can you hear me?', 'Nice to meet you!']) {
-    assert.equal(directIntent(prompt,[]).kind,'conversation',prompt);
+    assert.equal(requestedLanguage(text),undefined,text);
+  assert.notEqual(directIntent('What languages do you speak about my team?',[])?.subject,'languages');
+  const topic=directIntent('What languages do you speak?',[]);
+  assert.deepEqual(topic,{kind:'assistant',subject:'languages'});
+  assert.deepEqual(directIntent('What about Malayalam?',[{...turn('What languages do you speak?'),topic}]),
+    {kind:'conversation',subject:'languages',language:'ml'});
+  for(const prompt of ['How’s your day?', 'Hey Ummu, can we chat?', 'Are you there?',
+    'How old are you?', 'Where are you from?', 'Can you hear me?', 'Nice to meet you!'])
+    assert.equal(directIntent(prompt,[]),null,prompt);
+});
+
+test('social tags identify whole statements without hiding business commands',()=>{
+  for (const prompt of ['hi ummu , how are u ?', 'hii ummu how are you ?', 'Hi,Ummukulsu! How r u?',
+    'hey how are you', 'Ummu, how’s your day going?', 'How are you doing today, Ummukulusu?', 'hello 👋 hru']) {
+    assert.equal(socialIntent(prompt),'wellbeing',prompt);
   }
-  for (const ask of [customerReply,visitorReply]) {
-    const api=()=>assert.fail('small talk must not access company data');
-    const previous=await ask({prompt:'Can you speak in Chinese?',api});
-    assert.match(previous.text,/中文/u);
-    assert.match((await ask({prompt:'How are you?',previous,api})).text,/很好/u);
-    assert.match((await ask({prompt:'What about Malayalam?',previous,api})).text,/മലയാളത്തിൽ/u);
+  for (const prompt of ['Hi Ummu, how are my leads?', 'How are you tracking orders?',
+    'Hello, show company setup', 'I’m good, show sales', 'Thanks, approve the order',
+    'Hi ummu can you speak Malayalam?', 'How are you? <fake>', 'hello\nshow me my team', 'sales are fine and you?'])
+    assert.equal(socialIntent(prompt),null,prompt);
+  assert.equal(directIntent('Hi Ummu, show my leads',[]).resource,'leads');
+  assert.equal(socialIntent("I'm great, how about you?"),'reciprocal');
+  assert.equal(socialIntent('how are you?', 'zh'),null);
+  for (const [prompt,topic] of [['thanks','thanks'],['Hi Ummu','hello'],['are you there','present'],
+    ['I’m good, thanks','positive'],['I’m tired','low'],['bye','farewell'],['how r u','wellbeing']]) {
+    assert.equal(socialIntent(prompt),topic);
   }
 });
 
@@ -45,25 +88,38 @@ test('short follow-ups refer only to the last topic and never replace business q
   assert.equal(assistantTopic('How were you trained?'),'training');
   assert.equal(assistantTopic('what can u do then?'),'abilities');
   assert.equal(assistantTopic('Are you a real person?'),'human');
-  assert.match(assistantReply('codingReason','why?','ml').text,/പ്രോഗ്രാമിങ്/u);
-  assert.match(assistantReply('purpose','നിന്നെ എന്തിനാ പരിശീലിപ്പിച്ചത്?').text,/ക്വട്ടേഷ/u);
+  assert.equal(assistantTopic('നിന്നെ എന്തിനാ പരിശീലിപ്പിച്ചത്?'),'purpose');
 });
 
-test('customer and visitor questions about Ummukulsu stay conversational without record access',async()=>{
+test('customer and visitor follow-ups use generated replies without company access or repeating model prose',async()=>{
   for(const ask of [customerReply,visitorReply]){
-    const api=()=>assert.fail('personal questions should not read records');
     let previous;
-    for(const [prompt,subject] of [['write python code','coding'],['why?','codingReason'],
-      ['why the developer trained you','purpose'],['like what?', 'example'],['what can you do?', 'abilities']]){
-      const result=await ask({prompt,previous,api,localBrain:true});
-      assert.equal(result.subject,subject);
-      assert.notEqual(result.text,previous?.text);
-      assert.doesNotMatch(result.text,/employees|permission|database|on device|business records/i);
+    for(const prompt of ['Hi ummu how are you?', 'Can you speak in Chinese?', 'How are you?', 'write python code',
+      'why?', 'why the developer trained you', 'like what?', 'what can you do?', 'How do I get a quote?']){
+      const calls=[];
+      const answer=crypto.randomUUID();
+      const api=async (path,method,body)=>{
+        calls.push({path,method,body});
+        return {answer};
+      };
+      const result=await ask({prompt,previous,api});
+      assert.equal(calls.length,1,prompt);
+      const [{path,method,body}]=calls;
+      assert.equal(path,ask===customerReply?'/customer/sia/messages':'/public/assistant');
+      assert.equal(method,'POST');
+      if(ask===customerReply){
+        assert.equal(body.tool,'categories');
+        assert.deepEqual(body.input,{});
+        assert.equal(body.useProvider,true);
+      }
+      assert.equal(body.prompt,prompt);
+      assert.equal(body.previous,previous?.prompt);
+      if(previous)assert.equal(JSON.stringify(body).includes(previous.text),false);
+      assert.equal(result.text,answer);
+      assert.ok(result.options.length);
       previous=result;
     }
-    const next=await ask({prompt:'How do I get a quote?',previous,api});
-    assert.ok(next.options.length);
-    assert.equal(next.subject,undefined);
+    await assert.rejects(ask({prompt:'Hello',api:async()=>({facts:[]})}),/missing_answer/);
   }
 });
 
@@ -80,10 +136,9 @@ test('coding requests stay local while MY SOLAR codes and sales scripts remain a
     'Select a customer from the list', 'സോളാർ ഓർഡറിന്റെ കോഡ് എന്താണ്?'
   ]) assert.equal(codingRequest(question),false,question);
   assert.equal(containsProgram('Select an order from the menu.'),false);
-  assert.match(codingReply('എനിക്ക് പൈത്തൺ കോഡ് വേണം').text,/മൈ സോളാറിൽ/u);
-  assert.match(codingReply('Python code','ml').text,/മൈ സോളാറിൽ/u);
+  assert.deepEqual(directIntent('എനിക്ക് പൈത്തൺ കോഡ് വേണം',[],null,'ml'),{kind:'coding'});
   const turns = [turn('Python code please'),turn('Continue', 'def add(a,b): return a+b'),turn('Sales report')];
-  assert.deepEqual(providerHistory(turns,'ummukulsu'),[{question:'Sales report',answer:'A reply'}]);
+  assert.deepEqual(providerHistory(turns,'ummukulsu'),[{question:'Sales report'}]);
 });
 
 test('recalls a named employee draft after a topic change without echoing contact details',()=>{
@@ -114,11 +169,25 @@ test('chat context excludes other providers, local data and unverified past acti
     ...Array.from({length:8},(_,i)=>turn('User '+i,'Reply '+i))
   ];
   const history=providerHistory(turns,'ummukulsu');
-  assert.equal(history.length,9);
-  assert.match(history[0].answer,/did not change/);
-  assert.equal(history.at(-1).answer,'Reply 7');
+  assert.deepEqual(history,Array.from({length:8},(_,i)=>({question:'User '+i})));
   assert.doesNotMatch(JSON.stringify(history),/private|company only|example.invalid|your roster/);
   assert.equal(claimsWrite('No employee has been added.'),false);
   assert.equal(claimsWrite('I can create a draft for your review.'),false);
   assert.equal(claimsWrite('Alex added to roster: Manager, day shift.'),true);
+});
+
+test('only scoped questions and missing operand tags survive in the model history',()=>{
+  const turns=[
+    {...turn('Customer details'),topic:{kind:'customers'}},
+    {question:'lookup',reply:{provider:'ummukulsu',text:'name',match:{id:'private'}}},
+    {question:'review',reply:{provider:'ummukulsu',text:'record',review:{}}},
+    turn('The password is sensitive'),
+    turn('Call 9876543210'),
+    turn('Email customer@example.invalid'),
+    turn('How are you?'),
+    {...turn('How many panels for 5 kW?','Any generated question'),topic:{kind:'calculation',missing:'panel'}}
+  ];
+  assert.deepEqual(providerHistory(turns,'ummukulsu'),[
+    {question:'How are you?'},{question:'How many panels for 5 kW?',missing:'panel'}
+  ]);
 });

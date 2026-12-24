@@ -81,6 +81,22 @@ After building, run the following check with local PostgreSQL, Chromium and a ma
 PRIVATE_DEMO_BROWSER=1 POSTGRES_BIN=/usr/lib/postgresql/18/bin node scripts/verify-postgres.mjs private-demo.integration.test.mjs private-demo.browser.test.mjs
 ```
 
+## Railway AI build
+
+Use the repository root as the build context. On an automatic deployment from the connected branch, the [Dockerfile](Dockerfile) runs [the shell installer](scripts/railway-brain.sh) on Linux x86-64.
+
+1. Install the Python environment and verify the pinned CPU runtime.
+2. Download the 1.83 GB Qwen3-1.7B checkpoint and check its SHA-256 digest. This layer can be reused when application code changes.
+3. Train the solar classifier, topic adapter and calculation policy from repository inputs and run their evaluations.
+
+The image must answer a question through the API's Python worker as the unprivileged runtime user. Look for `Ummukulsu build check passed` in the build log. Failed checks stop the build. Model files and the Python environment stay in the image, outside Git. A cold build requires access to GitHub, PyPI and Hugging Face. The API starts without downloading or training weights.
+
+The image defaults to `SIA_PROVIDER=ummukulsu`, `UMMUKULSU_LOCAL_LLM=true`, `UMMUKULSU_PYTHON=/opt/ummukulsu/bin/python` and `SIA_TIMEOUT_MS=25000`. Service variables override these defaults. Keep the existing `DATA_ENCRYPTION_KEY` for saved chats. The global AI switch, setup chat access and automation permissions remain separate. See [Ummukulsu configuration](docs/UMMUKULSU_BRAIN.md).
+
+Optional speech models are built separately. Set `SIA_VOICE_ENABLED=true` at build time to include [read-aloud and pronunciation weights](docs/VOICE_MODELS.md) or `SIA_WHISPER_ENABLED=true` for the CPU transcription worker and Whisper Small. Both can be enabled together. `SIA_VOICE_DOWNLOAD=false` skips the read-aloud download for services with an existing voice volume. Custom model paths must point to populated directories. Rebuild after changing these flags.
+
+Keep database migrations in the existing pre-deploy command. The default container command runs `npm start`. Existing separate service start commands can override it.
+
 ## Verification and production runners
 
 ```sh

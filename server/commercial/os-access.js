@@ -16,6 +16,8 @@ export async function osGate(db,ctx,req){
  if(path==='sia/translate' && req.method==='POST' && !req.body?.voiceMode && ctx.role==='owner'
    && ['draft','onboarding','pending_review'].includes(ctx.lifecycle))return true;
  if(a.unlocked)return false;
+ if(ctx.role==='owner'&&((req.method==='POST'&&path==='automation/autopilot/pause')||
+   (req.method==='DELETE'&&/^(?:automation\/autopilot\/memory|sia\/documents)\/[\da-f-]+$/i.test(path))))return false;
  if(path.includes('/revoke')||/^members\//.test(path)&&['suspended','removed'].includes(req.body?.status)||/^offers\//.test(path)&&['unpublish','deactivate'].includes(req.body?.action)||/^domains\//.test(path)&&['suspend','remove'].includes(req.body?.action))return false;
  if(['GET','HEAD'].includes(req.method)&&(a.hadAccess||/^enquiries(?:\/|$)/.test(path)||['operations/notifications','audit','members','team'].includes(path)))return false;
  throw new HttpError(403,'OS_SUBSCRIPTION_REQUIRED','Choose a subscription to start new Solar OS work. Your company setup and selected team invitations remain available; existing authorised records stay readable.');

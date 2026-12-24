@@ -1,10 +1,10 @@
 import {workListViews} from '../models/operations/work-list-views.js';
 import {Bindings,definitions,has,readPermission,scope} from '../operations/core.js';
+import {HttpError} from '../errors.js';
 import {employeePage} from '../team/directory.js';
-import {setupData} from '../setup/service.js';
 import {setupGuide} from '../setup/guide.js';
 import {privateRegistrationProgress} from '../auth/setup-draft.js';
-import {employeeReview,guideReply,registrationReply,setupPromptReply,ownerResources,recordActions} from '../../shared/vceo-owner.js';
+import {employeeReview,guideReply,registrationReply,ownerResources,recordActions} from '../../shared/vceo-owner.js';
 
 const columns = {
   contacts:'r.kind', leads:'r.stage AS status,r.priority,r.follow_up', tasks:'r.status,r.priority,r.due_date',
@@ -61,60 +61,121 @@ const sectionQueries = {
 async function sectionReply(db,ctx,{label,path}) {
   const actions=[{label,path}];
   const query=sectionQueries[path];
-  if (!query) return {text:'Open '+label+' to review the current details and available actions.',actions};
-  if (!has(ctx,query[0])) return {text:'Your workspace does not allow reading these records.'};
+  if (!query) return {evidence:{resource:label,navigation:true},actions};
+  if (!has(ctx,query[0])) return {evidence:{access:false}};
   const {rows}=await db.query(query[1],[ctx.companyId]);
   const total=Number(rows[0]?.total||0);
-  const heading=(path==='/distributor/quotations'?'Quotation versions':label)+' · '+total+(total>rows.length?' (latest five shown)':'');
-  return {source:'Company records',text:[heading,...rows.map(r=>r.label+' · '+r.status.replaceAll('_',' '))].join('\n'),actions};
+  return {source:'Company records',evidence:{resource:label,operation:'read',matches:total},
+    facts:rows.map((row,i)=>({id:'row'+i,label,text:row.label+' · '+row.status.replaceAll('_',' ')})),actions};
 }
 
 // A company awaiting activation can use its setup guide and prepare an
 // employee form. Operational record lookups stay in the active workspace.
 export async function companySetupReply(db,ctx,prompt,intent) {
-  const tip = setupPromptReply(prompt);
-  if (tip) return tip;
   if (['add','draft'].includes(intent.kind) && has(ctx,'members.manage'))
-    return {text:'Review the employee details and access before saving.',review:employeeReview(ctx.companyId,intent)};
-  return setupStatus(db,ctx,intent.kind==='setup' ? intent.change : undefined);
+    return {evidence:{draft:true,reviewRequired:true,employeeCreated:false},review:employeeReview(ctx.companyId,intent)};
+  return setupStatus(db,ctx,intent.kind==='setup' ? intent : {});
 }
 
-async function setupStatus(db,ctx,change) {
-  if (!has(ctx,'company.setup.read')) return {text:'Company setup access is required.'};
-  const data = await setupData(db,ctx.companyId);
-  return guideReply({company:data.company,guide:await setupGuide(db,ctx,data)},change);
+// The saved decision and the resulting checklist state can differ. In
+// particular, planning to invite people or list an offer creates neither.
+function setupBlocker(step,choices,counts) {
+  if (step.state==='later') return 'deferred';
+  if (step.state==='pending') return 'invitation awaiting acceptance';
+  if (step.id==='offers' && counts.offers==null ||
+      step.id==='team' && (counts.employees==null || counts.invitations==null)) return 'status unavailable';
+  if (step.id==='offers' && choices.offers_mode==='use_offers') return 'first offer missing';
+  if (step.id==='team' && choices.team_mode==='invite_team') return 'no active teammate or pending invitation';
+  if (step.id==='communications') return 'review unconfirmed';
+  if (['offers','team','opening'].includes(step.id)) return 'choice required';
+  return 'details incomplete';
+}
+
+// Always rebuild this snapshot inside the current company authorization. The
+// model must never receive the owner's name, addresses, history or identifiers.
+export async function loadSetupGuide(db,ctx) {
+  if (!ctx.companyId || !has(ctx,'company.setup.read'))
+    throw new HttpError(403,'PERMISSION_DENIED','Company setup access is required.');
+  const {rows:[row]}=await db.query(`SELECT c.id,c.revision,c.lifecycle,c.marketplace_status,c.storefront_published,
+      o.profile_saved_at,o.brand_saved_at,o.business_saved_at
+    FROM companies c JOIN company_onboarding o ON o.company_id=c.id WHERE c.id=$1`,[ctx.companyId]);
+  if (!row) throw new HttpError(404,'NOT_FOUND','Company setup not found.');
+  const {profile_saved_at,brand_saved_at,business_saved_at,...company}=row;
+  const onboarding={profile_saved_at,brand_saved_at,business_saved_at};
+  return {company,guide:await setupGuide(db,ctx,{company,onboarding})};
+}
+
+const choiceSteps=['offers','team','opening','communications'];
+const setupCounts=['offers','publishedOffers','employees','invitations','coverage'];
+const workspaceCounts=[...setupCounts,'customers','inventory','invoices','imports'];
+
+function projectSetup({company,guide},{change,goal='status',step}={}) {
+  const {actions,review}=guideReply({company,guide},change);
+  const pending=guide.steps.filter(s=>['todo','later','pending'].includes(s.state));
+  // A requested review can revisit a saved preference, but cannot supersede
+  // an existing offer, employee membership or pending invitation.
+  const next=step || goal==='question'
+    ? guide.steps.find(s=>s.id===step && choiceSteps.includes(s.id) && !['saved','pending'].includes(s.state))
+    : pending.find(s=>s.state!=='pending' && choiceSteps.includes(s.id));
+  const inline=review?.operation==='decisions' && ['guide','blockers','question'].includes(goal) && Boolean(next);
+  // setupGuide omits unauthorized counts by returning null. Keep real zeroes
+  // distinct from unavailable data. Operational totals require activation.
+  const fields=company.lifecycle==='active' ? workspaceCounts : setupCounts;
+  const counts=Object.fromEntries(fields.filter(key=>Number.isSafeInteger(guide.counts[key]))
+    .map(key=>[key,guide.counts[key]]));
+  const {offers_mode,team_mode,opening_mode,communications_reviewed}=guide.choices;
+  return {actions,review:inline ? {...review,inline:true} : review,evidence:{
+    lifecycle:company.lifecycle,marketplace:company.marketplace_status,storefrontPublished:company.storefront_published,
+    completed:guide.completed,total:guide.total,remaining:pending.map(s=>s.title),pending:pending.length,
+    states:Object.fromEntries(guide.steps.map(s=>[s.id,s.state])),counts,
+    choices:{offers:offers_mode,team:team_mode,opening:opening_mode,communicationsReviewed:communications_reviewed},
+    blockers:pending.map(s=>setupBlocker(s,guide.choices,counts)),goal,inline,...(inline && {next:next.id}),
+    reviewRequired:inline || (Boolean(review) && Boolean(pending.length))}};
+}
+
+export function setupEvidence(snapshot,options) {
+  return projectSetup(snapshot,options).evidence;
+}
+
+async function setupStatus(db,ctx,intent) {
+  if (!has(ctx,'company.setup.read')) return {evidence:{setupAccess:false}};
+  return projectSetup(await loadSetupGuide(db,ctx),intent);
 }
 
 export async function ownerReply(db,ctx,intent) {
   if (ctx.channel==='setup') {
     const draft = await privateRegistrationProgress(db,ctx.userId);
-    return registrationReply(draft,intent);
+    const {actions,review}=registrationReply(draft,intent);
+    return {actions,review,evidence:{registrationDraft:Boolean(draft),companyCreated:false,
+      plannedPositions:draft?.team?.reduce((n,row)=>n+row.count,0)||0,reviewRequired:true,
+      ...(draft?.flowVersion===3&&{step:draft.step+1,steps:6})}};
   }
-  if (ctx.role!=='owner' || ctx.channel!=='company') return {text:'Select an owner workspace to continue.'};
+  if (ctx.role!=='owner'||ctx.channel!=='company')return {evidence:{access:false}};
   if (intent.kind==='capabilities') return {
-    text:'I can look up records, prepare changes and open dashboard pages. Try “Add customer Anjali”, “List overdue tasks”, “Adjust stock Panel by 3” or “Record payment for invoice INV-12”. On a dashboard page, ask “What can I do here?” to see the fields and actions. Review changes before saving.',
+    evidence:{available:['record lookup','draft for review','navigation']},
     actions:[{label:'Company setup',path:'/distributor/setup'},{label:'Dashboard',path:'/distributor/dashboard'}]};
-  if (intent.kind==='setup') return setupStatus(db,ctx,intent.change);
+  if (intent.kind==='setup') return setupStatus(db,ctx,intent);
   if (intent.kind==='section') return sectionReply(db,ctx,intent);
 
   const {resource,operation,value,verb} = intent;
   const [label,route] = ownerResources[resource];
   const employee = resource==='employees';
   const [,read,write] = employee ? [null,'members.read','members.manage'] : definitions[resource];
-  if (!has(ctx,read)) return {text:'Your workspace does not allow reading these records.'};
+  if (!has(ctx,read)) return {evidence:{access:false}};
   const list = {label:'View '+route.replaceAll('-',' '),path:'/distributor/'+route};
   const actions = [list];
-  const reply = {source:'Company records',actions};
+  const evidence={resource,operation,reviewRequired:false};
+  const reply = {source:'Company records',actions,evidence};
   const review = {companyId:ctx.companyId,resource,operation,value,verb};
   const special=recordActions[operation];
-  if (operation!=='read' && !has(ctx,special?.[2] || write)) return {...reply,text:'Your role doesn’t allow this change.'};
+  if (operation!=='read' && !has(ctx,special?.[2] || write)) return {...reply,evidence:{...evidence,access:false}};
   if (operation==='create') {
     actions.unshift({label:'Full '+label.toLowerCase()+' form',path:employee?'/distributor/team?view=add':'/distributor/new?kind='+resource});
-    return {...reply,text:'Review the new '+label.toLowerCase()+' for this company before saving.',review};
+    return {...reply,evidence:{...evidence,draft:true,reviewRequired:true},review};
   }
   const {items,total} = await lookup(db,ctx,intent);
-  const text = [total ? (total>items.length?'Showing '+items.length+' of ':'')+total+' matching '+(total===1?'record.':'records.')
-    : 'No matching '+label.toLowerCase()+' records found.'];
+  evidence.matches=total;
+  const text=[];
   for (const row of items) {
     const date = row.due_date || row.follow_up || row.scheduled_date || row.expected_date;
     text.push([row.label,row.reference,row.sku,row.warehouse,row.status?.replaceAll('_',' '),row.kind,
@@ -129,23 +190,19 @@ export async function ownerReply(db,ctx,intent) {
     if (intent.recordId || value && !['remove','deleteFile'].includes(operation))
       review.target={id:row.id,label:row.label,status:row.status};
   }
-  if (intent.recordId && !total) return {...reply,text:'That record is no longer available. Find it again before making a change.'};
-  if (special) {
-    text.push('Review “'+special[1]+'” before saving.');
-    reply.review=review;
-  } else if (operation==='remove' && resource==='contacts') {
-    text.push('Only unused contacts can be deleted. Select the contact and confirm permanent deletion.');
-    reply.review=review;
-  } else if (operation==='remove') {
-    const alternate = {tasks:'Cancel task',projects:'Cancel project',employees:'Archive employee',purchases:'Cancel purchase',
-      invoices:'Void invoice',orders:'Cancel order',funding:'Withdraw application'}[resource];
-    text.push(alternate ? 'History is retained. Review “'+alternate+'” to continue.' : 'This type of record has no delete action in MY SOLAR.');
-    if (alternate) reply.review=review;
+  if (intent.recordId && !total) return reply;
+  if (operation==='remove' && resource!=='contacts') {
+    const alternate={tasks:'cancel',projects:'cancel',employees:'archive',purchases:'cancel',
+      invoices:'void',orders:'cancel',funding:'withdraw'}[resource];
+    evidence.alternative=alternate||null;
+    if(alternate)reply.review=review;
   } else if (operation==='deleteFile' && !['projects','service','funding','invoices','orders'].includes(resource)) {
-    text.push('This record type does not support file deletion.');
+    evidence.supported=false;
   } else if (employee && operation==='note' || operation==='update' &&
       (['bills','suppliers'].includes(resource) || resource==='purchases' && verb!=='approve')) {
-    text.push('Use the full record to review the available actions.');
+    evidence.fullRecordRequired=true;
   } else if (operation!=='read') reply.review=review;
-  return {...reply,text:text.join('\n')};
+  evidence.reviewRequired=!!reply.review;
+  reply.facts=text.map((line,i)=>({id:'row'+i,label,text:line}));
+  return reply;
 }

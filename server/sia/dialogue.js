@@ -1,6 +1,7 @@
 import {setupIntent,ownerIntent,followUpRecord,teamIntent,rosterDraft} from '../../shared/vceo-owner.js';
 import {assistantTopic,codingRequest,containsProgram} from '../../shared/vceo-scope.js';
-import {conversationReply} from '../../shared/assistant-conversation.js';
+import {autopilotIntent} from './autopilot-guide.js';
+import {requestedLanguage} from '../../shared/voice-language.js';
 
 // Conversation context is never evidence that a business operation succeeded.
 // Only the owner may see their earlier draft, and only inside this same chat.
@@ -24,20 +25,30 @@ export function claimsWrite(text) {
 
 export function directIntent(prompt, turns, page, language) {
   const last=turns.at(-1);
-  const conversation=conversationReply(prompt,{language,subject:last?.topic?.subject});
-  if (conversation) return {kind:'conversation',...conversation};
+  const target=requestedLanguage(prompt,last?.topic?.subject==='languages');
+  if (target) return {kind:'conversation',subject:'languages',language:target};
+  if (/^(?:what|which|how many) languages? (?:can|do) you (?:speak|know|understand|support)[?.!]*$/i.test(prompt))
+    return {kind:'assistant',subject:'languages'};
   // Older saved turns predate the subject tag. Only inspect the last prompt
   // in this authorized conversation, never a generated answer or a record.
-  const previous=last?.topic?.subject ?? last?.topic?.kind ?? (last && assistantTopic(last.question));
+  const previous=last?.topic?.subject ?? last?.topic?.kind ?? (last?.question && assistantTopic(last.question));
   const subject=assistantTopic(prompt,previous);
   if (subject==='coding') return {kind:'coding'};
   if (subject) return {kind:'assistant',subject};
+  const pilot=autopilotIntent(prompt,last?.topic?.kind,last?.topic?.request);
+  if (pilot) return pilot;
   const text = compact(prompt).toLowerCase().replace(/[?.!]+$/u,'');
   const setup = setupIntent(prompt);
   if (setup) return setup;
-  if (turns.at(-1)?.reply.review?.resource==='setup' &&
-      /^(?:and |so )?(?:what(?:['’]s| is) (?:next|pending|left|missing)|check again|show progress|is it ready|what else is left)$/.test(text))
-    return {kind:'setup'};
+  if (last?.topic?.kind==='setup' || last?.reply?.review?.resource==='setup') {
+    const follow=text.replace(/^(?:(?:okay|ok|please|and|so|then|now|can you|could you)[, ]+)+/u,'');
+    if (/^(?:what(?:['’]s| is) (?:next|pending|left|missing)|check again|show progress|is (?:it|that|my account) (?:ready|done|completed?|finished)(?: now)?|what else is left|am i done)$/.test(follow))
+      return {kind:'setup'};
+    if (/^(?:why|why not|what(?:['’]s| is) (?:blocking|stopping) (?:it|you|this)|why (?:is|isn['’]?t) (?:it|this|that) (?:still |not )?(?:pending|incomplete|done|complete[d]?)|why (?:are|aren['’]?t|can|can['’]?t|haven['’]?t|didn['’]?t) you (?:not )?(?:finish(?:ed|ing)?|complet(?:e|ed|ing)) (?:it|this|that))$/.test(follow))
+      return {kind:'setup',goal:'blockers'};
+    if (/^(?:(?:without (?:a |the )?(?:modal|pop[ -]?up|form)|(?:gather|collect|get|take) (?:the )?(?:information|info|details|answers)(?: from me)?|ask me(?: (?:here|in chat|one (?:by one|at a time)|questions))?|(?:in|through) (?:the )?chat|(?:continue|complete|finish|do)(?: it| this| that)?)[, ]*){1,3}$/u.test(follow))
+      return {kind:'setup',goal:'guide'};
+  }
   const followUp=followUpRecord(prompt,turns.at(-1)?.reply.match,page);
   if (followUp) return followUp;
   const team = teamIntent(prompt);
@@ -54,6 +65,7 @@ export function directIntent(prompt, turns, page, language) {
   const drafts = new Map();
   const normalized = ' '+text.replace(/[^\p{L}\p{M} .’-]/gu,' ')+' ';
   for (let i=turns.length-1; i>=0; i--) {
+    if (!turns[i].question) continue;
     const previous = rosterDraft(turns[i].question);
     if (!previous) continue;
     const name = previous.name.toLowerCase();
@@ -65,6 +77,7 @@ export function directIntent(prompt, turns, page, language) {
   if (pronoun && lookup && drafts.size) {
     // Refer to the most recently named person, not just the most recent form.
     for (const turn of turns.slice(-4).reverse()) {
+      if (!turn.question) continue;
       const question=' '+compact(turn.question).toLowerCase().replace(/[^\p{L}\p{M} .’-]/gu,' ')+' ';
       const matches=[...drafts].filter(([name])=>question.includes(' '+name+' '));
       if (matches.length===1) return matches[0][1];
@@ -74,33 +87,21 @@ export function directIntent(prompt, turns, page, language) {
   if (pronoun) return null;
   // An explicit directory lookup need not have an earlier draft.
   const match = text.match(/^(?:(?:then|and|so) )?(?:who is|who['’]s|look up employee|find employee) (.+?)(?: on (?:the|my|our) (?:team|roster))?$/u);
-  if (match && identifier.test(match[1]) && !turns.some(turn=>turn.question.toLowerCase().includes(match[1])) &&
+  if (match && identifier.test(match[1]) && !turns.some(turn=>turn.question?.toLowerCase().includes(match[1])) &&
       !/\b(?:you|ummu\w*|the|our|my|available|responsible|in charge|on duty)\b/.test(match[1]))
     return {kind:'lookup',name:match[1]};
   return null;
 }
 
-// Keep a topic for follow-ups to local responses when the user had selected
-// the assistant. These summaries contain no names, contact data or DB results.
-const topics = {
-  add:'How do I add an employee?',
-  draft:'I supplied a draft employee profile.',
-  team:'What is the current team size and attendance?',
-  lookup:'I asked about a name in the employee directory.',
-  person:'I asked about the employee draft we discussed.',
-  customers:'What is the current customer status?'
-};
-
-export function providerHistory(turns, provider) {
-  // Keep private replies and legacy sessions out of the Python context.
-  // Never replay a historic invented action.
+// Thread history is limited to genuine, opted-in user questions. Never feed
+// action drafts, record lookups, model prose or simulated history to the writer.
+export function providerHistory(turns,provider) {
   return turns.slice(-12).flatMap(({question,reply,topic})=>{
-    if (topic?.provider===provider && Object.hasOwn(topics,topic.kind)) {
-      return [{question:topics[topic.kind],answer:'We discussed this topic. No changes were made. Use current facts for counts.'}];
-    }
-    if (reply.provider!==provider || !reply.text || rosterDraft(question) ||
-        codingRequest(question) || containsProgram(reply.text)) return [];
-    return [{question,answer:claimsWrite(reply.text)
-      ? 'Correction: this chat did not change any business records.' : reply.text.slice(0,1400)}];
+    if (!question || reply.provider!==provider || !reply.text || reply.review || reply.match ||
+        (topic?.kind && !['conversation','assistant','social','calculation'].includes(topic.kind)) ||
+        rosterDraft(question) || codingRequest(question) || containsProgram(reply.text) ||
+        claimsWrite(reply.text) || /@|\d{8}|\b(?:password|secret|otp|api key|access token)\b/iu.test(question))
+      return [];
+    return [{question,...(topic?.missing && {missing:topic.missing})}];
   });
 }

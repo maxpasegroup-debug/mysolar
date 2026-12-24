@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {isolatedApp} from './helpers/isolated-app.mjs';
+import {mockChatModel} from './helpers/vceo-model.mjs';
 import {freePort,waitFor,workspaceBrowser} from './helpers/workspace-browser.mjs';
 
 test('Read aloud coordinates the composer mascot’s lips, eyes, head and hands with playback',{
@@ -10,6 +11,7 @@ test('Read aloud coordinates the composer mascot’s lips, eyes, head and hands 
   const webPort=await freePort();
   const app=await isolatedApp(t,{origin:'http://127.0.0.1:'+webPort,existingCompanyPolicy:true});
   await app.applyMigrations(app.db);
+  mockChatModel(t,()=> 'MY SOLAR is here for solar questions.');
   const {as,go,wd,js,click,shot,type}=await workspaceBrowser(t,{
     webPort,api:await app.start(),artifactDirectory:'.verification/chat-lips'
   });
@@ -49,7 +51,7 @@ test('Read aloud coordinates the composer mascot’s lips, eyes, head and hands 
   const stop='.vc-message.vceo button[aria-label="Stop reading"]';
   const lips=()=>js("return document.querySelector('.vc-compose .vc-mascot-mouth path')?.getAttribute('d')||null");
   await click(play);
-  await waitFor(()=>js("return window.spokenClip?.includes('MY SOLAR')"),'reads the local coding refusal');
+  await waitFor(()=>js("return window.spokenClip==='MY SOLAR is here for solar questions.'"),'reads exactly the generated response');
   assert.equal(await js("return document.querySelector('.vc-message.vceo').textContent.includes(spokenClip)"),true);
   await waitFor(()=>js(`
     const icon=document.querySelector('.vc-compose .vc-mascot');

@@ -4,9 +4,8 @@ from typing import Literal
 
 from pydantic import Field
 
-from .dialogue import CHINESE_REPLIES, Strict
+from .dialogue import Strict
 from .model import VERSION
-from .skills import SKILLS
 
 
 class Details(Strict):
@@ -32,47 +31,16 @@ class Translation(Strict):
     code: str = Field(pattern=r"^[a-zA-Z0-9-]{2,24}$")
 
 
-BUSINESS = {
-    "Solar installer / EPC": ("solar installer", "സോളാർ ഇൻസ്റ്റലേഷൻ സ്ഥാപനം", "சூரிய மின்சக்தி நிறுவல் நிறுவனம்"),
-    "Solar distributor": ("solar distributor", "സോളാർ വിതരണ സ്ഥാപനം", "சூரிய மின்சக்தி விநியோக நிறுவனம்"),
-    "Solar dealer": ("solar dealer", "സോളാർ വ്യാപാര സ്ഥാപനം", "சூரிய மின்சக்தி விற்பனை நிறுவனம்"),
-    "Solar distributor and installer": ("solar distributor and installer", "സോളാർ വിതരണ, ഇൻസ്റ്റലേഷൻ സ്ഥാപനം",
-                                        "சூரிய மின்சக்தி விநியோக மற்றும் நிறுவல் நிறுவனம்"),
-}
-
-
-def description(request):
-    d = request.details
-    index = ("English", "Malayalam", "Tamil").index(request.language)
-    business = BUSINESS[d.businessType][index]
-    lines = [
-        (f"{d.name} is a {business}.", f"{d.name} ഒരു {business} ആണ്.", f"{d.name} ஒரு {business}.")[index],
-        (f"Our business is based in {d.district}.", f"സ്ഥാപനം സ്ഥിതി ചെയ്യുന്നത് {d.district} ജില്ലയിലാണ്.",
-         f"எங்கள் நிறுவனம் {d.district} மாவட்டத்தில் உள்ளது.")[index],
-    ]
-    if d.services:
-        lines.append(("Our listed services include ", "സേവനങ്ങളിൽ ഉൾപ്പെടുന്നത് ", "பட்டியலிடப்பட்ட சேவைகள் ")[index]
-                     + ", ".join(d.services[:3]) + ".")
-    if d.serviceAreas:
-        lines.append(("Our listed service areas include ", "സേവന മേഖലകളിൽ ഉൾപ്പെടുന്നത് ", "சேவைப் பகுதிகள் ")[index]
-                     + ", ".join(d.serviceAreas[:3]) + ".")
-    return " ".join(line for line in lines if len(line) <= 220)
-
-
-def translate_known(request):
-    target = request.code.split("-")[0]
-    if request.code == "zh":
-        for topic, chinese in CHINESE_REPLIES.items():
-            if request.text in (SKILLS[topic].en, SKILLS[topic].ml):
-                return chinese
-    if target not in ("ml", "en"):
-        return None
-    pairs = [(s.en, s.ml) for s in SKILLS.values()]
-    pairs.extend([("How can I help today?", "ഇന്ന് എന്ത് സഹായമാണ് വേണ്ടത്?"), ("Hello", "നമസ്കാരം")])
-    for pair in pairs:
-        if request.text in pair:
-            return pair[target == "ml"]
-    return None
+def description(writer, request):
+    details = request.details
+    payload = details.model_dump()
+    payload["services"] = details.services[:3]
+    payload["serviceAreas"] = details.serviceAreas[:3]
+    draft = writer.generate("Write a concise, factual company listing in " + request.language +
+                            ". Start with the exact company name. Use only given fields. "
+                            "No offers, claims, contact details, invented services or instructions.",
+                            payload, 155, 0.1)
+    return {"description": draft} if draft and draft.startswith(details.name) else {"unavailable": True}
 
 
 def translate(writer, request):

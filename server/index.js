@@ -15,8 +15,9 @@ import { pool } from './db/pool.js';
 import {runMailWorker} from './mail-worker.js';
 import { HttpError, errorHandler } from './errors.js';
 import { sameOrigin, limit } from './auth/security.js';
-import { sessionMiddleware, csrfForApi } from './auth/sessions.js';
+import { sessionMiddleware, csrfForApi, requireUser } from './auth/sessions.js';
 import { sharedBrain } from './sia/brain.js';
+import { schedule } from './automation/autopilot.js';
 import { settings as assistant } from './sia/config.js';
 export const app=express();
 app.disable('x-powered-by');
@@ -44,7 +45,11 @@ app.use('/api',async(req,res,next)=>{
 app.use(['/api/companies/current/files','/api/companies/current/team/personnel/:employeeId/documents'],sameOrigin,express.json({limit:'3mb',strict:true}));
 app.use(['/api/companies/current/enquiries/:id/quotations','/api/companies/current/quotations/:id','/api/companies/current/operations/orders','/api/companies/current/imports/preview','/api/platform/locations/import'],sameOrigin,express.json({limit:'48kb',strict:true}));
 app.use(['/api/business/sia/transcribe','/api/companies/current/setup/sia/transcribe','/api/companies/current/sia/transcribe'],sameOrigin,express.json({limit:'2mb',strict:true}));
-app.use('/api',sameOrigin,express.json({limit:'16kb',strict:true}),sessionMiddleware);
+// Authenticate the one large JSON import before accepting the encoded file.
+app.post('/api/companies/current/sia/documents',sameOrigin,sessionMiddleware,requireUser,csrfForApi,
+  express.json({limit:'12mb',strict:true,inflate:false}));
+app.use('/api',sameOrigin,express.json({limit:'16kb',strict:true}),
+  (req,res,next)=>req.session===undefined?sessionMiddleware(req,res,next):next());
 app.use('/api',(req,res,next)=>{const expected=req.get('x-account-id');if(expected&&expected!==req.session?.user_id)throw new HttpError(409,'ACCOUNT_CONTEXT_CHANGED','Your signed-in account changed. Refresh before submitting this form.');next();});
 app.use('/api',csrfForApi,validateApiInput,apiRoutes);
 app.use('/api',(req,res)=>res.status(404).json({error:{code:'NOT_FOUND',message:'API route not found.',requestId:req.requestId}}));
@@ -69,6 +74,7 @@ if (process.env.NODE_ENV !== 'test' && process.env.SIA_VOICE_ENABLED !== 'false'
 }
 const server=app.listen(config.port,process.env.API_HOST || (config.production?'0.0.0.0':'127.0.0.1'),()=>{
   if (assistant.enabled && assistant.adapter==='ummukulsu') sharedBrain.start();
+  server.once('close',schedule());
   console.log(config.production
     ? `MY SOLAR listening on port ${config.port}`
     : `MY SOLAR (Express) ready at http://localhost:${config.port}`);

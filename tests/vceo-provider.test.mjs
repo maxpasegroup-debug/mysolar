@@ -3,27 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {providerSettings} from '../server/sia/config.js';
 import {generateCompanyDescription, selectEvidence} from '../server/sia/provider.js';
-import {fitDescription} from '../server/sia/description-length.js';
-
-test('company descriptions fit 300 characters without cutting a sentence or padding with spaces',()=>{
-  const opening='MAXPASE is a solar distributor located in Kozhikode.';
-  const example=fitDescription(opening,'English');
-  assert.equal(example.length,300);
-  assert.ok(example.startsWith(opening+' '));
-  assert.equal(fitDescription(example,'English'),example);
-  assert.equal(fitDescription(example+' Extra sentence.','English'),example);
-  for(const language of ['English','Malayalam','Tamil']){
-    for(let length=20;length<=210;length++){
-      const start='A'.repeat(length-1)+'.';
-      const result=fitDescription(start,language);
-      assert.equal(result.length,300);
-      assert.ok(result.startsWith(start+' '));
-      assert.doesNotMatch(result,/\s{2,}|\s$/u);
-      assert.match(result,/\.$/u);
-    }
-  }
-});
-
 const config=providerSettings({SIA_PROVIDER:'ummukulsu'});
 const context={prompt:'Current overview',facts:[
   {id:'f1',label:'Owner dashboard team totals',text:'Active employees excluding the owner: 2.',href:'/private'}
@@ -37,7 +16,7 @@ test('only approved listing fields are formatted as one local, editable paragrap
     return reply;
   });
   reply={description:'Sun Energy is a solar dealer in Ernakulam.'};
-  assert.equal((await generateCompanyDescription(details,'English',config)).length,300);
+  assert.equal(await generateCompanyDescription(details,'English',config),reply.description);
   for(reply of [null,{description:'Another company'},{description:'Sun Energy <script>'},{description:'Sun Energy',action:'publish'}])
     await assert.rejects(()=>generateCompanyDescription(details,'English',config));
 });

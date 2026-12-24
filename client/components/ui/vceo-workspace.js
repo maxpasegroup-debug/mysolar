@@ -1,7 +1,7 @@
 // Resolve a user's words against the signed-in dashboard. A provider never
 // supplies a selector, destination, API request or executable page action.
 import {followUpRecord,ownerIntent,ownerResources} from '../../../shared/vceo-owner.js';
-import {buildReply,dashboardSnapshot} from '../../../shared/vceo-briefing.js';
+import {dashboardSnapshot} from '../../../shared/vceo-briefing.js';
 import {vceoCopy} from './vceo-copy.js';
 
 const pageQuestions=new Set(Object.values(vceoCopy['What can I do here?']).map(text=>text.replace(/[?؟]$/,'')));
@@ -95,18 +95,14 @@ function submitAction(account,node) {
   // Financial, access and destructive operations keep their complete original
   // review surface. Never run a generic submit during a spoken confirmation.
   if (!filter && /\b(pay|payment|credit|invoice|withdraw|delete|remove|revoke|invite|refund|reverse|approve|cancel|publish|archive|void|issue|send)\b/i.test(label)) return null;
-  return {text:[label+'?',...summary].join('\n'),pageAction:{...pageAction,manual:!filter}};
+  return {text:summary.join('\n'),pageAction:{...pageAction,manual:!filter}};
 }
 
 function pageHelp(root) {
   const list=items=>[...new Set(items)].slice(0,15).join(', ');
   const inputs=list(fields(root).map(fieldLabel));
   const buttons=list(controls(root).map(controlLabel));
-  return {text:[
-    inputs && 'Fields on this page — '+inputs+'. Say “Set '+inputs.split(',')[0]+' to …”.',
-    buttons && 'Actions — '+buttons+'. Say “Press” followed by the button name.',
-    'You can also ask about your records or say “Open” followed by a sidebar item.'
-  ].filter(Boolean).join('\n')};
+  return {text:[inputs && 'Fields · '+inputs,buttons && 'Actions · '+buttons].filter(Boolean).join('\n')};
 }
 
 // Resolve the whole instruction before changing any input. Refer only to live,
@@ -124,10 +120,9 @@ function formCommand(account,root,text) {
     if (secret.test(name)) return {text:'Enter confidential details directly in the secure form.'};
     const matches=available.filter(el=>[fieldLabel(el),el.name,el.name?.replace(/([a-z])([A-Z])/g,'$1 $2')].some(n=>words(n)===words(name)));
     if (!matches.length && !edits.length && ownerIntent(text)) return null;
-    if (matches.length!==1) return {text:matches.length?'More than one field is named '+name+'. Open the specific record or use the field directly.':
-      'I can’t find an editable field named '+name+'. Ask “What can I do here?” for the current fields.'};
+    if (matches.length!==1) return {text:matches.length?'Multiple fields · '+name:'Field unavailable · '+name};
     const [node]=matches;
-    if (edits.some(edit=>edit.node===node || edit.node.form!==node.form)) return {text:'Give me each field once, for one form at a time.'};
+    if (edits.some(edit=>edit.node===node || edit.node.form!==node.form)) return {text:'Each field must appear once in the same form.'};
     let next=value.trim();
     if (node.options) {
       const options=[...node.options].filter(o=>!o.disabled);
@@ -143,7 +138,7 @@ function formCommand(account,root,text) {
     edits.push({node,next,previous:node.value});
   }
   const label=edits.map(({node})=>fieldLabel(node)).join(', ');
-  return {text:'Fill '+label+' on this page? You can check the form before saving.',
+  return {text:label,
     pageAction:action(account,'Fill form',()=>{
       if (edits.some(({node,previous})=>!visible(node)||node.value!==previous))
         throw new Error('This form changed. Check the current values and try again.');
@@ -169,8 +164,7 @@ function pageCommand(account,text) {
   if (!button) return null;
   const options=controls(root).filter(el=>words(controlLabel(el))===words(button[1]));
   if (!options.length && /^open /i.test(text)) return null;
-  if (options.length!==1) return {text:options.length?'There’s more than one matching action. Choose the row on the page first.':
-    'That action isn’t available here. Ask “What can I do here?” for the visible actions.'};
+  if (options.length!==1) return {text:options.length?'Select a row first.':'Action unavailable on this page.'};
   const [node]=options;
   const label=controlLabel(node);
   if (node.type==='submit') {
@@ -180,7 +174,7 @@ function pageCommand(account,text) {
   // Use the real page button and its existing validation. For submissions and
   // consequential actions take the user to the original control for review.
   const review=node.type==='submit' || /\b(?:delete|remove|send|revoke|invite|save|activate|pay|confirm|cancel|approve|reject|publish|issue|submit|restore|disable|archive|void|assign)\b/i.test(label);
-  return {text:review?'Check the details on the page and confirm “'+label+'” there.':'Use “'+label+'” on this page?',
+  return {text:review?label:'',
     pageAction:{manual:!review && node.tagName==='BUTTON',...action(account,review?'Review on page':label,()=>{
       if (!visible(node) || controlLabel(node)!==label) throw new Error('That control changed. Ask again to check the page.');
       node.scrollIntoView({block:'center'});
@@ -206,7 +200,7 @@ export async function workspaceReply(account,prompt,signal,previous,pageRecord) 
   const intent=followUpRecord(prompt,previous,pageRecord) || ownerIntent(prompt);
   const read=path=>account.api('/companies/current/operations/'+path,'GET',undefined,{signal});
   if (intent?.kind==='section') return account.navAllowed(intent.path.split('?')[0])
-    ? {text:'Open '+intent.label+' to continue.',actions:[intent]} : {text:'Your role doesn’t have access to this page.'};
+    ? {actions:[intent]} : {text:'Your role doesn’t have access to this page.'};
   if (intent?.kind==='records' && intent.resource!=='employees') {
     const {resource,operation,value,status}=intent;
     const [label,slug]=ownerResources[resource];
@@ -214,7 +208,7 @@ export async function workspaceReply(account,prompt,signal,previous,pageRecord) 
     if (!account.navAllowed(path)) return {text:'Your role doesn’t have access to these records.'};
     const review={resource,operation,value,verb:intent.verb,actorRole:account.activeCompany.role,companyId:account.activeCompany.id};
     const editable=scopedReviewAllowed(account,review);
-    if (operation==='create') return editable ? {text:'Review the new '+label.toLowerCase()+' before saving.',review,
+    if (operation==='create') return editable ? {review,
       actions:[{label:'Full form',path:'/distributor/new?kind='+resource}]} : {text:'Your role cannot create this record.'};
     let data;
     if (intent.recordId) {
@@ -234,21 +228,23 @@ export async function workspaceReply(account,prompt,signal,previous,pageRecord) 
     const single=data.total===1 && rows.length===1;
     if (editable && single && (value || intent.recordId)) review.target=rows[0];
     if (operation!=='read' && !editable) {
-      return {text:'Open '+label.toLowerCase()+' details to review the actions available to your role.',
+      return {
         actions:[{label:'Open '+label.toLowerCase(),path:single?'/distributor/record?kind='+resource+'&id='+rows[0].id:path}]};
     }
     return {source:'Company records',...editable&&{review},...single&&{match:{resource,id:rows[0].id}},text:[data.total+' matching records.',...rows.map(row=>
       [row.label,row.status].filter(Boolean).join(' · '))].join('\n'),
       actions:rows.map(row=>({label:row.label,path:'/distributor/record?kind='+resource+'&id='+row.id}))};
   }
-  if (intent?.resource==='employees') return {text:'Employee records are managed in Team Management.',
-    actions:[{label:'Team Management',path:'/distributor/team'}]};
+  if (intent?.resource==='employees' && account.navAllowed('/distributor/team'))
+    return {actions:[{label:'Team Management',path:'/distributor/team'}]};
   if (Object.values(vceoCopy['What needs my attention today?']).includes(prompt)) prompt='What needs my attention today?';
-  if (/\b(?:summary|overview|priorities|attention|business|today)\b/i.test(prompt)) {
+  if (/^(?:what needs my attention today|(?:show )?(?:my )?(?:business )?(?:summary|overview|priorities))$/i.test(command(prompt))) {
     const snapshot=dashboardSnapshot(await read('dashboard'),window.I18n.money);
-    return buildReply(prompt,snapshot);
+    return {source:'Company records',text:[
+      ...snapshot.kpis.map(item=>item.label+' · '+item.value),...snapshot.attention
+    ].join('\n'),actions:[{label:'Dashboard',path:'/distributor/dashboard?view=business'}]};
   }
-  return pageHelp(document.getElementById('main'));
+  return null;
 }
 
 export function dashboardCommand(account,prompt,inPage) {
@@ -256,7 +252,7 @@ export function dashboardCommand(account,prompt,inPage) {
   const text=command(prompt);
   const destination=/^(?:open|go to|navigate to|take me to|switch to|bring up|visit)\s|(?:തുറക്കൂ|തുറക്കുക|തുറക്ക്|खोलो|खोलें|திறக்கவும்|திற)$/iu.test(text)
     && dashboardDestination(text,menu(account));
-  if (destination) return {text:'Open '+destination.label+'?',pageAction:action(account,destination.label,()=>{
+  if (destination) return {pageAction:action(account,destination.label,()=>{
     if (!account.navAllowed(destination.path.split('?')[0])) throw new Error('Access changed. Reopen the dashboard.');
     account.navigate(destination.path);
   })};

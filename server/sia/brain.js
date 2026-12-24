@@ -61,13 +61,14 @@ export class Brain {
           this.#writerReady=msg.writer==='ready';
           this.#solarAdapterReady=this.#writerReady && msg.solarAdapter===true;
           if(this.#solarAdapterReady)console.info('Ummukulsu solar adapter loaded.');
-          if(!this.#writerReady)console.warn('Local language model unavailable. Using MY SOLAR skills.');
+          if(!this.#writerReady)console.warn('Local language model unavailable. Chat generation is disabled.');
           continue;
         }
         const request=this.#pending.get(msg?.id);
         if(!request)return fail();
         clearTimeout(request.timer);
         this.#pending.delete(msg.id);
+        if(request.expired)continue;
         if(msg.error || !msg.result)request.reject(new Error(msg.error==='busy'?'rate_limited':'request_rejected'));
         else {
           this.#backoff=1500;
@@ -89,9 +90,11 @@ export class Brain {
     const id=++this.#nextId;
     return new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>{
-        this.#pending.delete(id);
+        // A slow turn must not cancel another caller's reply or unload the writer.
+        // Keep its ID inside the 16-turn bound until the late reply or watchdog.
+        const watchdog=setTimeout(()=>this.#stop(child),Math.max(5000,30000-timeout));
+        this.#pending.set(id,{expired:true,timer:watchdog});
         reject(new DOMException('Inference deadline exceeded','TimeoutError'));
-        this.#stop(child);
       },timeout);
       this.#pending.set(id,{resolve,reject,timer});
       child.stdin.write('{"id":'+id+',"timeout":'+timeout+',"data":'+body+'}\n');
@@ -110,7 +113,7 @@ export class Brain {
     if(child.exitCode===null && child.signalCode===null)child.kill('SIGKILL');
     for(const request of this.#pending.values()){
       clearTimeout(request.timer);
-      request.reject(new Error('service_error'));
+      if(!request.expired)request.reject(new Error('service_error'));
     }
     this.#pending.clear();
   }

@@ -264,6 +264,9 @@ body.solar-dashboard-screen.business-workspace-screen #main.workspace-main:has(.
   88% {transform:translateY(-5px) rotate(-.4deg)}
 }
 .vc-chat .vc-suggestions h3 {font-size:clamp(1.6rem,2.2vw,2.15rem);letter-spacing:-.045em;margin:0 0 5px}
+.vc-chat .vc-suggestions h3[lang] {font-size:clamp(1.17rem,1.85vw,1.55rem);line-height:1.3;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+.vc-chat .vc-greeting-loading {width:min(80%,20rem);height:1.2em;margin-inline:auto;border-radius:1em}
+.vc-chat .vc-message.workspace {border-radius:var(--dashboard-radius,16px);background:var(--dashboard-tile);box-shadow:none}
 .vc-suggestions p {font-size:1rem}
 .vc-prompts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:24px}
 .vc-prompts button.vc-link {
@@ -794,6 +797,56 @@ body.solar-dashboard-screen.business-workspace-screen #main.workspace-main:has(.
 }
 
 .vc-review {margin-block:10px 2px}
+.vc-message:has(.vc-setup-inline,.vc-setup-receipt) {width:min(100%, 29rem)}
+.vc-setup-inline {
+  display:grid;gap:10px;min-width:0;margin-top:12px;padding:14px;
+  border-radius:var(--dashboard-panel-radius);background:var(--dashboard-glass);
+  backdrop-filter:var(--dashboard-blur);box-shadow:var(--dashboard-glass-shadow);
+  font-size:.88rem;color:var(--dashboard-ink);overflow-wrap:anywhere;
+}
+.vc-setup-inline small,.vc-setup-receipt small {font-size:.78rem;line-height:1.45;color:var(--dashboard-muted)}
+.vc-owner-receipt:has(.vc-setup-receipt) {align-items:start}
+.vc-owner-receipt:has(.vc-setup-receipt) > svg {flex:none;margin-top:3px}
+.vc-setup-receipt {display:grid;gap:6px;min-width:0;font-weight:400;overflow-wrap:anywhere}
+.vc-setup-inline [role=alert] {color:var(--dashboard-ink);font-size:.85rem}
+.vc-setup-question,.vc-setup-summary {margin:0}
+.vc-setup-heading,.vc-setup-actions,.vc-setup-row {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.vc-setup-heading {color:var(--dashboard-action)}
+.vc-setup-heading button {margin-inline-start:auto}
+.vc-setup-row {justify-content:space-between;font-size:.8rem}
+.vc-setup-options {display:grid;gap:6px}
+.vc-chat .vc-setup-options button {
+  display:flex;align-items:center;justify-content:flex-start;gap:9px;
+  min-height:38px;height:auto;text-align:start;white-space:normal;padding:7px 11px;
+  border-radius:var(--dashboard-tile-radius);background:var(--dashboard-tile);color:var(--dashboard-ink);
+}
+.vc-setup-options button span {
+  display:grid;place-items:center;flex:none;min-width:22px;height:22px;
+  border-radius:50%;background:var(--dashboard-glass);font-weight:600;
+}
+.vc-setup-options svg {margin-inline-start:auto;flex:none}
+.vc-chat .vc-setup-options button:is([aria-pressed=true],[data-hover=true]) {background:var(--dashboard-accent)}
+.vc-setup-actions {justify-content:space-between}
+.vc-setup-actions:empty {display:none}
+.vc-setup-actions .vc-link {margin-inline-start:auto}
+.vc-chat .vc-setup-inline [data-slot=input-wrapper] {
+  border:0;box-shadow:none;background:var(--dashboard-tile);padding-inline:12px;min-height:42px;
+}
+.vc-chat .vc-setup-inline input[name=reason] {
+  width:100%;padding:0!important;border:0!important;
+  background:transparent!important;font-size:.87rem;color:var(--dashboard-ink)
+}
+.vc-chat .vc-setup-inline [data-slot=input-wrapper]:focus-within {
+  outline:none!important;box-shadow:0 0 0 2px var(--dashboard-action)!important
+}
+@media (forced-colors:active) {
+  .vc-chat .vc-setup-inline [data-slot=input-wrapper]:focus-within {outline:2px solid Highlight!important}
+}
+.vc-setup-inline button:is(:focus-visible,[data-focus-visible=true]) {outline:2px solid var(--dashboard-action);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference) {
+  .vc-setup-inline [data-slot=input-wrapper] {transition:box-shadow .16s ease}
+  .vc-chat .vc-setup-options button {transition:background-color .16s ease}
+}
 .vc-owner-picker {display:grid;gap:8px;min-width:0}
 .vc-owner-dialog {
   background:color-mix(in srgb,var(--dashboard-floating-glass) 24%,var(--dashboard-paper));
@@ -808,7 +861,8 @@ body.solar-dashboard-screen.business-workspace-screen #main.workspace-main:has(.
 }
 .vc-owner-dialog [data-slot=input-wrapper]:focus-within {box-shadow:0 0 0 2px var(--dashboard-action)}
 @layer theme {
-  .vc-owner-dialog :is(input,textarea)[data-slot=input] {outline:none!important;box-shadow:none!important}
+  .vc-owner-dialog :is(input,textarea)[data-slot=input],
+  .vc-chat .vc-setup-inline input[name=reason] {outline:none!important;box-shadow:none!important}
 }
 .vc-owner-dialog button:focus-visible,.vc-review:focus-visible {outline:2px solid var(--dashboard-action);outline-offset:2px}
 .vc-owner-dialog .vc-owner-confirm {color:white;background:var(--dashboard-action)}

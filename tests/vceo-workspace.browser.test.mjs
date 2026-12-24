@@ -20,7 +20,7 @@ test('role header, contextual commands and confirmed record changes work inside 
   const speak=async text=>{
     await type('.vc-page-assistant .vc-compose textarea',text);
     await click('.vc-page-assistant .vc-send[data-ready=true] button');
-    await waitFor(()=>js("return !!document.querySelector('.vc-log article:last-child.vceo') && !document.querySelector('.vc-replying')"),text);
+    await waitFor(()=>js("return !!document.querySelector('.vc-log article:last-child.workspace') && !document.querySelector('.vc-replying')"),text);
   };
   const contacts=async()=>(await owner.request('/companies/current/operations/list/contacts')).data.items;
   try {
@@ -33,6 +33,7 @@ test('role header, contextual commands and confirmed record changes work inside 
     await shot('customer-assistant');
     await speak('What can I do here?');
     assert.match(await js("return document.querySelector('.vc-log article:last-child').textContent"),/Search/i);
+    assert.equal(await js("return !!document.querySelector('.vc-log .vc-answer-tools,.vc-log .vceo')"),false);
     await speak('Set search to Garden');
     await click('.vc-log article:last-child .vc-review');
     await waitFor(()=>js("return !document.querySelector('.vc-page-assistant') && document.querySelector('#main input[name=search]').value==='Garden'"),'dashboard field filled');
@@ -69,7 +70,8 @@ test('role header, contextual commands and confirmed record changes work inside 
     await ready();
     await speak('Edit this customer');
     await shot('record-mobile');
-    assert.ok(await js("return document.querySelector('.vc-page-assistant').getBoundingClientRect().width<=innerWidth+1 && document.querySelector('.vc-voice-mode-trigger').getBoundingClientRect().right<=innerWidth+1"));
+    assert.ok(await js("return document.querySelector('.vc-page-assistant').getBoundingClientRect().width<=innerWidth+1 && document.querySelector('.vc-mic').getBoundingClientRect().right<=innerWidth+1"));
+    assert.equal(await js("return !!document.querySelector('.vc-voice-mode-trigger')"),false);
     await click('.vc-log article:last-child .vc-review');
     await waitFor(()=>js("return document.querySelector('.vc-owner-dialog input[name=name]')?.value==='Garden Works'"),'selected current record');
   } catch(error) {

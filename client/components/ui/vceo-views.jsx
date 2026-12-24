@@ -3,13 +3,15 @@
 import {ui} from './vceo-copy.js';
 import {DashboardSkeleton} from './dashboard-skeleton.jsx';
 import {UmmukulsuAvatar} from './ummukulsu-avatar.jsx';
+import {Autopilot} from './vceo-autopilot.jsx';
 import {useEffect, useState} from 'react';
 import {Button, Select, SelectItem} from '@heroui/react';
 import {Activity, ArrowUpRight, Boxes, CalendarCheck, ChartNoAxesCombined, CircleDollarSign,
-  ClipboardCheck, FileChartColumn, Radar, Settings, Users, WandSparkles, Workflow} from 'lucide-react';
+  ClipboardCheck, FileChartColumn, LibraryBig, Radar, Settings, Users, WandSparkles, Workflow} from 'lucide-react';
 
 export const VIEWS = [
   {key:'chat', title:'Talk to Ummukulsu', shortTitle:'Chat', Icon:UmmukulsuAvatar, description:'Executive briefing'},
+  {key:'documents', title:'Document library', Icon:LibraryBig, description:'Answers with sources'},
   {key:'overview', title:'Business Pulse', shortTitle:'Pulse', Icon:Activity, description:'Owner command centre'},
   {key:'priorities', title:'Today’s Priorities', shortTitle:'Priorities', Icon:CalendarCheck, description:'Daily work'},
   {key:'approvals', title:'Boss Approvals', shortTitle:'Approvals', Icon:ClipboardCheck, description:'Executive decisions'},
@@ -18,11 +20,19 @@ export const VIEWS = [
   {key:'ops', title:'Operations', Icon:Boxes, description:'Projects and service'},
   {key:'money', title:'Finance', Icon:CircleDollarSign, description:'Receivables and collections'},
   {key:'risks', title:'Future Risks', Icon:Radar, description:'Current warning signs'},
-  {key:'automation', title:'Automation Centre', Icon:Workflow, description:'Rules and deliveries'},
+  {key:'automation', title:'Automation Centre', Icon:Workflow, description:'Autopilot and reminders'},
   {key:'skills', title:'Skills', Icon:WandSparkles, description:'Available playbooks'},
   {key:'reports', title:'Executive Reports', Icon:FileChartColumn, description:'Management reports'},
   {key:'settings', title:'Settings', Icon:Settings, description:'Workspace preferences'}
 ];
+
+export function workspaceViews(account) {
+  const company=account.activeCompany;
+  const documents=company?.role==='owner' && company.lifecycle==='active'
+    && !(company.osAccess?.managed && !company.osAccess.unlocked)
+    && ['workspace.read','sia.read'].every(permission=>account.session.permissions.includes(permission));
+  return documents ? VIEWS : VIEWS.filter(item=>item.key!=='documents');
+}
 
 export function WorkflowLink({label,path,primary=false}) {
   // Saved conversations may predate the chat-first Home screen.
@@ -73,8 +83,6 @@ function PriorityCards({groups,empty}) {
 
 export function BusinessPulse({snapshot,status,name,selectView,onRetry}) {
   const groups = snapshot.groups.filter(group => group.items.length);
-  const hour = Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',timeZone:'Asia/Kolkata'}).format(new Date()));
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const figures = snapshot.kpis.slice(0,4);
   const lead = groups[0];
   const outlook = snapshot.hasDashboard ? (lead?.title || ui('No priorities flagged today.')) : status;
@@ -82,7 +90,7 @@ export function BusinessPulse({snapshot,status,name,selectView,onRetry}) {
     <section className="vc-panel vc-welcome">
       <UmmukulsuAvatar size={52}/>
       <div>
-        <h2>{document.documentElement.lang==='en' ? greeting : ui('Hello')}, <bdi>{name.trim().split(/\s+/)[0]}</bdi>.</h2>
+        <h2><bdi>{name}</bdi></h2>
         <p role="status">{outlook}</p>
       </div>
       {onRetry ? <Button className="vc-link" onPress={onRetry}>{ui('Try again')}</Button> :
@@ -196,6 +204,7 @@ function ReminderList({data}) {
 export function AutomationView({approvals,canRead,allowed}) {
   const available=canRead && allowed('/distributor/automation');
   return <div className="vc-detail">
+    {available && window.Account.activeCompany?.role==='owner' && <Autopilot approvals={approvals}/>}
     {approvals && allowed('/sia') && <section className="vc-panel vc-tint">
       <h2>Assistant proposals</h2>
       <p>Check the customer, message and impact before confirming a follow-up.</p>
@@ -262,14 +271,15 @@ export function ReportsView({available}) {
 
 export function WorkspaceSettings({home,setHome,allowed}) {
   const account=window.Account;
+  const views=workspaceViews(account);
   return <div className="vc-detail">
     <section className="vc-panel vc-preferences">
       <div><h2>Ummukulsu AI shortcut</h2><p>Choose what opens from the sidebar logo. Owner Home always opens chat.</p></div>
       <Select label="Default view" disallowEmptySelection selectedKeys={[home]} onSelectionChange={keys=>{
         const key=Array.from(keys)[0];
-        if(VIEWS.some(item=>item.key===key))setHome(key);
+        if(views.some(item=>item.key===key))setHome(key);
       }} className="vc-select" classNames={{trigger:'vc-field'}}>
-        {VIEWS.map(item=><SelectItem key={item.key}>{ui(item.title)}</SelectItem>)}
+        {views.map(item=><SelectItem key={item.key}>{ui(item.title)}</SelectItem>)}
       </Select>
     </section>
     <div className="vc-settings">

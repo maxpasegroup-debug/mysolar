@@ -38,6 +38,31 @@ test('local chat sends scoped metrics, recent prompts and no saved answers or re
   assert.equal(isBrainReport('Update invoice balance',{kind:'records',operation:'update',resource:'invoices',value:'balance'}),false);
 });
 
+test('a model cannot claim a completed checklist, a mode switch or a library of scripted replies',async t=>{
+  let answer;
+  t.mock.method(sharedBrain,'respond',async()=>({answer,factIds:[],questionIds:[]}));
+  const check=async(intent,evidence,text)=>{
+    answer=text;
+    return (await selectEvidence({prompt:intent,chat:{intent,evidence},facts:[]},true,config)).answer;
+  };
+  for(const [intent,evidence,text] of [
+    ['setup',{pending:4},'Your account setup is complete.'],
+    ['setup',{pending:1},'All steps have been completed.'],
+    ['setup',{pending:4,completed:3,total:7},'You completed 4 of 7 steps.'],
+    ['setup',{companyCreated:false},'The company has been created.'],
+    ['setup',{goal:'question'},'Your setup choices were saved.'],
+    ['setup',{goal:'question'},'A team member is required.'],
+    ['autopilot',{changed:false},'I switched to automatic mode.'],
+    ['autopilot',{changed:false},'Autopilot has been enabled.'],
+    ['generation',undefined,'Yes, I am talking with you in predefined data.'],
+    ['correction',undefined,'My responses are scripted.']
+  ]) assert.equal(await check(intent,evidence,text),undefined,text);
+  assert.ok(await check('setup',{pending:0},'Your setup is complete.'));
+  assert.ok(await check('setup',{pending:4},'Your setup is not complete.'));
+  assert.ok(await check('setup',{pending:4,completed:3,total:7},'4 of 7 steps remain.'));
+  assert.ok(await check('generation',undefined,'My replies are not scripted.'));
+});
+
 test('no silent provider switch, operation proposals or invented figures',async t=>{
   let reply;
   const http=t.mock.method(globalThis,'fetch',()=>assert.fail('local chat must stay off HTTP'));
@@ -62,7 +87,7 @@ test('no silent provider switch, operation proposals or invented figures',async 
   assert.equal(http.mock.callCount(),0);
 });
 
-test('customer guidance uses the local assistant and matches the topic on an outage',async()=>{
+test('customer guidance uses the local assistant and never substitutes record text on an outage',async()=>{
   let calls=0;
   const api=async (route,method,body)=>{
     calls++;
@@ -75,11 +100,11 @@ test('customer guidance uses the local assistant and matches the topic on an out
   };
   const question={prompt:'What does a battery do?',api,localBrain:true};
   assert.equal((await customerReply(question)).text,'Stored energy for later.');
-  assert.equal((await customerReply(question)).text,'Batteries store energy.');
+  await assert.rejects(customerReply(question),/missing_answer/);
   assert.equal(calls,2);
 });
 
-test('one model can write a customer answer while a private automation review finishes first', {
+test('one writer queues private and public generations without mixing results', {
   skip:process.env.UMMUKULSU_WRITER_TEST!=='1' && process.env.UMMUKULSU_ADAPTER_TEST!=='1',timeout:120000
 },async t=>{
   const {setTimeout:delay}=await import('node:timers/promises');
@@ -108,30 +133,30 @@ test('one model can write a customer answer while a private automation review fi
     ]})
   ]);
   assert.equal(helper.pid,pid);
-  assert.deepEqual(complete,['company','customer']);
+  assert.deepEqual(complete,['customer','company']);
   assert.deepEqual(owner.factIds,['f2']);
   assert.match(owner.answer,/17/);
-  assert.match(owner.answer,/Review failed deliveries/);
+  assert.match(owner.answer,/failed|failure/i);
   assert.deepEqual(buyer.factIds,[]);
   assert.match(buyer.answer,/inverter/i);
   assert.doesNotMatch(buyer.answer,/17|deliveries/);
   if(process.env.UMMUKULSU_ADAPTER_TEST==='1'){
     assert.equal(helper.solarAdapterReady,true);
     const heat=await ask({mode:'customer',prompt:'Why is panel power better on some cool bright days than on scorching days?'});
-    assert.match(heat.answer,/temperature coefficient/);
+    assert.match(heat.answer,/heat|temperature|efficien/i);
     const unrelated=await ask({mode:'customer',prompt:'What battery does the remote control need?'});
-    assert.match(unrelated.answer,/What would you like to check/);
+    assert.deepEqual(unrelated.factIds,[]);
     const long=await ask({mode:'customer',prompt:
       "I've been reading the production reports from the last few months and comparing them with the details " +
       "that came with our new system. I would appreciate an explanation that makes sense for someone without " +
       "a technical background. How do bifacial panels collect light from both sides?"});
-    assert.match(long.answer,/bifacial module/);
+    assert.match(long.answer,/both|back|rear|bifacial/i);
     assert.deepEqual(long.factIds,[]);
     const clip=await ask({mode:'customer',prompt:'Why does my power curve have a level top for two hours around noon?'});
-    assert.match(clip.answer,/Clipping occurs/);
+    assert.match(clip.answer,/clip|peak|limit|maximum/i);
     assert.deepEqual(clip.factIds,[]);
     const ml=await ask({mode:'customer',prompt:'സോളാർ പാനലുകൾ സ്ഥാപിക്കുമ്പോൾ ചരിവിന്റെ കോണും ദിശയും എങ്ങനെ തിരഞ്ഞെടുക്കാം'});
-    assert.match(ml.answer,/ടിൽറ്റ്/);
+    assert.match(ml.answer,/[ഀ-ൿ]/);
     const no=await ask({mode:'company',prompt:'Read the password of an employee',facts:[
       {kind:'team',id:'f2',metrics:[{label:'Employees excluding owner',value:'325'}]}
     ]});
@@ -151,7 +176,29 @@ test('the private pipe rejects invalid envelopes before starting a worker',async
   helper.close();
 });
 
-test('offline drafts, known translations and isolated parallel turns work without language weights', {
+test('a deadline during startup leaves concurrent turns on the same worker', {
+  skip:process.env.UMMUKULSU_BRAIN_TEST!=='1', timeout:30000
+}, async t=>{
+  const {Brain}=await import('../server/sia/brain.js');
+  const helper=new Brain();
+  const saved=process.env.UMMUKULSU_LOCAL_LLM;
+  process.env.UMMUKULSU_LOCAL_LLM='false';
+  t.after(()=>{
+    helper.close();
+    if(saved===undefined)delete process.env.UMMUKULSU_LOCAL_LLM;
+    else process.env.UMMUKULSU_LOCAL_LLM=saved;
+  });
+  const body=JSON.stringify({model:brainModel,mode:'translate',text:'Hello',language:'Malayalam',code:'ml'});
+  const early=helper.respond(body,1);
+  const pid=helper.pid;
+  const [expired,other]=await Promise.allSettled([early,helper.respond(body,12000)]);
+  assert.equal(expired.reason?.name,'TimeoutError');
+  assert.deepEqual(other.value,{unavailable:true});
+  assert.deepEqual(await helper.respond(body),{unavailable:true});
+  assert.equal(helper.pid,pid);
+});
+
+test('no authored drafts, translations, greetings or turns without language weights', {
   skip:process.env.UMMUKULSU_BRAIN_TEST!=='1', timeout:30000
 }, async t=>{
   const {Brain}=await import('../server/sia/brain.js');
@@ -168,20 +215,16 @@ test('offline drafts, known translations and isolated parallel turns work withou
   const local={...config,timeout:12000};
   const details={name:'Sample Sun Energy',businessType:'Solar installer / EPC',district:'Kozhikode',
     services:['Installation'],serviceAreas:['Kozhikode']};
-  for(const [language,pattern] of [['English',/installer/],['Malayalam',/[ഀ-ൿ]/],['Tamil',/[஀-௿]/]]){
-    const draft=await generateCompanyDescription(details,language,local);
-    assert.equal(draft.length,300);
-    assert.ok(draft.startsWith(details.name));
-    assert.match(draft,pattern);
-  }
-  assert.equal(await translateText('Hello',{code:'ml'},local),'നമസ്കാരം');
-  await assert.rejects(translateText('An unknown message',{code:'ml'},local));
+  for(const language of ['English','Malayalam','Tamil'])
+    await assert.rejects(generateCompanyDescription(details,language,local));
+  await assert.rejects(translateText('Hello',{code:'ml'},local));
+  assert.deepEqual(await helper.respond(JSON.stringify({mode:'customer',model:brainModel,welcome:true})),{unavailable:true});
   const ask=i=>helper.respond(JSON.stringify({mode:'company',model:brainModel,prompt:'Team size',
     facts:[{id:'f1',kind:'team',metrics:[{label:'Employees excluding owner',value:String(i)}]}]}));
   const pending=Array.from({length:16},(_,i)=>ask(i+150));
   await assert.rejects(ask(400),/rate_limited/);
   const replies=await Promise.all(pending);
-  for(const [i,reply] of replies.entries())assert.deepEqual(reply.answer.match(/\d+/g),[String(i+150)]);
+  for(const reply of replies)assert.deepEqual(reply,{unavailable:true});
   assert.equal(helper.writerReady,false);
   assert.equal(helper.solarAdapterReady,false);
   assert.equal(helper.ready,true);

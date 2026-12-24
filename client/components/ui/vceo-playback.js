@@ -37,10 +37,7 @@ export function spokenText(value) {
 }
 
 export function spokenReply(reply) {
-  if (reply.text?.trim()) return spokenText(reply.text);
-  return (reply.facts || []).map(fact=>fact.report
-    ? [fact.report.title,...fact.report.metrics.map(row=>row.label+' '+row.value)].join('. ')
-    : [fact.label,fact.text].filter(Boolean).join('. ')).join('. ');
+  return spokenText(reply.text);
 }
 
 // The same meter can follow microphone samples or the current spoken vowel.

@@ -64,7 +64,7 @@ export function CompanyDescription({fields,services,pending,onChange}){
     <div className="cr-description-footer">
       <span id={id+'-hint'} role="status">
         {writing?'Ummukulsu is writing your description…':previous!==null?'Review and edit this draft before continuing.':
-          'AI drafts 300 characters using your business name, type, district, services and service areas.'}
+          'The draft uses your business name, type, district, services and service areas.'}
       </span>
       {previous!==null&&!writing&&<Button type="button" size="sm" variant="light" radius="full"
         startContent={<Undo2 size={14} aria-hidden="true"/>} onPress={()=>edit(previous)}>Undo</Button>}

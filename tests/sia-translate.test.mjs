@@ -60,7 +60,8 @@ test('chat translate UI and copy cover the button, picker and every interface la
   const css = readFileSync(new URL('client/components/ui/vceo-chat.css', root), 'utf8');
   assert.match(chat, /searchChatLanguages\(query\)/);
   assert.match(chat, /function LanguagePicker\(/);
-  const replyTools = chat.match(/\{!owner && message\.text && <div className="vc-answer-tools">([\s\S]*?)<\/div>/)?.[1];
+  assert.match(chat, /const generated = !owner && message\.provider==='ummukulsu'/);
+  const replyTools = chat.match(/\{generated && message\.text && <div className="vc-answer-tools">([\s\S]*?)<\/div>/)?.[1];
   assert.ok(replyTools, 'only assistant replies render the message toolbar');
   assert.match(replyTools, /canTranslate && <Button[^>]*className="vc-translate-button"/);
   assert.match(replyTools, /picker && canTranslate && <LanguagePicker/);

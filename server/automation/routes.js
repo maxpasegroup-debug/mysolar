@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireUser, csrf } from '../auth/sessions.js';
 import * as controller from '../controllers/automation/index.js';
+import * as pilot from '../controllers/automation/autopilot.js';
 
 export const automation=Router(),reminderPreferences=Router();
 automation.use(requireUser);
@@ -8,6 +9,14 @@ automation.use((req,res,next)=>['GET','HEAD'].includes(req.method)?next():csrf(r
 reminderPreferences.use(requireUser);
 reminderPreferences.use((req,res,next)=>['GET','HEAD'].includes(req.method)?next():csrf(req,res,next));
 automation.get('/',controller.getAutomation);
+automation.get('/autopilot',pilot.getPilot);
+automation.put('/autopilot/policy',pilot.savePolicy);
+automation.post('/autopilot/pause',pilot.pause);
+automation.post('/autopilot/runs',pilot.plan);
+automation.post('/autopilot/runs/:id/decision',pilot.decide);
+automation.post('/autopilot/runs/:id/feedback',pilot.feedback);
+automation.post('/autopilot/memory',pilot.saveMemory);
+automation.delete('/autopilot/memory/:id',pilot.forget);
 automation.put('/rules/:kind',controller.putRulesByKind);
 automation.post('/jobs/:id/retry',controller.postJobsByIdRetry);
 reminderPreferences.get('/',controller.getReminderPreferences);

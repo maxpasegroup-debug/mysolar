@@ -53,10 +53,10 @@ test('quiet, a click and short gaps do not trigger a hands-free turn',()=>{
   assert.equal(detect(.002,3100),true);
 });
 
-test('spoken replies use the answer, with a fallback for records-only responses',()=>{
+test('spoken replies never substitute record labels or metrics for a missing answer',()=>{
   const facts=[{label:'Order',text:'Shipped'},{report:{title:'Sales',metrics:[{label:'Orders',value:'3'}]}}];
   assert.equal(spokenReply({text:' Your order is on its way. ',facts}),'Your order is on its way.');
-  assert.equal(spokenReply({facts}),'Order. Shipped. Sales. Orders 3');
+  assert.equal(spokenReply({facts}),'');
   assert.equal(spokenReply({}),'');
 });
 

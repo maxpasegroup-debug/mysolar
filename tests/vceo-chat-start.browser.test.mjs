@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {isolatedApp} from './helpers/isolated-app.mjs';
+import {mockChatModel} from './helpers/vceo-model.mjs';
 import {freePort,waitFor,workspaceBrowser} from './helpers/workspace-browser.mjs';
 
 test('Ummukulsu opens the last active conversation even with a stale or missing tab pointer',{
@@ -10,6 +11,10 @@ test('Ummukulsu opens the last active conversation even with a stale or missing 
   const webPort=await freePort();
   const app=await isolatedApp(t,{origin:'http://127.0.0.1:'+webPort,existingCompanyPolicy:true});
   await app.applyMigrations(app.db);
+  const greetings=mockChatModel(t,request=>{
+    if(request.prompt==='Hello, are you there?')throw new Error('rate_limited');
+    return 'The solar workspace is ready for review.';
+  });
   const {as,go,wd,js,click,type,shot}=await workspaceBrowser(t,{
     webPort,api:await app.start(),artifactDirectory:'.verification/chat-start'
   });
@@ -20,7 +25,7 @@ test('Ummukulsu opens the last active conversation even with a stale or missing 
   async function ask(prompt,conversationId) {
     const requestId=randomUUID();
     const response=await owner.request(base+'/messages','POST',{
-      requestId,conversationId:conversationId || requestId,prompt,tool:'business',input:{},useProvider:false
+      requestId,conversationId:conversationId || requestId,prompt,tool:'business',input:{},useProvider:true,expectedProvider:'ummukulsu'
     });
     assert.equal(response.status,200);
     return response.data.conversationId;
@@ -53,7 +58,7 @@ test('Ummukulsu opens the last active conversation even with a stale or missing 
   `),'More has a separate icon for each permitted destination');
   assert.equal(await js("return document.querySelectorAll('.sidebar').length===1 && document.querySelectorAll('.sidebar-bottom button').length===1 && !document.querySelector('.sidebar [data-account-action=logout]')"),true);
   await shot('owner-home');
-  assert.equal(await js("return !!document.querySelector('.vc-log a[href=\"#/distributor/dashboard?view=business\"]')"),true);
+  assert.equal(await js("return document.querySelector('.vc-log article:last-child > p').textContent"),'The solar workspace is ready for review.');
   assert.equal(await js("return getComputedStyle(document.querySelector('.vc-company [data-home-company-trigger]')).color"),'rgb(18, 61, 28)');
   await click('.vc-company [data-home-company-trigger]');
   await waitFor(()=>js("return document.querySelector('[role=menu]')?.textContent.includes('Register another company')"),'company menu on Home');
@@ -187,4 +192,12 @@ test('Ummukulsu opens the last active conversation even with a stale or missing 
   await go('/distributor/dashboard');
   await waitFor(()=>js("return !!document.querySelector('.vc-suggestions') && !!document.querySelector('.vc-voice-mode-trigger:enabled')"),'empty history starts fresh');
   assert.equal(await js("return !!document.querySelector('.vc-chat [role=alert],.vc-log')"),false);
+  await waitFor(async()=>greetings.length && await js("return document.querySelector('.vc-suggestions h3')?.textContent===arguments[0]",greetings.at(-1)),'model welcome');
+  const previous=greetings.at(-1);
+  await click('.vc-new-chat');
+  await waitFor(async()=>greetings.at(-1)!==previous && await js("return document.querySelector('.vc-suggestions h3')?.textContent===arguments[0]",greetings.at(-1)),'regenerated welcome');
+  await type('.vc-compose textarea','Hello, are you there?');
+  await click('.vc-send[data-ready=true] button');
+  await waitFor(()=>js("return !!document.querySelector('.vc-chat [role=alert]') && !document.querySelector('.vc-log')"),'no fallback on helper failure');
+  assert.equal(await js("return document.querySelector('.vc-compose textarea').value"),'Hello, are you there?');
 });

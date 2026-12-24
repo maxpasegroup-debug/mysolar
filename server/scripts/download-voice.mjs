@@ -1,5 +1,4 @@
-import { ensureSpeechModel, speechModelDir, speechModelReady } from '../sia/speech.js';
-import { indicLanguages } from '../sia/speech-models.js';
+import { ensureSpeechModel, indicLanguages, speechModelDir, speechModelReady } from '../sia/speech-models.js';
 
 try {
   if (process.env.SIA_VOICE_DOWNLOAD === 'false' && !speechModelReady())

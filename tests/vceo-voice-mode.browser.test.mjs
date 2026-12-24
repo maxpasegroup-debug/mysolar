@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {isolatedApp} from './helpers/isolated-app.mjs';
+import {mockChatModel} from './helpers/vceo-model.mjs';
 import {freePort,waitFor,workspaceBrowser} from './helpers/workspace-browser.mjs';
 import {musicFixture} from './helpers/music-fixture.mjs';
 
@@ -25,6 +26,8 @@ test('Voice mode starts hands-free, filters echoes, accepts follow-ups and relea
   const webPort=await freePort();
   const app=await isolatedApp(t,{origin:'http://127.0.0.1:'+webPort,existingCompanyPolicy:true});
   await app.applyMigrations(app.db);
+  mockChatModel(t,({prompt})=>prompt==='Hello'?'Welcome to this voice conversation.':
+    prompt==='How are you?'?'I am doing well today.':'Please review the customer form.');
   const {as,go,wd,js,click,shot,type}=await workspaceBrowser(t,{
     webPort,api:await app.start(),artifactDirectory:'.verification/chat-voice-mode'
   });
@@ -62,6 +65,7 @@ test('Voice mode starts hands-free, filters echoes, accepts follow-ups and relea
       }
     };
     window.Account.api=async(path,...args)=>{
+      if (path.endsWith('/sia/welcome')) return {answer:'Ready to chat again?'};
       if (path.endsWith('/sia/speech')) {
         if (args[1].voiceMode) answers.push(args[1].text);
         return clip;
@@ -93,7 +97,7 @@ test('Voice mode starts hands-free, filters echoes, accepts follow-ups and relea
   await shot('listening');
   await talk('Hello');
   await mode('speaking');
-  assert.equal(await js("return mic && turns[0].voiceMode && turns[0].prompt==='Hello'"),true);
+  assert.equal(await js("return mic && turns[0].voiceMode && turns[0].prompt==='Hello' && turns[0].useProvider && turns[0].expectedProvider==='ummukulsu' && answers[0]==='Welcome to this voice conversation.'"),true);
   assert.equal(await js("return document.querySelector('.vc-call').textContent.includes('Hello')"),false);
   await waitFor(()=>js(`
     const mascot=document.querySelector('.vc-voice-actor .vc-mascot');
@@ -126,10 +130,10 @@ test('Voice mode starts hands-free, filters echoes, accepts follow-ups and relea
   await js('window.beforeSong=rec;playMusic()');
   await mode('dancing');
   assert.equal(await js('beforeSong.say("song lyrics");return !mic && track.readyState==="live"'),true);
-  await waitFor(()=>js("return answers[2]==='How can I help today?' && testAudio.paused"),'greeting prepared silently');
+  assert.equal(await js('return answers.length'),2,'no prerecorded greeting while dancing');
   await shot('dancing');
   await mode('speaking');
-  assert.equal(await js("return mic && rec!==beforeSong && turns.length===2 && answers.length===3 && !testAudio.paused"),true);
+  assert.equal(await js("return mic && rec!==beforeSong && turns.length===2 && answers.length===3 && answers[2]==='Ready to chat again?' && !testAudio.paused"),true);
   await js('testAudio.currentTime=testAudio.duration-.18');
   await mode('listening');
   await resize(360);
@@ -203,6 +207,7 @@ test('Voice mode starts hands-free, filters echoes, accepts follow-ups and relea
       return destination.stream;
     };
     window.Account.api=async(path,method,body,options)=>{
+      if (path.endsWith('/sia/welcome')) return {answer:body.language==='hi'?'क्या हम फिर से बात करें?':'Ready to chat again?'};
       if (path.includes('/sia/history/chats?')) historyLoads++;
       if (path.endsWith('/sia/speech')) {
         spoken.push(body);
@@ -271,7 +276,7 @@ test('Voice mode starts hands-free, filters echoes, accepts follow-ups and relea
   await mode('speaking');
   assert.equal(await js(`
     return opens===1 && recordings.length===2 && questions.length===2 && translations.length===1 &&
-      spoken.length===3 && spoken[2].language==='hi' && spoken[2].text==='आज मैं कैसे मदद करूँ?' && spoken[2].voiceMode &&
+      spoken.length===3 && spoken[2].language==='hi' && spoken[2].text==='क्या हम फिर से बात करें?' && spoken[2].voiceMode &&
       !!document.querySelector('.vc-voice-actor .vc-mascot-mouth') && !document.querySelector('.vc-mascot-step-left');
   `),true,'only a localized spoken offer follows the music');
   await js('testAudio.currentTime=testAudio.duration-.18');

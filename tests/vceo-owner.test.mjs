@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {directIntent,providerHistory} from '../server/sia/dialogue.js';
-import {addTeamQuestions,openTaskQuestions,setupQuestions,ownerResources,guideReply,registrationReply,teamIntent} from '../shared/vceo-owner.js';
+import {addTeamQuestions,dashboardQuestions,openTaskQuestions,setupQuestions,ownerResources,guideReply,registrationReply,teamIntent} from '../shared/vceo-owner.js';
 import {initialValues,ownerForm,reviewDefaults,reviewLabel} from '../client/components/ui/vceo-owner-forms.js';
 import {dashboardDestination,workspaceReply} from '../client/components/ui/vceo-workspace.js';
 
@@ -84,6 +84,8 @@ test('a staff follow-up uses only scoped dashboard APIs and checks current permi
   assert.equal((await workspaceReply(account,'Edit this task',null,null,tasks.match)).review,undefined);
   const denied=await workspaceReply(account,'Show customers');
   assert.match(denied.text,/access/);
+  assert.equal(await workspaceReply(account,'Hello, how are you today?'),null);
+  assert.equal(await workspaceReply(account,'Can you speak Malayalam?'),null);
   assert.equal(paths.length,3);
 });
 
@@ -130,16 +132,28 @@ test('setup questions are answered from saved progress, independent of wording a
   for(const text of [...Object.values(setupQuestions),'hey ummukulsu  what  id  current  acount setup status','Is my company approved?',
     'how far along is my registration?', 'What’s left in onboarding?', 'അക്കൗണ്ട് സെറ്റപ്പ് സ്റ്റാറ്റസ്',
     'कंपनी का स्टेटस', 'நிறுவனத்தின் நிலை']) assert.equal(directIntent(text,[])?.kind,'setup',text);
-  assert.equal(directIntent('Continue my setup',[]),null);
+  assert.deepEqual(directIntent('Continue my setup',[]),{kind:'setup',goal:'guide'});
   const draft=registrationReply({fields:{name:'Maxpase',email:'secret'},step:2,flowVersion:3});
-  assert.match(draft.text,/Maxpase.*step 3 of 6 \(Listing\)/);
+  assert.equal(draft.text,undefined);
+  assert.equal(draft.actions[0].label,'Resume registration');
   assert.doesNotMatch(JSON.stringify(draft),/secret/);
-  assert.match(registrationReply(null).text,/no saved registration draft/i);
+  assert.equal(registrationReply(null).actions[0].label,'Start registration');
   const reply=guideReply({company:{id:'1',name:'Example',lifecycle:'pending_review',marketplace_status:'not_requested'},
     guide:{canManage:true,steps:[],completed:7,total:7}},'withdraw');
-  assert.match(reply.text,/awaiting review/);
+  assert.equal(reply.text,undefined);
   assert.equal(reply.review.operation,'withdraw');
   assert.deepEqual(providerHistory([{question:'setup status',reply,topic:{kind:'setup',provider:'ummukulsu'}}],'ummukulsu'),[]);
+});
+
+test('dashboard setup questions request live setup evidence without intercepting dashboard reports or Autopilot',()=>{
+  for (const prompt of ['How do I set up my dashboard?', 'Please finish my dashboard setup', ...Object.values(dashboardQuestions)])
+    assert.deepEqual(directIntent(prompt,[]),{kind:'setup',goal:'guide'},prompt);
+  for (const prompt of ['Analyse my account setup', 'Analyze my dashboard setup', 'analays my accout setup', 'Review my company onboarding'])
+    assert.deepEqual(directIntent(prompt,[]),{kind:'setup'},prompt);
+  assert.deepEqual(directIntent('Review my setup choices',[]),{kind:'setup',change:'decisions'});
+  for (const prompt of ['Analyze my dashboard', 'Analyse my dashboard', 'Review my solar panel setup'])
+    assert.equal(directIntent(prompt,[]),null,prompt);
+  assert.deepEqual(directIntent('How do I set up my dashboard for Autopilot?',[]),{kind:'autopilot',request:'configure'});
 });
 
 test('owner commands map only to known resources and review actions',async()=>{

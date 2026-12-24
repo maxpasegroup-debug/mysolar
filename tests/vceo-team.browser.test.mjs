@@ -16,7 +16,7 @@ test('chat lets a founder plan a member and later create a pending employee with
   const send=async text=>{
     await type('.vc-compose textarea',text);
     await click('.vc-send[data-ready=true] button');
-    await waitFor(()=>js("return !!document.querySelector('.vc-log article:last-child.vceo .vc-review')"),text);
+    await waitFor(()=>js("return !!document.querySelector('.vc-log article:last-child.workspace .vc-review')"),text);
   };
   const founder=app.client();
   await founder.register('chat-team-founder');

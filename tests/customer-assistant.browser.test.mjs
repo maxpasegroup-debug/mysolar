@@ -2,13 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isolatedApp} from './helpers/isolated-app.mjs';
 import {freePort,waitFor,workspaceBrowser} from './helpers/workspace-browser.mjs';
+import {sharedBrain} from '../server/sia/brain.js';
 
 test('customer chat stays in view, supports mouse and touch, and reads customer tools', {
-  skip:!process.env.TEST_DATABASE_URL||process.env.CUSTOMER_LAYOUT_BROWSER!=='1', timeout:90000
+  skip:!process.env.TEST_DATABASE_URL||process.env.CUSTOMER_LAYOUT_BROWSER!=='1', timeout:240000
 },async t=>{
   const webPort=await freePort();
   const app=await isolatedApp(t,{origin:'http://127.0.0.1:'+webPort});
   await app.applyMigrations(app.db);
+  const real=process.env.UMMUKULSU_WRITER_TEST==='1';
+  Object.assign(process.env,{SIA_ENABLED:'true',SIA_PROVIDER:'ummukulsu',UMMUKULSU_LOCAL_LLM:'true',
+    SIA_REQUESTS_PER_MINUTE:'30',SIA_TIMEOUT_MS:'24000'});
+  const generated='A generated response that wraps onto three lines inside the small welcome bubble.';
+  if(real){
+    sharedBrain.start();
+    t.after(()=>sharedBrain.close());
+    await waitFor(()=>sharedBrain.writerReady,'local model',65000);
+  }else{
+    t.mock.getter(sharedBrain,'writerReady',()=>true);
+    t.mock.method(sharedBrain,'respond',async()=>({answer:generated,factIds:[],questionIds:[]}));
+  }
   const api=await app.start();
   const customer=app.client();
   await customer.register('customer-assistant','customer');
@@ -19,6 +32,11 @@ test('customer chat stays in view, supports mouse and touch, and reads customer 
   const resize=(width,height)=>wd('POST','/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',
     params:{width,height,deviceScaleFactor:1,mobile:width<760}});
   const launcher='.ca-launcher',panel='.ca-panel',field='.ca-composer input';
+  const response=async(label,selector='.ca-turn:last-child .ca-reply')=>{
+    const text=await waitFor(()=>js('return document.querySelector(arguments[0])?.textContent.trim()',selector),label,28000);
+    if(!real)assert.equal(text,generated);
+    return text;
+  };
   const point=(x,y)=>wd('POST','/goog/cdp/execute',{cmd:'Input.dispatchMouseEvent',params:{type:'mouseMoved',x,y}});
   const greeting=visible=>waitFor(()=>js(`
     const tip=document.querySelector('.ca-public [role=tooltip]');
@@ -27,9 +45,9 @@ test('customer chat stays in view, supports mouse and touch, and reads customer 
     const described=document.querySelector('.ca-launcher').getAttribute('aria-describedby');
     if(!arguments[0])return style.visibility==='hidden' && !described;
     return described===tip.id && style.opacity==='1' && style.visibility==='visible'
-      && tip.innerText.includes('Ummukulsu') && box.left>=0 && box.right<=innerWidth
+      && tip.querySelector('span')?.innerText.trim() && box.left>=0 && box.right<=innerWidth
       && box.top>=0 && box.bottom<=innerHeight;
-  `,visible),visible?'welcome bubble visible and in bounds':'welcome bubble dismissed',7000);
+  `,visible),visible?'welcome bubble visible and in bounds':'welcome bubble dismissed',visible?28000:7000);
   const drag=async(selector,pointerType)=>{
     const start=await rect(selector);
     const x=Math.round(start.x+start.width/2),y=Math.round(start.y+start.height/2);
@@ -49,6 +67,7 @@ test('customer chat stays in view, supports mouse and touch, and reads customer 
       const start=await rect(launcher);
       assert.ok(start.width>70 && start.height>85 && start.right<=width);
       await greeting(true);
+      const welcome=await response('landing welcome','.ca-welcome span');
       await waitFor(()=>js('return !document.querySelector(".ca-launcher .vc-mascot-arm").getAnimations().length'),'welcome wave');
       await shot('support-'+width);
       if(width===1440) {
@@ -93,14 +112,17 @@ test('customer chat stays in view, supports mouse and touch, and reads customer 
       await js('window.scrollTo({top:0,behavior:"instant"})');
       await click(launcher);
       await find(field);
+      assert.equal(await response('visitor greeting','.ca-log>.ca-reply'),welcome);
       assert.ok(await js('return !document.querySelector(".ca-welcome")'));
       await waitFor(()=>js('return !document.querySelector(".ca-panel").getAnimations().length'),'panel entrance');
       await shot('visitor-'+width);
       await press('Explore solar products',panel+' ');
+      await response('guest catalogue categories');
       await press('Solar panels',panel+' ');
-      await waitFor(()=>js('return document.querySelector(".ca-turn:last-child .ca-reply")?.textContent.includes("published")'),'guest catalogue response');
+      await response('guest catalogue response');
       await type(field,'my orders\uE007');
-      await waitFor(()=>js('return document.querySelector(".ca-turn:last-child .ca-reply")?.textContent.includes("Sign in")'),'visitor account boundary');
+      await response('visitor account question');
+      assert.ok(await js('return document.querySelector(".ca-turn:last-child .ca-choice").innerText.includes("Customer sign in")'));
       assert.equal(await js('return performance.getEntriesByType("resource").some(r=>r.name.includes("/api/customer/"))'),false);
       if(width===1440)await drag('.ca-identity','mouse');
       await type(field,'\uE00C');
@@ -141,6 +163,7 @@ test('customer chat stays in view, supports mouse and touch, and reads customer 
       await waitFor(async()=>Math.abs((await rect(launcher)).x-start.x)<1,'keyboard returns the launcher to its corner');
       await click(launcher);
       await find('.ca-choice');
+      await response('customer greeting','.ca-log>.ca-reply');
       await click(field);
       await waitFor(()=>js(`
         const input=document.querySelector('.ca-text');
@@ -157,25 +180,26 @@ test('customer chat stays in view, supports mouse and touch, and reads customer 
           getComputedStyle(send.closest('.ca-field')).boxShadow==='none';
       `),'Tab moves the focus ring from the chat input to Send',2500);
       await type(field,'\uE007');
-      await waitFor(()=>js('return document.querySelector(".ca-turn .ca-reply")?.textContent.includes("sunlight")'),'solar education response',5000);
+      const education=await response('solar education response');
       await click('.ca-header button:last-child');
       await click(launcher);
-      assert.ok(await js('return document.querySelector(".ca-log").innerText.includes("sunlight")'));
+      assert.equal(await response('restored response'),education);
       await click('.ca-header button:first-of-type');
       await press('My Orders',panel+' ');
-      await waitFor(()=>js('return document.querySelector(".ca-turn .ca-reply")?.textContent.includes("orders")'),'customer order result',5000);
+      await waitFor(()=>js('return document.querySelector(".ca-turn .ca-choice")?.textContent.includes("My Orders")'),'customer order picker');
+      assert.ok(await js('return !document.querySelector(".ca-turn .ca-reply")'));
       await shot('reply-'+width);
       if(width===1440) {
         await type(field,'My quotes\uE007');
-        await waitFor(()=>js('return document.querySelector(".ca-turn:last-child .ca-reply")?.textContent.includes("quotes")'),'quote lookup',5000);
+        await waitFor(()=>js('return document.querySelector(".ca-turn:last-child .ca-choice")?.textContent.includes("My Quotes")'),'quote picker');
         await type(field,'Find solar panels\uE007');
-        await waitFor(()=>js('return document.querySelector(".ca-turn:last-child .ca-reply")?.textContent.includes("published product")'),'catalogue lookup',5000);
+        await response('catalogue lookup');
         await click('.ca-turn:last-child .ca-choice');
         await waitFor(()=>js('return location.pathname==="/search" && document.querySelector(".ca-launcher")'),'follow link to the catalogue');
         await click(launcher);
         const history=await js('return document.querySelector(".ca-log").innerText');
         assert.match(history,/Find solar panels/);
-        assert.doesNotMatch(history,/sunlight/,'New chat cleared the previous thread');
+        assert.doesNotMatch(history,/What is a solar panel/,'New chat cleared the previous thread');
       }
       await resize(320,568);
       await waitFor(async()=>{const p=await rect(panel);return p.left>=0 && p.right<=320 && p.bottom<=(await rect('.mobile-work-nav')).top;},'bounded on resize');
@@ -188,7 +212,7 @@ test('customer chat stays in view, supports mouse and touch, and reads customer 
     assert.equal(await js('return !!document.querySelector(".customer-assistant:not(.ca-public)")'),false);
   } catch(error) {
     await shot('diagnostic');
-    t.diagnostic(await js('return document.querySelector(".customer-assistant")?.innerText || "No customer assistant"'));
+    t.diagnostic(await js('return document.querySelector(".customer-assistant")?.textContent || "No customer assistant"'));
     throw error;
   } finally {
     await wd('DELETE','').catch(()=>{});

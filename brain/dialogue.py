@@ -3,7 +3,7 @@
 import re
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from .model import VERSION, tokens
 from .skills import SKILLS
@@ -38,20 +38,35 @@ Prompt = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, m
 
 class Turn(Strict):
     model: Literal[VERSION]
-    prompt: Prompt
+    prompt: Prompt | None = None
+    welcome: bool = False
+    evidence: str = Field(default="", max_length=2400)
+    intent: str = Field(default="", pattern=r"^[a-zA-Z_]{0,40}$")
     mode: Literal["company", "setup", "customer", "select"]
+    social: Literal["wellbeing", "hello", "positive", "low", "thanks", "farewell", "present", "reciprocal"] | None = None
     history: list[Prompt] = Field(default_factory=list, max_length=6)
-    language: str = Field(default="", max_length=16)
+    language: str = Field(default="", pattern=r"^[a-zA-Z0-9-]{0,24}$")
     live: bool = False
     facts: list[Fact] = Field(default_factory=list, max_length=40)
     questions: list[Question] = Field(default_factory=list, max_length=24)
+
+
+    @model_validator(mode="after")
+    def check_prompt(self):
+        if self.welcome:
+            if (self.mode == "select" or self.prompt is not None or self.facts or self.questions or
+                    self.social or self.history or self.evidence or self.intent):
+                raise ValueError("A greeting has no conversation context")
+        elif not self.prompt:
+            raise ValueError("Missing prompt")
+        return self
 
 
 # Short labels are assigned only to known fields calculated by the application.
 LABELS = {
     "Enabled reminder rules": ("Approved rules enabled", "സജീവമായ അംഗീകൃത നിയമങ്ങൾ"),
     "Pending reminders": ("Pending or running reminders", "അയയ്ക്കാനുള്ളതും പുരോഗമിക്കുന്നതുമായ റിമൈൻഡറുകൾ"),
-    "Failed deliveries": ("Reminders out of retries", "വീണ്ടും ശ്രമിച്ചിട്ടും അയയ്ക്കാനാകാത്തവ"),
+    "Failed deliveries": ("Failed deliveries", "വീണ്ടും ശ്രമിച്ചിട്ടും അയയ്ക്കാനാകാത്തവ"),
     "Leads created in period": ("New leads", "പുതിയ ലീഡുകൾ"),
     "Quotation versions created": ("Quotation versions", "ക്വട്ടേഷൻ പതിപ്പുകൾ"),
     "Currently confirmed orders agreed in period": ("Confirmed orders", "സ്ഥിരീകരിച്ച ഓർഡറുകൾ"),
@@ -102,42 +117,6 @@ TODAY = re.compile(r"\btoday|\binnu\b|\binnathe\b|ഇന്നത്തെ|ഇ�
 OTHER_PERIOD = re.compile(r"\b(?:yesterday|tomorrow|(?:last|previous|next) (?:week|month|quarter|year)|this (?:year|quarter)|innale|20\d\d|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|june?|july?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b|ഇന്നലെ|നാളെ|കഴിഞ്ഞ (?:മാസം|ആഴ്ച)", re.I)
 LANGUAGE_REQUEST = re.compile(r"\b(?:(?:answer |reply )?in (?:english|malayalam)|(?:malayalam|english) please)\b|മലയാളത്തിൽ", re.I)
 
-# Approved public replies can be used even when the optional writer is busy.
-# Only whole educational questions match. A mention of a panel in an order,
-# complaint or safety issue must never become an equipment explanation.
-CHINESE_REPLIES = {
-    "greeting": "你好！我是 Ummukulsu。你想聊什么？",
-    "thanks": "不客气！",
-    "identity": "我是 Ummukulsu，MY SOLAR 的 AI 助手。",
-    "solar": "太阳能电池板把阳光转化为直流电，逆变器再把直流电转换为家用交流电。配有电池的系统还可以储存电能。",
-    "panels": "太阳能电池板里的光伏电池吸收阳光并产生直流电。逆变器把直流电转换成家电可以使用的交流电。",
-    "inverter": "逆变器将太阳能电池板产生的直流电转换为家用交流电。选型时需要核对系统容量和设备兼容性。",
-    "storage": "太阳能电池可以储存白天产生的多余电能，供晚上使用。停电时能否供电取决于逆变器和备用电源的配置。",
-    "comparison": "比较报价时，先核对系统容量、设备型号和保修条款，再看安装费用和其他费用是否已包含在总价里。",
-    "systems": "并网系统接入电网，离网系统独立供电，混合系统可以结合电网和储能设备。你更关心电费还是停电备用？",
-    "outside": "我还没听明白。可以换个说法，或告诉我你想了解哪一部分吗？",
-}
-CHINESE_SUBJECTS = {
-    "太阳能": "solar", "光伏发电": "solar", "太陽能": "solar",
-    "太阳能电池板": "panels", "光伏板": "panels", "太阳能板": "panels", "太陽能板": "panels",
-    "逆变器": "inverter", "太阳能逆变器": "inverter", "逆變器": "inverter",
-    "太阳能电池": "storage", "储能电池": "storage", "电池": "storage",
-    "太阳能系统": "systems", "光伏系统": "systems",
-}
-
-
-def chinese_topic(text):
-    query = text.strip(" 。？！?!.")
-    if query in ("你好", "您好", "嗨", "早上好"):
-        return "greeting"
-    if query in ("谢谢", "谢谢你", "謝謝"):
-        return "thanks"
-    if query in ("怎么比较报价", "如何比较太阳能报价"):
-        return "comparison"
-    subject = re.sub(r"^(?:请问|请|那)?(?:什么是|什麼是|介绍一下|解释一下|告诉我)?", "", query)
-    subject = re.sub(r"(?:是什么|是什麼|是如何工作的|是怎么工作的|怎么工作|如何工作|有什么用|的工作原理|呢)$", "", subject)
-    return CHINESE_SUBJECTS.get(subject)
-
 
 def language(turn):
     if re.search("in english|english please", turn.prompt, re.I):
@@ -164,7 +143,7 @@ def choose_topic(model, turn, rerank=None):
     if not query or UNRELATED.search(query) or UNSAFE.search(query):
         return "outside"
     if CREDENTIALS.search(query):
-        # Recovery help is static. Never infer a staff or business lookup.
+        # Never infer a staff or business lookup for credentials.
         return "support" if RECOVERY.search(query) else "outside"
     if rerank is not None:
         result = rerank(query, *model.classify(query))
@@ -195,91 +174,18 @@ def selection(turn):
     return {"factIds": facts or [item.id for item in turn.facts[:1]], "questionIds": ranked(turn.questions)[:2]}
 
 
-def render_fact(fact, topic, lang):
-    labels = LABELS
-    if fact.kind == "dashboard" and topic in FOCUS:
-        labels = {key: LABELS[key] for key in FOCUS[topic]}
-    if fact.kind in ("sales", "daily"):
-        focus = {"leads": "Leads created in period", "quotes": "Quotation versions created"}.get(topic)
-        if focus:
-            labels = {focus: LABELS[focus]}
-    values = []
-    for item in fact.metrics:
-        if item.label not in labels:
-            continue
-        label = labels[item.label][lang]
-        values.append(label + " — " + item.value)
-    if not values:
-        return ""
-    title = {
-        "sales": ("Sales", "വിൽപ്പന"), "daily": ("Today", "ഇന്ന്"),
-        "dashboard": ("Current snapshot", "ഇപ്പോഴത്തെ നില"), "delays": ("Delays", "തടസ്സങ്ങൾ"),
-        "service": ("Service", "സർവീസ്"), "workload": ("Workload", "ജോലിഭാരം"),
-    }.get(fact.kind, ("", ""))[lang]
-    if fact.kind == "sales" and fact.start and fact.end:
-        title += f" ({fact.start} – {fact.end})"
-    return (title + "\n" if title else "") + "\n".join(values[:4])
-
-
-def respond(model, turn, rerank=None):
-    if turn.mode == "select":
-        return selection(turn)
-    lang = language(turn)
-
-    def reply(text, ids=None, follow=""):
-        return {"answer": text, "factIds": ids or [], "questionIds": [], "followUp": follow}
-
-    if UNSAFE.search(turn.prompt):
-        return reply(("For an electrical or fire hazard, contact local emergency services and a qualified solar technician. I can’t guide live electrical work.",
-                      "വൈദ്യുതി അപകടമോ തീപിടിത്തമോ ഉണ്ടെങ്കിൽ അടിയന്തര സേവനങ്ങളെയും യോഗ്യതയുള്ള ടെക്നീഷ്യനെയും ബന്ധപ്പെടുക.")[lang])
-    # A social check-in deserves an answer even if the user has no dashboard.
-    chat = " ".join(turn.prompt.casefold().strip(" .?!…").replace(",", " ").split())
-    chat = re.sub(r"^(?:ummu\w*|ഉമ്മു) | (?:ummu\w*|ഉമ്മു)$", "", chat)
-    if re.fullmatch(r"(?:(?:can|could|do|will) (?:you|u) )?(?:speak|talk|reply|chat)(?: in)? (?:chinese|mandarin)(?: please)?|你会说中文吗[？]?", chat):
-        return reply("当然可以！我们可以用中文聊天。你想聊什么？")
-    if re.search(r"[\u4e00-\u9fff]", chat) and not re.search(r"[\u3040-\u30ff\uac00-\ud7af]", chat):
-        # The English/Malayalam classifier ignores Han characters. Do not
-        # select company metrics from isolated Latin words in a mixed query.
-        return reply(CHINESE_REPLIES.get(chinese_topic(chat), CHINESE_REPLIES["outside"]))
-    chinese = turn.language in ("zh", "zh-Hant")
-    if re.fullmatch(r"(?:hi+ |hey |hello )?how (?:are|r) (?:you|u)(?: doing)?(?: today)?|സുഖമാണോ|എന്തൊക്കെയുണ്ട്|sughamano", chat):
-        if chinese:
-            return reply("我很好，谢谢你的关心！你今天过得怎么样？")
-        return reply(("I’m doing well, thanks for asking! How’s your day going?",
-                      "സുഖം, നന്ദി! നിങ്ങൾക്ക് സുഖമാണോ?")[lang])
-    topic = choose_topic(model, turn, rerank)
-    if chinese and topic in CHINESE_REPLIES:
-        return reply(CHINESE_REPLIES[topic])
-    if topic == "greeting" and turn.history and not FOLLOW.fullmatch(chat):
-        return reply(("Hi again! What’s on your mind?", "ഹായ്! എന്താണ് സംസാരിക്കേണ്ടത്?")[lang])
-    if topic == "outside" and not UNRELATED.search(chat) and not CREDENTIALS.search(chat):
-        if FOLLOW.fullmatch(chat):
-            return reply(("I’m not sure which part you mean. What would you like me to explain?",
-                          "ഏത് ഭാഗമാണ് ഉദ്ദേശിച്ചത്? ഒന്ന് വ്യക്തമാക്കാമോ?")[lang])
-        if re.search(r"\b(?:solar|inverters?|photovoltaic)\b|സോളാർ|ഇൻവെർട്ടർ", chat):
-            return reply(("Are you choosing equipment, comparing a quote or checking how your system is working?",
-                          "ഉപകരണങ്ങൾ തിരഞ്ഞെടുക്കാനാണോ, ക്വട്ടേഷൻ താരതമ്യം ചെയ്യാനാണോ, അതോ സിസ്റ്റത്തിന്റെ പ്രവർത്തനം പരിശോധിക്കാനാണോ?")[lang])
-    skill = SKILLS[topic]
-    text = (skill.en, skill.ml)[lang]
-    if not skill.sources:
-        return reply(text, follow=skill.follow[lang])
-    if turn.mode != "company":
-        if topic == "growth" and turn.mode == "setup":
-            return reply(text)
-        if turn.mode == "customer":
-            return reply(("Open your customer workspace to check your own enquiries, quotes and orders.",
-                          "നിങ്ങളുടെ അന്വേഷണങ്ങളും ക്വട്ടേഷനുകളും ഓർഡറുകളും കസ്റ്റമർ വർക്ക്‌സ്‌പേസിൽ പരിശോധിക്കൂ.")[lang])
-        return reply(("I don’t have live company figures in this setup chat. Check Company setup and workspace activation first.",
-                      "ഈ സജ്ജീകരണ ചാറ്റിൽ കമ്പനിയുടെ തത്സമയ കണക്കുകൾ ലഭ്യമല്ല. ആദ്യം കമ്പനി സജ്ജീകരണവും സജീവമാക്കലും പരിശോധിക്കുക.")[lang])
+def projection(turn, topic):
+    """Return only current, typed values relevant to the predicted topic."""
+    if turn.mode != "company" or turn.intent or turn.social or not SKILLS[topic].sources:
+        return {}
     subject, period = context(turn)
     week = bool(re.search(r"\bweek\b|ആഴ്ച", period))
     if (OTHER_PERIOD.search(period) or
             (week and topic in ("sales", "dashboard")) or
             (topic != "target" and re.search(r"\b(?:forecast|predict)\b", period))):
-        return reply(("I don’t have a verified report for that period. Choose the date range in Reports.",
-                      "ആ കാലയളവിലെ കണക്കുകൾ ഇവിടെ ലഭ്യമല്ല. Reports-ൽ തീയതി തിരഞ്ഞെടുക്കൂ.")[lang])
+        return {}
     daily = bool(TODAY.search(period))
-    kinds = list(skill.sources)
+    kinds = list(SKILLS[topic].sources)
     if topic in FOCUS:
         kinds.append("dashboard")
     if daily and topic in ("sales", "leads", "quotes", "dashboard"):
@@ -293,30 +199,20 @@ def respond(model, turn, rerank=None):
     elif topic in ("sales", "quotes", "leads") and re.search("month|മാസ", period):
         kinds = ["sales"]
     facts = {fact.kind: fact for fact in turn.facts}
-    parts, ids = [], []
+    records = {}
     for kind in kinds:
         fact = facts.get(kind)
-        if fact and (line := render_fact(fact, topic, lang)):
-            parts.append(line)
-            ids.append(fact.id)
-    if not ids and topic not in ("growth", "target"):
-        return reply(("I don’t have a matching report in the records available to this chat. Check the relevant workspace or ask the owner about access.",
-                      "ഈ ചാറ്റിൽ ലഭ്യമായ രേഖകളിൽ അതിനുള്ള റിപ്പോർട്ട് ഇല്ല. ബന്ധപ്പെട്ട വിഭാഗമോ നിങ്ങളുടെ അനുമതികളോ പരിശോധിക്കൂ.")[lang])
-    if topic == "automation":
-        metrics = {m.label: m.value for m in facts["automation"].metrics}
-        if metrics.get("Failed deliveries", "0") != "0":
-            action = ("Review failed deliveries first. Check the error and recipient preferences before retrying.",
-                      "ആദ്യം അയയ്ക്കാനാകാത്തവ പരിശോധിക്കൂ. വീണ്ടും ശ്രമിക്കുന്നതിന് മുമ്പ് പിശകും സ്വീകർത്താവിന്റെ മുൻഗണനകളും പരിശോധിക്കുക.")
-        elif metrics.get("Pending reminders", "0") != "0":
-            action = ("Review scheduled times before retrying. Queued reminders may still be delivered.",
-                      "വീണ്ടും അയയ്ക്കും മുമ്പ് സമയം പരിശോധിക്കൂ. ക്യൂവിലുള്ളവ ഇനിയും അയയ്ക്കപ്പെടാം.")
-        elif metrics.get("Enabled reminder rules") == "0":
-            action = ("Start by reviewing lead follow-ups and quotation expiry reminders with the owner.",
-                      "ലീഡ് ഫോളോ അപ്പും ക്വട്ടേഷൻ കാലാവധി ഓർമപ്പെടുത്തലും ഉടമയുമായി ചർച്ച ചെയ്യൂ.")
-        else:
-            action = ("Review upcoming deadlines and check that the right staff receive reminders.",
-                      "വരുന്ന സമയപരിധികളും ബന്ധപ്പെട്ട ജീവനക്കാർക്ക് റിമൈൻഡർ ലഭിക്കുന്നുണ്ടോ എന്നും പരിശോധിക്കൂ.")
-        text = action[lang] + " " + text
-    if topic == "cash" and "receivables" not in facts:
-        text = ("I can't verify an outstanding balance here.", "കിട്ടാനുള്ള തുക ഇവിടെ ഉറപ്പാക്കാനാകില്ല.")[lang]
-    return reply("\n\n".join([*parts, text]), ids, skill.follow[lang])
+        if not fact:
+            continue
+        allowed = FOCUS.get(topic, LABELS) if kind == "dashboard" else LABELS
+        if fact.kind in ("daily", "sales"):
+            focus = {"leads": "Leads created in period", "quotes": "Quotation versions created"}.get(topic)
+            if focus:
+                allowed = {focus}
+        metrics = {LABELS[m.label][0]: m.value for m in fact.metrics if m.label in allowed}
+        if metrics:
+            record = {"scope": kind, "metrics": dict(list(metrics.items())[:5])}
+            if fact.start and fact.end:
+                record["period"] = [fact.start, fact.end]
+            records[fact.id] = record
+    return records

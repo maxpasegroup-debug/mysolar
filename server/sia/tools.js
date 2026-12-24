@@ -35,7 +35,7 @@ export function validate(tool,input,channel){if(!definitions[tool]||!available(c
  if(tool==='tracking'){fields(input,['kind','id']);return {kind:v.choice(input.kind,['orders','projects','invoices','service'],'record type'),id:v.uuid(input.id)};}
  fields(input,['kind','search']);return {kind:v.choice(input.kind,['leads','orders','projects','tasks','service','inventory','purchases','invoices'],'record type'),search:v.text(input.search,'search',100,0)};
 }
-export async function gather(db,ctx,tool,input,{chat=false,daily=false,planning=false}={}){
+export async function gather(db,ctx,tool,input,{chat=false,daily=false,planning=false,evidence}={}){
  const facts=[],questions=[];
  const add=(text,label='Application record',href=null,report)=>facts.push({
   id:'f'+(facts.length+1),text:clean(text),label,href,...(report ? {report} : {})
@@ -51,17 +51,21 @@ export async function gather(db,ctx,tool,input,{chat=false,daily=false,planning=
   ask('Which site inputs, electrical design, approvals and confirmed equipment compatibility would a qualified installer need to establish suitability?');
  }else if(tool==='catalogue'){
   const rows=(await db.query("SELECT id,name,brand,model FROM marketplace_products WHERE name ILIKE '%'||$1||'%' OR brand ILIKE '%'||$1||'%' OR model ILIKE '%'||$1||'%' ORDER BY name,id LIMIT 8",[input.search])).rows;
+  if(evidence)evidence.listingsShown=rows.length;
   for(const r of rows)add(`${r.name}; supplied brand: ${r.brand||'not supplied'}; model: ${r.model||'not supplied'}.`,'Published catalogue information · not independently verified','/product?id='+r.id);
   if(!rows.length)add('No eligible published products match this search.','Missing information','/search');
  }else if(tool==='products'){
+  if(evidence)evidence.selectedProducts=input.ids.length;
   for(const id of input.ids){const r=await publishedProduct(db,id);add(`${r.name}; brand ${r.brand||'not supplied'}; model ${r.model||'not supplied'}; specifications ${json(r.attributes)}; supplied warranty ${r.warranty||'not supplied'}.`,'Published catalogue information · not independently verified','/product?id='+id);}
   ask('Are the supplied specifications, warranty and compatibility confirmed for my site? Compare each published listing; missing values cannot establish technical suitability.');
  }else if(tool==='enquiry'){
   permit('customer.enquiries.own');const r=await purchase.ownEnquiry(db,{id:ctx.userId},input.id);add(`${r.title}; enquiry status: ${r.status}.`,'Application record',reference('enquiries',r.id));
+  if(evidence)evidence.enquiryStatus=r.status;
   if(ctx.permissions.includes('customer.quotations.own')){const rows=(await db.query(`SELECT q.id,q.reference,q.version,q.total_paise,${purchase.effective()} AS effective_status FROM quotation_versions q JOIN customer_enquiries e ON e.id=q.enquiry_id WHERE e.id=$1 AND e.customer_id=$2 AND q.status<>'draft' ORDER BY q.created_at DESC,q.id LIMIT 6`,[r.id,ctx.userId])).rows;for(const q of rows)add(`${q.reference}, version ${q.version}: ${q.effective_status}; stored total ${money(q.total_paise)}.`,'Distributor-provided quotation · not independently verified',reference('quotations',q.id));}
  }else if(tool==='quotations'){
   permit('customer.quotations.own');let enquiry=null;const amounts=[];
   for(const id of input.ids){const r=await purchase.quoteRecord(db,id,{user:{id:ctx.userId}});if(enquiry&&enquiry!==r.enquiry_id)throw badInput('Compare quotations for the same enquiry.');enquiry=r.enquiry_id;const items=await purchase.items(db,id),rules=assistance(r,items);amounts.push(BigInt(r.total_paise));
+   if(evidence)(evidence.quotations??=[]).push({version:r.version,status:r.effective_status,total:money(r.total_paise)});
    add(`${r.reference}, version ${r.version}; ${r.effective_status}; validity ${r.valid_until}; stored total ${money(r.total_paise)}; tax ${r.tax_mode}; ${r.estimated?'estimate':'issuer did not mark as estimate'}.`,'Distributor-provided quotation · not independently verified',reference('quotations',id));
    add(`For ${r.reference}: installation charge ${money(r.installation_paise)}; delivery charge ${money(r.delivery_paise)}. Installation scope: ${r.installation_scope||'not supplied'}. Included: ${r.included||'not supplied'}. Excluded: ${r.excluded||'not supplied'}. A zero charge alone does not confirm installation is included.`,'Distributor-provided scope · not independently verified',reference('quotations',id));
    for(const item of items.slice(0,4))add(`${r.reference}: ${item.description}; brand ${item.brand||'unknown'}; model ${item.model||'unknown'}; quantity ${item.quantity} ${item.unit}; specifications ${json(item.specifications)}.`,'Distributor-provided equipment · not independently verified',reference('quotations',id));
@@ -70,9 +74,10 @@ export async function gather(db,ctx,tool,input,{chat=false,daily=false,planning=
   if(amounts.length>1){const min=amounts.reduce((a,b)=>a<b?a:b),max=amounts.reduce((a,b)=>a>b?a:b);add(`Difference between highest and lowest stored headline totals: ${money(max-min)}. Scope, tax, estimate flags and exclusions may differ; this is not a savings calculation or vendor ranking.`,'Server-calculated comparison');}
  }else if(tool==='tracking'){
   permit(input.kind==='projects'?'customer.installation.own':'customer.orders.own');const r=await ownRecord(db,{id:ctx.userId},input.kind,input.id);add(`${r.reference||r.name}; ${input.kind} status: ${r.status}.`,'Application record',reference(input.kind,r.id));
+  if(evidence)Object.assign(evidence,{recordType:input.kind,status:r.status});
   if(input.kind==='orders')add(`Confirmation recorded: ${r.confirmed_at?r.confirmed_at.toISOString():'not recorded'}. Recorded expected date: ${r.expected_date||'not supplied'}. An expected date is not proof of delivery or installation.`,'Distributor-entered record',reference(input.kind,r.id));
   if(input.kind==='projects'){const rows=(await db.query('SELECT code,status,evidence_reference FROM project_milestones WHERE project_id=$1 AND company_id=$2 AND customer_visible ORDER BY position LIMIT 12',[r.id,r.company_id])).rows;for(const m of rows)add(`${m.code}: ${m.status}; supporting reference ${m.evidence_reference?'recorded, not independently verified':'not supplied'}.`,'Distributor-entered milestone',reference(input.kind,r.id));}
-  if(input.kind==='invoices'){const b=await invoiceBalance(db,r.company_id,r.id),collected=b.settled;add(`Stored invoice total ${money(r.total_paise)}; net recorded collections ${money(collected)}; outstanding recorded balance ${money(b.outstanding)}. Entries are not bank or provider confirmations.`,'Application financial record',reference(input.kind,r.id));}
+  if(input.kind==='invoices'){const b=await invoiceBalance(db,r.company_id,r.id),collected=b.settled;if(evidence)evidence.outstanding=money(b.outstanding);add(`Stored invoice total ${money(r.total_paise)}; net recorded collections ${money(collected)}; outstanding recorded balance ${money(b.outstanding)}. Entries are not bank or provider confirmations.`,'Application financial record',reference(input.kind,r.id));}
   ask('Which recorded updates or supporting references should the distributor clarify? Project, order and payment statuses remain separate.');
   }else if(tool==='business'){
   const today=reportQuery({}).to;

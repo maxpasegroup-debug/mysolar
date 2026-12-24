@@ -181,8 +181,12 @@ async function setupForm(read,review){
       description:operation==='submit'?'Send the saved company profile for review. Editing will be paused during review.'
         :'Withdraw the current submission and return to editing.'};
   }
+  return setupChoicesForm({company,guide});
+}
+
+export function setupChoicesForm({company,guide}) {
   const c=guide.choices;
-  return {path:current+'/setup/decisions',method:'PUT',fixed,fields:[
+  return {path:current+'/setup/decisions',method:'PUT',fixed:{revision:company.revision},fields:[
     choice('offers','Offers',['undecided','use_offers','not_needed','later'],c.offers_mode),
     choice('team','Team access',['undecided','invite_team','solo','later'],c.team_mode),
     choice('opening','Opening records',['undecided','start_fresh','reviewed','later'],c.opening_mode),

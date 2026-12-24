@@ -45,10 +45,13 @@ export function brainRequest({prompt, facts, questions, chat}) {
     facts:facts.map(({id,text})=>({id,text,kind:'other',metrics:[]})),
     questions:questions.map(({id,text})=>({id,text}))};
   const mode = chat.customer ? 'customer' : chat.setup ? 'setup' : 'company';
-  return {model:brainModel,mode,prompt,language:chat.voiceLanguage || '',
+  return {model:brainModel,mode,...(chat.welcome?{welcome:true}:{prompt}),language:chat.voiceLanguage || '',
+    ...(chat.intent ? {intent:chat.intent}:{}),
+    ...(chat.evidence ? {evidence:JSON.stringify(chat.evidence)}:{}),
+    ...(chat.social ? {social:chat.social} : {}),
     ...(chat.voiceMode ? {live:true} : {}),
     history:(chat.history || []).slice(-6).map(turn=>turn.question),
-    facts:mode==='company' ? facts.map(describe).filter(Boolean) : []};
+    facts:mode==='company' && !chat.social && !chat.evidence && !chat.intent ? facts.map(describe).filter(Boolean) : []};
 }
 
 // Avoid treating "balance" as an invoice name or a business health question

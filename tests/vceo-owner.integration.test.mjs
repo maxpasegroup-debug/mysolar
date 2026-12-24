@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {isolatedApp} from './helpers/isolated-app.mjs';
 import {ownerForm} from '../client/components/ui/vceo-owner-forms.js';
 import {ownerResources} from '../shared/vceo-owner.js';
+import {sharedBrain} from '../server/sia/brain.js';
 
 test('owner chat checks current progress, scopes records and hands confirmed edits to domain APIs',{
   skip:!process.env.TEST_DATABASE_URL,timeout:90000
@@ -12,7 +13,15 @@ test('owner chat checks current progress, scopes records and hands confirmed edi
   const {db}=app;
   await app.applyMigrations(db);
   Object.assign(process.env,{SIA_ENABLED:'true',SIA_SETUP_CHAT_ENABLED:'true',SIA_PROVIDER:'ummukulsu',
-    SIA_REQUESTS_PER_MINUTE:'30'});
+    SIA_REQUESTS_PER_MINUTE:'30',UMMUKULSU_LOCAL_LLM:'true'});
+  const calls=[];
+  const generated='These are the latest details for your review.';
+  t.mock.getter(sharedBrain,'writerReady',()=>true);
+  t.mock.method(sharedBrain,'respond',async body=>{
+    calls.push(JSON.parse(body));
+    return {answer:generated,factIds:[],questionIds:[]};
+  });
+  const evidence=()=>JSON.parse(calls.at(-1).evidence);
   await app.start();
   const original=globalThis.fetch,external=[];
   t.mock.method(globalThis,'fetch',async(url,options)=>{
@@ -23,28 +32,39 @@ test('owner chat checks current progress, scopes records and hands confirmed edi
   await owner.register('owner-commands');
   await other.register('other-commands');
   const base='/companies/current/sia/messages';
-  const send=async(client,prompt,setup=false,useProvider=true,voiceMode=false)=>{
+  const send=async(client,prompt,setup=false,voiceMode=false)=>{
+    const before=calls.length;
     const requestId=randomUUID();
     const r=await client.request(setup?'/business/sia/messages':base,'POST',{
-      prompt,requestId,conversationId:requestId,tool:setup?'setup':'business',input:{},useProvider,
-      ...voiceMode && {voiceMode:true,voiceLanguage:'en'},...(useProvider && {expectedProvider:'ummukulsu'})});
+      prompt,requestId,conversationId:requestId,tool:setup?'setup':'business',input:{},
+      useProvider:true,expectedProvider:'ummukulsu',...voiceMode && {voiceMode:true,voiceLanguage:'en'}});
     assert.equal(r.status,200,prompt+JSON.stringify(r.data));
+    assert.equal(calls.length,before+1,prompt);
+    assert.equal(r.data.reply.provider,'ummukulsu');
+    assert.equal(r.data.reply.text,generated);
+    if(voiceMode)assert.equal(calls.at(-1).live,true);
     return r.data.reply;
   };
   const question='hey ummukulsu  what  id  current  acount setup status';
   await db.query('UPDATE users SET email_verified_at=now() WHERE id=$1',[owner.user.id]);
-  assert.match((await send(owner,question,true,false)).text,/no saved registration draft/i);
+  await send(owner,question,true);
+  assert.equal(evidence().registrationDraft,false);
   const draft={flowVersion:3,step:2,fields:{name:'Maxpase',address:'Private living address'},products:[],team:[]};
   assert.equal((await owner.request('/auth/setup-draft','PUT',{revision:null,draft})).status,200);
   const progress=await send(owner,question,true);
-  assert.match(progress.text,/Maxpase.*step 3 of 6/);
+  assert.equal(evidence().registrationDraft,true);
+  assert.equal(evidence().step,3);
+  assert.equal(evidence().steps,6);
+  assert.doesNotMatch(JSON.stringify(calls),/Maxpase|Private living/);
   assert.doesNotMatch(JSON.stringify(progress),/Private living/);
   const company=await owner.createCompany('live-company');
   await other.createCompany('other-company');
   const ask=prompt=>send(owner,prompt);
   for (const section of ['offers','quotations','enquiries']) {
     const reply=await send(other,'list '+section);
-    assert.match(reply.text,/ · 0/);
+    assert.equal(calls.at(-1).intent,'section');
+    assert.equal(evidence().matches,0);
+    assert.ok(reply.actions.length);
   }
   const read=async path=>{
     const r=await owner.request(path);
@@ -61,22 +81,36 @@ test('owner chat checks current progress, scopes records and hands confirmed edi
   const prepare=async(prompt,row={})=>ownerForm(read,(await ask(prompt)).review,row,owner.user.id,randomUUID());
   const status=await ask(question);
   const {guide}=await read('/companies/current/setup/guide');
-  assert.match(status.text,/live-company · active/);
-  assert.ok(status.text.includes(guide.completed+' of '+guide.total));
+  assert.equal(evidence().lifecycle,'active');
+  assert.equal(evidence().completed,guide.completed);
+  assert.equal(evidence().total,guide.total);
   assert.equal(status.review.companyId,company);
   const choices=await ownerForm(read,status.review,{},owner.user.id,randomUUID());
   await save(choices,{team:'solo',reason:'Only the owner works here.'});
-  assert.ok((await ask(question)).text.includes((guide.completed+1)+' of '+guide.total));
+  await ask(question);
+  assert.equal(evidence().completed,guide.completed+1);
+  assert.equal(evidence().total,guide.total);
   for (const [kind,[label]] of Object.entries(ownerResources)) {
     const answer=await ask('list '+label);
-    assert.match(answer.text,/matching/i,kind);
+    assert.equal(calls.at(-1).intent,'records',kind);
+    assert.equal(evidence().resource,kind);
+    assert.equal(evidence().operation,'read');
+    assert.equal(evidence().matches,0,kind);
+    assert.ok(answer.actions.length,kind);
   }
   const form=await prepare('add customer Anjali');
-  assert.match((await ask('list customers')).text,/No matching/);
+  assert.equal(evidence().reviewRequired,true);
+  assert.equal((await ask('list customers')).match,undefined);
+  assert.equal(evidence().matches,0);
   const customer=await save(form);
   assert.equal((await save(form)).id,customer.id);
-  assert.match((await ask('list customers')).text,/Anjali/);
-  assert.doesNotMatch((await send(other,'list customers')).text,/Anjali/);
+  assert.deepEqual((await ask('list customers')).match,{id:customer.id,resource:'contacts'});
+  assert.equal(evidence().matches,1);
+  assert.doesNotMatch(JSON.stringify(calls.at(-1)),/Anjali/);
+  const outside=await send(other,'list customers');
+  assert.equal(outside.match,undefined);
+  assert.equal(evidence().matches,0);
+  assert.doesNotMatch(JSON.stringify(outside),/Anjali/);
   const get=async(kind,id)=>(await read('/companies/current/operations/record/'+kind+'/'+id)).record;
   const details=await get('contacts',customer.id);
   const edit=await prepare('update customer Anjali',details);
@@ -89,8 +123,10 @@ test('owner chat checks current progress, scopes records and hands confirmed edi
   const taskList='/companies/current/operations/list/tasks?priority=high&view=';
   assert.deepEqual((await read(taskList+'tomorrow')).items.map(row=>row.id),[task.id]);
   assert.equal((await read(taskList+'today')).total,0);
-  assert.match((await send(owner,'List high priority tasks due tomorrow',false,false,true)).text,/Call Anjali/);
-  assert.doesNotMatch((await send(owner,'List high priority tasks due today',false,false,true)).text,/Call Anjali/);
+  assert.equal((await send(owner,'List high priority tasks due tomorrow',false,true)).match.id,task.id);
+  assert.equal(evidence().matches,1);
+  assert.equal((await send(owner,'List high priority tasks due today',false,true)).match,undefined);
+  assert.equal(evidence().matches,0);
   const cancel=await prepare('delete task Call Anjali',await get('tasks',task.id));
   assert.equal((await get('tasks',task.id)).status,'open');
   await save(cancel,{completionNotes:'Cancelled at customer request.'});
@@ -107,7 +143,7 @@ test('owner chat checks current progress, scopes records and hands confirmed edi
   const supplier=await save(await build('suppliers'),{name:'Panels Inc'});
   const item=await save(await build('inventory'),{name:'Panel',sku:'P-1',warehouse:'Main'});
   await save(await build('inventory','update',await get('inventory',item.id)),{threshold:'2'});
-  const spokenAction=async(prompt,row)=>ownerForm(read,(await send(owner,prompt,false,false,true)).review,row,owner.user.id,randomUUID());
+  const spokenAction=async(prompt,row)=>ownerForm(read,(await send(owner,prompt,false,true)).review,row,owner.user.id,randomUUID());
   const movement=await spokenAction('increase stock Panel by 3',await get('inventory',item.id));
   const adjustment={quantity:'3',kind:'adjustment',direction:'add',reason:'Verified count of solar panels'};
   await save(movement,adjustment);
@@ -119,12 +155,15 @@ test('owner chat checks current progress, scopes records and hands confirmed edi
   const recordPrompt=async(client,pageRecord)=>{
     const requestId=randomUUID();
     return client.request(base,'POST',{requestId,conversationId:requestId,prompt:'Edit this customer',
-      tool:'business',input:{},useProvider:false,pageRecord,voiceMode:true,voiceLanguage:'en'});
+      tool:'business',input:{},useProvider:true,expectedProvider:'ummukulsu',pageRecord,voiceMode:true,voiceLanguage:'en'});
   };
   const page={resource:'contacts',id:customer.id};
   assert.equal((await recordPrompt(owner,page)).data.reply.review.target.id,customer.id);
+  assert.ok(!JSON.stringify(calls.at(-1)).includes(customer.id));
   const hidden=await recordPrompt(other,page);
+  assert.equal(hidden.data.reply.text,generated);
   assert.equal(hidden.data.reply.review,undefined);
+  assert.ok(!JSON.stringify(calls.at(-1)).includes(customer.id));
   assert.doesNotMatch(JSON.stringify(hidden.data.reply),/Anjali/);
   assert.equal((await recordPrompt(owner,{...page,resource:'not-an-operation'})).status,400);
   const po=await save(await build('purchases'),{supplierId:supplier.id,itemId:item.id,reference:'PO01',taxMode:'exempt',quantity:'1',unitPrice:'100',taxRate:''});

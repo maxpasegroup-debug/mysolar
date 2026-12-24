@@ -1,5 +1,5 @@
-import {assistantReply,assistantTopic,smallTalk} from '../../../shared/vceo-scope.js';
-import {conversationReply} from '../../../shared/assistant-conversation.js';
+import {requestedLanguage} from '../../../shared/voice-language.js';
+import {findChatLanguage} from '../../../shared/chat-languages.js';
 
 // Only customer tools are available here. Record IDs come from the customer's own results.
 const records = {
@@ -22,15 +22,28 @@ const quoteLink={label:'Get a quote',href:'/customer/enquiry/new?guided=1'};
 const catalogueLink={label:'Solar Products',href:'/search'};
 const companyLink={label:'Find Solar Companies',href:'/vendors'};
 const supportLink={label:'Contact Us',href:'/support'};
-const choices=(text,...options)=>({text,options});
+// Only a generated answer may be rendered in an assistant bubble. The tool
+// results and navigation labels are separate UI elements, even on failure.
+export function generatedText(result) {
+  if(typeof result?.answer!=='string' || !result.answer.trim()) throw new Error('missing_answer');
+  return result.answer.trim();
+}
 
-function conversationalAnswer(text,previous,options) {
-  const chat=conversationReply(text,previous || {});
-  if (chat) return {...choices(chat.text),...chat,language:chat.language || previous?.language};
-  const subject=assistantTopic(text,previous?.subject);
-  if (subject) return {...choices(assistantReply(subject,text,undefined,true).text),subject};
-  const social=smallTalk(text);
-  return social && choices(social,...options);
+export async function welcomeMessage(api,landing,locale) {
+  const language=findChatLanguage(locale)?.code;
+  const response=await api(landing?'/public/assistant':'/customer/sia/welcome','POST',{
+    ...(landing && {welcome:true}),...(language && {language})
+  });
+  return generatedText(response);
+}
+
+function conversation(prompt,previous,locale) {
+  const requested=requestedLanguage(prompt,previous?.languageRequest);
+  const language=requested || previous?.language || findChatLanguage(locale)?.code;
+  return {
+    body:{prompt,...(language && {language}),...(previous?.prompt && {previous:previous.prompt})},
+    context:{prompt,language,languageRequest:!!requested}
+  };
 }
 
 export const visitorSuggestions=[
@@ -45,42 +58,48 @@ const equipment=[
   {label:'Batteries',topic:'battery',pattern:/\b(batter(y|ies)|storage)\b|ബാറ്ററി|बैटरी/i}
 ];
 
-// Only a known product category can leave the public conversation. Never send a
-// visitor's message, contact information or record numbers to a search endpoint.
-export async function visitorReply({prompt,option,previous,api,signedIn=false}) {
-  const text=prompt.trim();
-  const selected=option || (/^[1-9]$/.test(text) && previous?.options?.[Number(text)-1]);
-  const conversation=!selected && conversationalAnswer(text,previous,visitorSuggestions);
-  if (conversation) return conversation;
-  if(selected?.href)return choices('Open this page to continue.',selected);
+// Prompt text goes to the assistant only. Public catalogue lookups receive
+// a known category, never a visitor's message, contact details or record IDs.
+async function visitorOptions(text,selected,signedIn,api) {
+  if(selected?.href)return [selected];
   const topic=selected?.topic || questionTopic(text);
   const account=signedIn ? {label:'My workspace',href:'/customer/home'} : {label:'Customer sign in',href:'/customer/login'};
-  if(topic==='support')return choices('You can reach the MY SOLAR team through our support page.',supportLink);
+  if(topic==='support')return [supportLink];
   if(!signedIn && /\b(sign[ -]?up|register|create (an? )?account)\b/i.test(text)){
-    return choices('Choose a customer account to request quotes and keep track of your solar project.',{label:'Create an account',href:'/register'},account);
+    return [{label:'Create an account',href:'/register'},account];
   }
-  if(topic==='companies')return choices('Search by district or PIN code and check whether the distributor covers your installation address.',companyLink);
-  if(topic==='newQuote' || (topic==='quotations' && !/\bmy\b/i.test(text))){
-    return choices('For a quote, choose a distributor who serves your area. Share your electricity use and roof details in the enquiry, then compare the replies in My Quotes.',companyLink,signedIn?quoteLink:account);
-  }
-  if(Object.hasOwn(records,topic) || /\b(log[ -]?in|sign[ -]?in|account|password)\b/i.test(text)){
-    return choices(signedIn?'Open your customer workspace to check your private records.':'Sign in to see your requests, quotes and order updates.',account,supportLink);
-  }
-  if(topic==='comparison')return choices('Compare model numbers, capacity, warranty terms and what installation includes. Ask the distributor about missing details.',catalogueLink,companyLink);
+  if(topic==='companies')return [companyLink];
+  if(topic==='newQuote' || (topic==='quotations' && !/\bmy\b/i.test(text)))return [companyLink,signedIn?quoteLink:account];
+  if(Object.hasOwn(records,topic) || /\b(log[ -]?in|sign[ -]?in|account|password)\b/i.test(text))return [account,supportLink];
+  if(topic==='comparison')return [catalogueLink,companyLink];
   if(!selected && /\b(how|what|why|explain|work|works)\b/i.test(text) && ['storage','solar'].includes(topic)){
-    return choices('Panels turn sunlight into electricity. An inverter converts it for your home. A battery stores energy for later use. Ask the installer if your system supports backup during outages.',{label:'Learn about solar',href:'/solar-basics'},catalogueLink);
+    return [{label:'Learn about solar',href:'/solar-basics'},catalogueLink];
   }
   const product=equipment.find(item=>selected?selected.topic===item.topic:item.pattern.test(text));
   if(product){
     const more={label:'Browse '+product.label.toLowerCase(),href:'/search?search='+product.topic};
     const result=await api('/public/products?kind=product&pageSize=3&search='+product.topic);
     const matches=result.items.filter(item=>item?.id && typeof item.name==='string' && item.name.trim());
-    if(!matches.length)return choices('I couldn’t find published matches for '+product.label.toLowerCase()+'. You can browse all products or ask a local distributor.',catalogueLink,companyLink);
-    return choices('Here are some published listings. Open one to see the specifications.',
-      ...matches.slice(0,3).map(item=>({label:item.name,href:'/product?id='+encodeURIComponent(item.id)})),more);
+    if(!matches.length)return [catalogueLink,companyLink];
+    return [...matches.slice(0,3).map(item=>({label:item.name,href:'/product?id='+encodeURIComponent(item.id)})),more];
   }
-  if(['catalogue','solar','storage'].includes(topic))return choices('Which equipment would you like to explore?',...equipment,catalogueLink);
-  return choices(topic==='hello'?'What can I help you with?':'I can help you find products, get a quote or reach the MY SOLAR team.',...visitorSuggestions);
+  if(['catalogue','solar','storage'].includes(topic))return [...equipment,catalogueLink];
+  return visitorSuggestions;
+}
+
+function selection(text,option,previous) {
+  return option || (/^[1-9]$/.test(text) ? previous?.options?.[Number(text)-1] : null);
+}
+
+export async function visitorReply({prompt,option,previous,api,signedIn=false,locale}) {
+  const text=prompt.trim();
+  const selected=selection(text,option,previous);
+  const {body,context}=conversation(selected?.label || text,previous,locale);
+  const [result,options]=await Promise.all([
+    api('/public/assistant','POST',body),
+    visitorOptions(text,selected,signedIn,api).catch(()=>[catalogueLink])
+  ]);
+  return {text:generatedText(result),options,...context};
 }
 
 function questionTopic(text) {
@@ -109,66 +128,56 @@ function catalogueQuery(text) {
     .replace(/^(solar )?batteries$/i,'battery').slice(0,100);
 }
 
-export async function customerReply({prompt,option,previous,api,localBrain=false}) {
+export async function customerReply({prompt,option,previous,api,locale}) {
   const text=prompt.trim();
-  const selected=option || (/^[1-9]$/.test(text) && previous?.options?.[Number(text)-1]);
-  const conversation=!selected && conversationalAnswer(text,previous,suggestions);
-  if (conversation) return conversation;
+  const selected=selection(text,option,previous);
   const intent=questionTopic(text);
   const topic=selected?.topic || (previous?.search && (!intent || ['solar','storage'].includes(intent)) ? 'catalogue' : intent);
-  if (selected?.href) return choices('Open this page to continue.',selected);
-  let guideFacts;
-  if (localBrain && !selected && (!topic || ['comparison','storage','solar','newQuote','hello'].includes(topic))) {
-    // General questions only. Record lookups remain in the customer tools below.
+  const {body,context}=conversation(selected?.label || text,previous,locale);
+  const ask=async (tool,input)=>{
     const result=await api('/customer/sia/messages','POST',{
-      requestId:crypto.randomUUID(),prompt:text.slice(0,1200),tool:'categories',input:{},
-      useProvider:true,expectedProvider:'ummukulsu'
+      requestId:crypto.randomUUID(),tool,input,useProvider:true,expectedProvider:'ummukulsu',
+      ...(tool==='categories'?body:{prompt:text})
     });
-    if(result.answer) return choices(result.answer,catalogueLink,quoteLink);
-    guideFacts=result.facts;
-  }
-  if (topic==='hello') return choices('How can I help with your solar plans?',...suggestions);
-  if (topic==='newQuote') return choices('Share your location and what you need. A solar company can review your site and send a quote. You can compare replies in My Quotes.',quoteLink,companyLink);
-  if (topic==='companies') return choices('Check each company’s service areas and confirm that they cover your installation address.',companyLink);
-  if (topic==='support') return choices('For help from the MY SOLAR team, open support.',supportLink);
-  if (!topic) return choices('I can help with solar equipment, requests, quotes and order updates. What would you like to check?',...suggestions,supportLink);
-
-  const read=async (tool,input)=>{
-    const result=await api('/customer/sia/messages','POST',{
-      requestId:crypto.randomUUID(),prompt:text.slice(0,1200),tool,input,useProvider:false
-    });
-    return result.facts;
+    return {text:generatedText(result),facts:result.facts || []};
   };
 
-  if (topic==='catalogue') {
-    const search=option ? '' : catalogueQuery(text);
-    if (!search) return {...choices('Which product, brand or model are you looking for?',catalogueLink),search:true};
-    const facts=await read('catalogue',{search});
-    const matches=facts.filter(f=>f.href?.startsWith('/product?id='));
-    if (!matches.length) return choices('I couldn’t find a published product matching that search.',catalogueLink);
-    return choices('Here are the closest catalogue matches.',...matches.slice(0,4).map(f=>({
-      label:f.text.split('; supplied brand:')[0],href:f.href
-    })),catalogueLink);
-  }
-
   if (Object.hasOwn(records,topic)) {
-    const [name,href,label]=records[topic];
+    const [,href,label]=records[topic];
     const tracking=!['enquiry','quotations'].includes(topic);
     if (!selected?.id) {
+      // This is a record picker, not a model response. Keep IDs and private
+      // labels out of future general conversation prompts.
       const endpoint=tracking ? '/customer/operations/list/'+topic : '/customer/sia/options?tool='+topic;
       const {items}=await api(endpoint);
-      if (!items.length) return choices('I couldn’t find any '+name+' in your account.',{label,href},quoteLink);
-      return choices('Choose a record to see its details.',...items.slice(0,4).map(item=>({
-        label:item.label,topic,id:item.id
-      })),{label,href});
+      return {empty:!items.length,language:context.language,options:[
+        ...items.slice(0,4).map(item=>({label:item.label,topic,id:item.id})),
+        {label,href},...(!items.length?[quoteLink]:[])
+      ]};
     }
     const input=tracking ? {kind:topic,id:selected.id} : topic==='quotations' ? {ids:[selected.id]} : {id:selected.id};
-    const facts=await read(tracking?'tracking':topic,input);
-    return choices(facts.map(f=>f.text).join('\n\n'),{label,href:facts[0]?.href || href});
+    const result=await ask(tracking?'tracking':topic,input);
+    return {text:result.text,language:context.language,options:[{label,href:result.facts[0]?.href || href}]};
   }
 
-  const facts=guideFacts ?? await read('categories',{});
-  const patterns={comparison:/warranty/i,storage:/batteries/i,solar:/solar panels/i};
-  const fact=facts.find(item=>patterns[topic]?.test(item.text));
-  return choices(fact?.text || 'Choose a solar product to check the published details.',catalogueLink,quoteLink);
+  if (topic==='catalogue') {
+    const search=selected ? '' : catalogueQuery(text);
+    if (search) {
+      const result=await ask('catalogue',{search});
+      const matches=result.facts.filter(f=>f.href?.startsWith('/product?id='));
+      return {text:result.text,language:context.language,options:[...matches.slice(0,4).map(f=>({
+        label:f.text.split('; supplied brand:')[0],href:f.href
+      })),catalogueLink]};
+    }
+  }
+  const result=await ask('categories',{});
+  const links={
+    catalogue:[catalogueLink],newQuote:[quoteLink,companyLink],companies:[companyLink],
+    support:[supportLink],comparison:[catalogueLink,quoteLink],storage:[catalogueLink,quoteLink],
+    solar:[catalogueLink,quoteLink],hello:suggestions
+  };
+  return {
+    ...context,text:result.text,search:topic==='catalogue',
+    options:selected?.href?[selected]:links[topic] || [...suggestions,supportLink]
+  };
 }

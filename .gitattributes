@@ -1,2 +1,4 @@
 # Migration checksums are byte-sensitive; keep SQL identical on Windows/Linux.
 server/db/migrations/*.sql text eol=lf
+scripts/*.sh text eol=lf
+Dockerfile text eol=lf

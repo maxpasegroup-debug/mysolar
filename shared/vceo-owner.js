@@ -1,7 +1,6 @@
 // These answers come from the registration wizard and the owner setup guide.
 // They also work before the workspace has access to saved conversations.
 const setupLink = {label:'Company setup',path:'/distributor/setup'};
-const readable = value => value.replaceAll('_',' ');
 
 export const addTeamQuestions = {
   hi:'टीम में सदस्य जोड़ें', ml:'ടീമിൽ ഒരാളെ ചേർക്കൂ', ta:'குழுவில் உறுப்பினரைச் சேர்',
@@ -31,14 +30,6 @@ export const dashboardQuestions = {
   pa:"ਡੈਸ਼ਬੋਰਡ ਕਿਵੇਂ ਸੈੱਟ ਕਰਾਂ?", as:"মোৰ ডেশ্বব’ৰ্ড কেনেকৈ সজাম?", ur:"اپنا ڈیش بورڈ کیسے ترتیب دوں؟"
 };
 
-export function setupPromptReply(prompt) {
-  if (/^plan my first sales week[.!?]*$/i.test(prompt) || Object.values(salesWeekQuestions).includes(prompt))
-    return {text:'Monday, choose a service area and one solar offer. Tuesday, prepare a sample quote and a list of people who asked for details. Wednesday and Thursday, follow up and schedule site visits. Friday, review each enquiry and agree on the next step.'};
-  if (/^how do I set up my dashboard[.!?]*$/i.test(prompt) || Object.values(dashboardQuestions).includes(prompt))
-    return {text:'Open Company setup and check your business details, branding and service areas. Review team access and opening records, then submit the company for review. If you’ve already submitted it, you can check its status there.',actions:[setupLink]};
-  return null;
-}
-
 export const setupQuestions = {
   hi:'मेरे खाते का सेटअप अभी किस चरण में है?',
   ml:'എന്റെ അക്കൗണ്ട് സജ്ജീകരണം ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്?',
@@ -56,6 +47,7 @@ export const setupQuestions = {
 
 export function setupIntent(prompt) {
   if (Object.values(setupQuestions).includes(prompt.trim())) return {kind:'setup'};
+  if (Object.values(dashboardQuestions).includes(prompt.trim())) return {kind:'setup',goal:'guide'};
   const text = prompt.trim().replace(/\s+/gu,' ').toLowerCase();
   if (/\b(?:employee|customer|product|device|panel|inverter|solar system|team|staff|installation)\s+(?:set[ -]?up|onboarding|registration)\b/.test(text)) return null;
   if (/\b(?:edit|change|set|update|save|complete|fill)\b/.test(text)) {
@@ -64,11 +56,21 @@ export function setupIntent(prompt) {
     if (/\b(?:service areas?|services|coverage)\b/.test(text)) return {kind:'setup',change:'business'};
   }
   const subject = /\b(?:set[ -]?up|on[ -]?boarding|registration|activation|company profile|business profile)\b/.test(text);
-  const account = /\b(?:ac+ount|company|business|workspace)\b/.test(text);
+  const account = /\b(?:ac+oun?t|company|business|workspace)\b/.test(text);
+  const setupHelp = subject && !/\b(?:autopilot|copilot|automation)\b/.test(text);
+  if (setupHelp) {
+    if (/\b(?:why|what(?:'s| is) (?:stopping|blocking))\b/.test(text) &&
+        /\b(?:not|isn['’]?t|can['’]?t|cannot|incomplete|pending|still|stuck|blocking|stopping|haven['’]?t)\b/.test(text))
+      return {kind:'setup',goal:'blockers'};
+    if (/\bset[ -]?up (?:(?:my|our|the|this|business|company) )*dashboard\b/.test(text) ||
+        /\b(?:complete|finish|continue|resume|walk me through|guide me through|help me with)\s+(?:(?:my|our|the|this|dashboard|company|business|workspace|ac+oun?t) )*(?:set[ -]?up|on[ -]?boarding|registration)\b/.test(text))
+      return {kind:'setup',goal:'guide'};
+  }
   if (subject && /\b(?:submit|withdraw)\b/.test(text)) return {kind:'setup',change:text.includes('withdraw')?'withdraw':'submit'};
   if (subject && /\b(?:edit|change|review|update)\b.*\b(?:choices|decisions|preferences)\b/.test(text))
     return {kind:'setup',change:'decisions'};
-  if (subject && /\b(?:status|progress|what|where|current|check|completed?|finished|done|left|remaining|pending|next|missing|ready|saved|stage|step|show|how far|details|approved|submitted|active)\b/.test(text)
+  if (setupHelp && /\b(?:analy[sz]e?|analysis|analays|review|inspect)\b/.test(text)) return {kind:'setup'};
+  if (subject && /\b(?:status|progress|going|what|where|current|check|completed?|finished|done|left|remaining|pending|next|missing|ready|saved|stage|step|show|how far|details|approved|submitted|active)\b/.test(text)
       || account && /\b(?:status|activated|verified|approved|registered|pending|active yet|created yet)\b/.test(text) && !/\b(?:team|orders?|customers?|employees?|leads?|invoices?|tasks?|projects?|payments?)\b/.test(text)
       || /\b(?:create|register|set up|start|resume|finish)\s+(?:(?:a|my|our|the|new) )*(?:company|business account|company profile|registration)\b/.test(text)
       || /^(?:(?:my|our|company|account) )*(?:setup|registration|onboarding)[?.!]*$/.test(text)
@@ -126,29 +128,18 @@ export function employeeReview(companyId,intent) {
 }
 
 export function registrationReply(draft,intent={}) {
-  const steps = ['Company details','Location','Listing','Products','Team','Review'];
-  const saved = draft?.fields?.name?.trim();
   const adding = intent.kind==='add' || intent.kind==='draft' ||
     (intent.resource==='employees' && intent.operation==='create');
   const showTeam = intent.kind==='team' || (intent.resource==='employees' && intent.operation==='read') ||
     (intent.kind==='section' && intent.path==='/distributor/team');
   if (adding || showTeam) {
-    const count = draft?.team?.reduce((sum,row)=>sum+row.count,0)||0;
-    const plan = saved ? saved+'’s private team plan' : 'Your private team plan';
     const name = intent.draft?.name || intent.name || intent.value || '';
-    const text = adding
-      ? 'Choose a role to add '+(name||'a member')+' to '+(saved?saved+'’s':'your')+' private team plan.'
-      : plan+' has '+count+' planned '+(count===1?'position':'positions')+'.';
-    return {source:'MY SOLAR',text:text+' You can create employee profiles and send invitations after registration.',
+    return {source:'MY SOLAR',
       review:{companyId:null,resource:'setup',operation:'draft',section:'team',value:adding?name:'',
         roleHint:intent.draft?.role||intent.role||''},
       actions:[{...setupLink,label:draft?'Resume registration':'Start registration'}]};
   }
-  const step = draft?.flowVersion===3 ? steps[draft.step] : null;
-  const progress = draft ? 'Your private registration draft'+(saved?' for '+saved:'')+' is saved.'+
-    (step?' Resume at step '+(draft.step+1)+' of '+steps.length+' ('+step+').':' Open setup to review it.')
-    : 'There’s no saved registration draft. Start with your company details.';
-  return {source:'MY SOLAR',text:'Your business email is verified. No company has been created yet. '+progress,
+  return {source:'MY SOLAR',
     review:{companyId:null,resource:'setup',operation:'draft'},
     actions:[{...setupLink,label:draft?'Resume registration':'Start registration'}]};
 }
@@ -156,17 +147,6 @@ export function registrationReply(draft,intent={}) {
 export function guideReply({company,guide},change) {
   const remaining = guide.steps.filter(step=>['todo','later','pending'].includes(step.state));
   const next = remaining.find(step=>step.state==='todo') || remaining[0];
-  const lines = [
-    company.name+' · '+readable(company.lifecycle)+'. '+guide.completed+' of '+guide.total+' setup steps complete.',
-    'Marketplace review · '+readable(company.marketplace_status)+'. The storefront is '+(company.storefront_published?'published':'unpublished')+'.'
-  ];
-  for (const [state,label] of [['todo','Still to do'],['pending','Pending'],['later','Deferred']]) {
-    const names = remaining.filter(step=>step.state===state).map(step=>step.title);
-    if (names.length) lines.push(label+' — '+names.join(', ')+'.');
-  }
-  if (company.lifecycle==='pending_review') lines.push('Your submission is awaiting review.');
-  else if (company.lifecycle==='suspended') lines.push('Only a platform operator can reactivate this company.');
-  else if (next) lines.push(next.detail);
   const actions = [setupLink];
   if (next) actions.push({path:next.url,label:next.title});
   const operation = change || 'decisions';
@@ -174,8 +154,7 @@ export function guideReply({company,guide},change) {
     (['profile','branding','business'].includes(operation) && company.lifecycle!=='pending_review') ||
     (operation==='withdraw' && company.lifecycle==='pending_review') ||
     (operation==='submit' && ['draft','onboarding'].includes(company.lifecycle)));
-  if (change && !allowed) lines.push('This action is unavailable at the current setup stage.');
-  return {source:'Company records',text:lines.join('\n'),actions,
+  return {source:'Company records',actions,
     ...(allowed && {review:{companyId:company.id,resource:'setup',operation}})};
 }
 

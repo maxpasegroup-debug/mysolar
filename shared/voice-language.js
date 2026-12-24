@@ -1,25 +1,7 @@
 import {CHAT_LANGUAGES,findChatLanguage} from './chat-languages.js';
 import {speechLanguage} from './speech-languages.js';
 
-export const voiceConfirmations={
-  ml:'ശരി, നമുക്ക് മലയാളത്തിൽ സംസാരിക്കാം.',
-  en:'Sure, let’s speak in English.',
-  zh:'当然可以！我们可以用中文聊天。你想聊什么？',
-  'zh-Hant':'當然可以！我們可以用中文聊天。你想聊什麼？',
-  hi:'हाँ, हम हिंदी में बात कर सकते हैं। आप क्या जानना चाहेंगे?',
-  ta:'ஆம், நாம் தமிழில் பேசலாம். என்ன தெரிந்துகொள்ள விரும்புகிறீர்கள்?',
-  kn:'ಹೌದು, ನಾವು ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡಬಹುದು. ನೀವು ಏನು ತಿಳಿಯಲು ಬಯಸುತ್ತೀರಿ?',
-  te:'అవును, మనం తెలుగులో మాట్లాడుకోవచ్చు. మీరు ఏం తెలుసుకోవాలనుకుంటున్నారు?',
-  ar:'نعم، يمكننا التحدث بالعربية. ما الذي تودّ معرفته؟',
-  es:'¡Claro! Podemos hablar en español. ¿De qué te gustaría hablar?',
-  fr:'Bien sûr ! On peut parler en français. De quoi aimeriez-vous parler ?',
-  de:'Ja, wir können Deutsch sprechen. Worüber möchtest du sprechen?',
-  it:'Certo, possiamo parlare in italiano. Di cosa vuoi parlare?',
-  pt:'Claro, podemos conversar em português. Sobre o que gostaria de falar?',
-  ja:'はい、日本語でお話しできます。何について話しましょうか？',
-  ko:'네, 한국어로 대화할 수 있어요. 무엇이 궁금하세요?',
-  ru:'Да, можем говорить по-русски. О чём вы хотите поговорить?'
-};
+const voiceLanguages = new Set('ml en zh zh-Hant hi ta kn te ar es fr de it pt ja ko ru'.split(' '));
 
 const names=new Map();
 for (const {name,native,code} of CHAT_LANGUAGES) {
@@ -49,7 +31,7 @@ export function requestedLanguage(text,followUp=false) {
     .replace(/^(?:你(?:会|能|可以)|可以|请)(?:用|说|讲)/u,'').replace(/(?:聊天|回答|交流|说话)?吗$/u,'');
   if (followUp && /^(?:what about|how about|and) /u.test(phrase))
     return names.get(phrase.replace(/^(?:what about|how about|and) /u,''));
-  if (target===phrase && !Object.hasOwn(voiceConfirmations,names.get(target))) return;
+  if (target===phrase && !voiceLanguages.has(names.get(target))) return;
   if (target==='malaya' && target!==phrase) return 'ml';
   return names.get(target.replace(/ language$/u,''));
 }
@@ -62,7 +44,7 @@ export function voiceCommand(text) {
   if (/^(?:can|could|would) you speak in my name$/u.test(phrase))
     return {language:'ml',text:'Can you speak in Malayalam?'};
   const language=requestedLanguage(text);
-  if (Object.hasOwn(voiceConfirmations,language))
+  if (voiceLanguages.has(language))
     return {language,text:language==='ml' && /\bmalaya(?:la)?$/u.test(phrase) ? 'Can you speak in Malayalam?' : text};
   if (/^(?:മലയാളത്തിൽ|ഇംഗ്ലീഷിൽ) (?:സംസാരിക്കാമോ|സംസാരിക്കൂ|പറയാമോ|പറയൂ|മറുപടി തരൂ)$/u.test(phrase))
     return {language:phrase.startsWith('മ') ? 'ml' : 'en',text};

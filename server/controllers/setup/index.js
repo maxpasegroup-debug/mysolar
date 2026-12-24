@@ -173,6 +173,8 @@ export async function putSetupDecisions(req, res) {
         opening_mode: d.opening,
         communications_reviewed: d.communications
       };
+      if (Object.keys(next).every(key => previous[key] === next[key]))
+        return {changed:false, message:'No setup choices changed.'};
       await db.query(
         'INSERT INTO company_setup_choices(company_id,offers_mode,team_mode,opening_mode,communications_reviewed,updated_by) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(company_id) DO UPDATE SET offers_mode=excluded.offers_mode,team_mode=excluded.team_mode,opening_mode=excluded.opening_mode,communications_reviewed=excluded.communications_reviewed,updated_by=excluded.updated_by,updated_at=now()',
         [ctx.companyId, d.offers, d.team, d.opening, d.communications, ctx.userId]
@@ -189,7 +191,8 @@ export async function putSetupDecisions(req, res) {
       });
       return {
         message:
-          'Setup choices saved. No records imported, messages sent, financial entries posted or publication status changed.'
+          'Setup choices saved. No records imported, messages sent, financial entries posted or publication status changed.',
+        changed:true
       };
     })
   );

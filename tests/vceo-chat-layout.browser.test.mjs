@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isolatedApp} from './helpers/isolated-app.mjs';
+import {mockChatModel} from './helpers/vceo-model.mjs';
 import {freePort,waitFor,workspaceBrowser} from './helpers/workspace-browser.mjs';
 
 test('Chat fills the dashboard between the sidebar and the viewport edge',{
@@ -9,6 +10,8 @@ test('Chat fills the dashboard between the sidebar and the viewport edge',{
   const webPort=await freePort();
   const app=await isolatedApp(t,{origin:'http://127.0.0.1:'+webPort,existingCompanyPolicy:true});
   await app.applyMigrations(app.db);
+  const greetings=mockChatModel(t,()=> 'Check your company details before continuing.');
+  process.env.SIA_SETUP_CHAT_ENABLED='false';
   const {as,go,wd,js,click,shot,type}=await workspaceBrowser(t,{
     webPort,api:await app.start(),artifactDirectory:'.verification/chat-layout'
   });
@@ -62,7 +65,21 @@ test('Chat fills the dashboard between the sidebar and the viewport edge',{
   await resize(1600);
   await wd('POST','/goog/cdp/execute',{cmd:'Page.addScriptToEvaluateOnNewDocument',params:{source:`
     const play=HTMLMediaElement.prototype.play;
-    window.intros=[];
+    const request=window.fetch;
+    window.intros=[];window.welcomeText=[];
+    window.fetch=async function(url,options){
+      if (String(url).endsWith('/sia/speech')) {
+        welcomeText.push(JSON.parse(options.body).text);
+        return request('/assets/ummukulsu-welcome.wav');
+      }
+      const response=await request(url,options);
+      if(String(url).endsWith('/api/graphql') && options?.body?.includes('/companies/current/sia/status')){
+        const body=await response.json();
+        Object.assign(body.data.read,{voiceReplies:true,voiceLanguages:['en']});
+        return Response.json(body);
+      }
+      return response;
+    };
     HTMLMediaElement.prototype.play=function(){
       if (this.src.startsWith('blob:')) {
         this.muted=true;
@@ -106,7 +123,9 @@ test('Chat fills the dashboard between the sidebar and the viewport edge',{
   assert.equal(await js("return document.querySelectorAll('.vc-compose .vc-mascot').length"),0);
   await js("window.chatMascot=document.querySelector('.vc-mascot-welcome .vc-mascot')");
   assert.equal(await js("return getComputedStyle(chatMascot.querySelector('.vc-mascot-stance')).animationName"),'vc-welcome-breathe');
-  await waitFor(()=>js("return intros.length===1 && intros[0].paused && intros[0].duration===5"),'five-second welcome ready');
+  await waitFor(()=>js("return intros.length===1 && intros[0].paused && intros[0].duration>0"),'welcome clip ready');
+  assert.equal(await js("return welcomeText[0]"),greetings[0]);
+  assert.equal(await js("return document.querySelector('.vc-suggestions h3').textContent"),greetings[0]);
   assert.equal(await js("return !!document.querySelector('.vc-mascot-welcome button')"),false);
   await click('.vc-suggestions h3');
   await waitFor(()=>js(`
@@ -201,10 +220,10 @@ test('Chat fills the dashboard between the sidebar and the viewport edge',{
   await waitFor(()=>js("return document.querySelector('.vc-mascot-welcome .vc-mascot')===chatMascot"),'mascot returns after clearing the draft');
   await click('.vc-history');
   await check('history-closed',false);
-  const send=async text=>{
+  const send=async (text,expected='.vc-review')=>{
     await type('.vc-compose textarea',text);
     await click('.vc-send[data-ready=true] button');
-    await waitFor(()=>js("return !!document.querySelector('.vc-log article:last-child.vceo .vc-review')"),text);
+    await waitFor(()=>js("return !!document.querySelector('.vc-log article:last-child '+arguments[0])",expected),text);
   };
   await send('hey ummukulsu what id current acount setup status');
   await waitFor(()=>js("return document.querySelector('.vc-bar .vc-mascot[visibility=visible]')===chatMascot && document.querySelectorAll('.vc-mascot').length===1"),'character moves into the header once a conversation starts');
@@ -212,7 +231,7 @@ test('Chat fills the dashboard between the sidebar and the viewport edge',{
   await waitFor(async()=>(await pose()).angle<0,'header mascot looks left');
   await point(true);
   await waitFor(async()=>(await pose()).angle>0,'header mascot looks right');
-  assert.match(await js("return document.querySelector('.vc-log article:last-child').textContent"),/chat-layout.*of 7/);
+  assert.equal(await js("return document.querySelector('.vc-log article:last-child > p').textContent"),'Check your company details before continuing.');
   await send('add customer Anjali with phone 9876543210');
   const count=async()=>Number((await app.db.query('SELECT count(*) FROM company_contacts WHERE company_id=$1',[owner.company.id])).rows[0].count);
   await click('.vc-log article:last-child .vc-review');
@@ -239,9 +258,10 @@ test('Chat fills the dashboard between the sidebar and the viewport edge',{
   await resize(390);
   await waitFor(()=>js("return innerWidth===390 && !document.querySelector('.vceo-sidebar:not([data-drawer])')?.offsetWidth"),'mobile navigation');
   await check('mobile',false);
-  await waitFor(()=>js("return intros.length===3 && !intros[2].paused && !!document.querySelector('.vc-mascot-welcome .vc-mascot-mouth')"),'automatic introduction on a fresh chat');
+  await waitFor(()=>js("return intros.length>=3 && !intros.at(-1).paused && !!document.querySelector('.vc-mascot-welcome .vc-mascot-mouth')"),'automatic introduction on a fresh chat');
+  assert.equal(await js("return welcomeText.at(-1)"),greetings.at(-1));
   await shot('introduction-phone');
-  await waitFor(()=>js("return intros[2].ended && !document.querySelector('.vc-mascot-mouth') && intros.length===3"),'introduction ends once and stays at the greeting');
+  await waitFor(()=>js("return intros.at(-1).ended && !document.querySelector('.vc-mascot-mouth')"),'introduction ends once and stays at the greeting');
   // Sample the idle cycle without sleeping through a second wave.
   const [rest,idle,lift,wave]=await js(`
     const front=document.querySelector('.vc-mascot-welcome .vc-mascot-front');
@@ -275,8 +295,9 @@ test('Chat fills the dashboard between the sidebar and the viewport edge',{
   await app.db.query("UPDATE companies SET lifecycle='pending_review' WHERE id=$1",[owner.company.id]);
   await go('/distributor/vceo');
   await waitFor(()=>js("return !!document.querySelector('.vc-suggestions')"),'pending owner');
-  await send('what is my account setup status');
-  assert.match(await js("return document.querySelector('.vc-log article:last-child').textContent"),/awaiting review/);
+  await send('what is my account setup status','.vc-setup-row');
+  assert.match(await js("return document.querySelector('.vc-log article:last-child.workspace').textContent"),/pending_review/);
+  assert.equal(await js("return !!document.querySelector('.vc-log article:last-child.workspace > p')"),false);
   const founder=app.client();
   await founder.register('chat-layout-founder');
   await app.db.query('UPDATE users SET email_verified_at=now() WHERE id=$1',[founder.user.id]);
@@ -285,6 +306,6 @@ test('Chat fills the dashboard between the sidebar and the viewport edge',{
   await as(founder);
   await go('/distributor/vceo');
   await waitFor(()=>js("return !!document.querySelector('.vc-suggestions')"),'founder chat');
-  await send('what id current acount setup status');
-  assert.match(await js("return document.querySelector('.vc-log article:last-child').textContent"),/Draft business.*step 2 of 6/);
+  await send('what id current acount setup status','.vc-setup-row');
+  assert.match(await js("return document.querySelector('.vc-log article:last-child.workspace .vc-setup-row').textContent"),/Draft business.*2 \/ 6/);
 });

@@ -5,7 +5,7 @@ import {createPortal} from 'react-dom';
 import {Button, Drawer, DrawerBody, DrawerContent, DrawerHeader, Dropdown, DropdownItem,
   DropdownMenu, DropdownSection, DropdownTrigger, Input, Listbox, ListboxItem, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader, Skeleton, Textarea} from '@heroui/react';
 import {ArrowDown, ArrowUp, ArrowUpRight, AudioLines, Boxes, Building2, Check, ChevronDown, ClipboardCheck,
-  Copy, History, Languages, LoaderCircle, MessageSquare, Mic, PanelRightClose, Plus, Radar, Search, SearchX, SlidersHorizontal, Square,
+  Copy, History, Languages, LibraryBig, LoaderCircle, MessageSquare, Mic, PanelRightClose, Plus, Radar, Search, SearchX, SlidersHorizontal, Square,
   Trash2, TrendingUp, Users, Volume2, Wallet, X} from 'lucide-react';
 import {searchChatLanguages} from '../../../shared/chat-languages.js';
 import {ui} from './vceo-copy.js';
@@ -19,10 +19,8 @@ import {MascotJourney} from './vceo-mascot.jsx';
 import {reviewDefaults,reviewLabel} from './vceo-owner-forms.js';
 import {dashboardCommand,workspaceReply} from './vceo-workspace.js';
 import {OwnerAction,OwnerReceipt} from './vceo-owner-action.jsx';
-import {guideReply,registrationReply,setupIntent,setupPromptReply,teamIntent,employeeReview,ownerIntent,ownerResources} from '../../../shared/vceo-owner.js';
-import {assistantReply,assistantTopic,smallTalk} from '../../../shared/vceo-scope.js';
-import {voiceCommand,voiceConfirmations} from '../../../shared/voice-language.js';
-import {conversationReply} from '../../../shared/assistant-conversation.js';
+import {SetupChoices} from './vceo-setup-choices.jsx';
+import {guideReply,registrationReply,setupIntent,teamIntent,employeeReview,ownerIntent,ownerResources} from '../../../shared/vceo-owner.js';
 import {WorkflowLink} from './vceo-views.jsx';
 
 
@@ -61,7 +59,7 @@ function Cottage({paused}) {
   return <canvas className="vc-cottage" width="736" height="736" ref={canvas} aria-hidden="true"/>;
 }
 
-function ChatTools({prompts,prepareQuestion,voice,showMode,companyOnly,setCompanyOnly,busy}) {
+function ChatTools({prompts,prepareQuestion,voice}) {
   const label=ui('Settings')+' · '+ui('Suggested questions');
   const selected=active=>active ? {'aria-current':true,endContent:<Check size={16} aria-hidden="true"/>} : {};
   return <Dropdown placement="top-start" classNames={{content:'vc-tools-menu'}}>
@@ -74,12 +72,6 @@ function ChatTools({prompts,prepareQuestion,voice,showMode,companyOnly,setCompan
         {prompts.map(({prompt,Icon})=><DropdownItem key={prompt} startContent={<Icon size={16}/>}
           onPress={()=>prepareQuestion(prompt)}>{prompt}</DropdownItem>)}
       </DropdownSection>
-      {showMode && <DropdownSection title={ui('Chat mode')} showDivider>
-        <DropdownItem key="ai" startContent={<UmmukulsuAvatar size={20}/>} isDisabled={busy}
-          {...selected(!companyOnly)} onPress={()=>setCompanyOnly(false)}>{ui('Assistant')}</DropdownItem>
-        <DropdownItem key="company" startContent={<Building2 size={16}/>} isDisabled={busy}
-          {...selected(companyOnly)} onPress={()=>setCompanyOnly(true)}>{ui('Company only')}</DropdownItem>
-      </DropdownSection>}
       <DropdownSection title={ui('Voice language')}>
         {voice.canRecord && <DropdownItem key="whisper" {...selected(voice.language==='whisper')}
           onPress={()=>voice.setLanguage('whisper')}>Auto · Recording</DropdownItem>}
@@ -353,8 +345,9 @@ function LanguagePicker({current,onClose,onSelect}) {
   </Modal>;
 }
 
-function Message({account,onComplete,message,allowedPath,voice,followUp,arriving,canTranslate,onTranslate}) {
+function Message({account,base,onComplete,message,allowedPath,voice,followUp,arriving,canTranslate,onTranslate,setupRef}) {
   const owner = message.from === 'owner';
+  const generated = !owner && message.provider==='ummukulsu';
   const [copied,setCopied] = useState(false);
   const [expanded,setExpanded] = useState(false);
   const [translation,setTranslation] = useState(null);
@@ -369,7 +362,7 @@ function Message({account,onComplete,message,allowedPath,voice,followUp,arriving
   const displayedText = translated ? translation.text : message.text;
   const displayedLanguage = translated ? translation.language.code : undefined;
   const approximate = !owner && translated && voice.directLanguages && !voice.directLanguages.includes(displayedLanguage);
-  const preload = Boolean(!owner && (followUp || translated) && displayedText && !translating && !voice.listening);
+  const preload = Boolean(generated && (followUp || translated) && displayedText && !translating && !voice.listening);
   useEffect(()=>{
     if (preload) return voice.warm(displayedText,displayedLanguage);
   },[preload,voice.warm,displayedText,displayedLanguage]);
@@ -420,8 +413,8 @@ function Message({account,onComplete,message,allowedPath,voice,followUp,arriving
 
   return <article className={'vc-message '+message.from} data-arriving={arriving || undefined}>
     <div className="vc-message-line">
-      {!owner && <UmmukulsuAvatar size={26}/>}
-      <strong>{owner ? ui('You') : 'Ummukulsu'}</strong>
+      {generated && <UmmukulsuAvatar size={26}/>}
+      <strong>{owner ? ui('You') : generated ? 'Ummukulsu' : message.tool ? ui('Workspace tools') : ui('Chat history')}</strong>
       {message.source==='Company records' && <small>Company records</small>}
       {message.at && <time dateTime={message.at} title={new Date(message.at).toLocaleString()}>{shortDate(message.at)}</time>}
     </div>
@@ -433,7 +426,13 @@ function Message({account,onComplete,message,allowedPath,voice,followUp,arriving
       <Button size="sm" variant="light" className="vc-link" onPress={()=>showOriginal(!original)}>
         {ui(original ? 'Show translation' : 'Show original')}</Button>
     </div>}
-    {message.text && <p lang={displayedLanguage} dir="auto">{displayedText}</p>}
+    {message.text && <p className={message.setupSummary?'vc-setup-summary':undefined}
+      lang={displayedLanguage || message.review?.language} dir="auto">{displayedText}</p>}
+    {message.setupStatus && <div className="vc-setup-row">
+      <strong>{message.setupStatus.name}</strong>
+      {message.setupStatus.lifecycle && <span>{message.setupStatus.lifecycle}</span>}
+      {message.setupStatus.total && <span>{message.setupStatus.current} / {message.setupStatus.total}</span>}
+    </div>}
     {translationError && <small className="vc-translate-error" role="alert">{translationError}</small>}
     {message.facts?.length>0 && <>
       {message.text && <Button size="sm" variant="light" className="vc-link vc-sources" aria-expanded={expanded}
@@ -444,11 +443,14 @@ function Message({account,onComplete,message,allowedPath,voice,followUp,arriving
     {message.receipt && <OwnerReceipt text={message.receipt}/>}
     {message.pageAction && <Button size="sm" radius="full" className="vc-primary vc-review"
       onPress={message.pageAction.apply}>{message.pageAction.label}</Button>}
-    {message.review && message.fresh && !message.receipt && <OwnerAction account={account} review={message.review}
-      autoOpen={message.autoOpen} requestId={message.fresh} onComplete={text=>onComplete(message.id,text)}/>}
+    {message.review && message.fresh && !message.receipt && (message.review.resource==='setup' && message.review.operation==='decisions'
+      ? <SetupChoices account={account} base={base} review={message.review} answerRef={setupRef}
+        autoOpen={message.autoOpen} onComplete={(receipt,actions,summary)=>onComplete(message.id,receipt,actions,summary || '')}/>
+      : <OwnerAction account={account} review={message.review}
+        autoOpen={message.autoOpen} requestId={message.fresh} onComplete={text=>onComplete(message.id,text)}/>)}
     {message.actions?.length>0 && <div className="vc-links">{message.actions.filter(action=>allowedPath(action.path))
       .map(action=><WorkflowLink key={action.path} {...action}/>)}</div>}
-    {!owner && message.text && <div className="vc-answer-tools">
+    {generated && message.text && <div className="vc-answer-tools">
       {voice.canSpeak && spokenText(displayedText) && <Button isIconOnly radius="full" size="sm" variant="light" data-active={speaking}
         aria-label={ui(speaking?'Stop reading':'Read aloud')} title={ui(speaking?'Stop reading':'Read aloud')}
         isDisabled={Boolean(voice.listening)} onPress={()=>voice.speak(message.id,displayedText,displayedLanguage)}>
@@ -471,7 +473,7 @@ function Message({account,onComplete,message,allowedPath,voice,followUp,arriving
   </article>;
 }
 
-function Conversation({account,onComplete,messages,asking,liveTurn,allowedPath,more,loadEarlier,loading,voice,prepareQuestion,canTranslate,onTranslate}) {
+function Conversation({account,base,onComplete,messages,asking,liveTurn,allowedPath,more,loadEarlier,loading,voice,prepareQuestion,canTranslate,onTranslate,setupRef}) {
   const log = useRef(null);
   const follow = useRef(true);
   const [away,setAway] = useState(false);
@@ -514,17 +516,18 @@ function Conversation({account,onComplete,messages,asking,liveTurn,allowedPath,m
         follow.current = node.scrollHeight-node.clientHeight-node.scrollTop < 48;
         setAway(!follow.current);
       }}>
-      {more && <Button size="sm" className="vc-link vc-earlier" isDisabled={loading || asking} onPress={()=>{
+      {more && <Button size="sm" className="vc-link vc-earlier" isDisabled={Boolean(loading || asking)} onPress={()=>{
         previousHeight.current = log.current.scrollHeight;
         loadEarlier();
       }}>{loading ? <>
         <span className="sr-only" role="status">{ui('Loading chats…')}</span>
         <Skeleton aria-hidden="true" className="vc-chat-skeleton vc-skeleton-earlier"/>
       </> : ui('Earlier messages')}</Button>}
-      {messages.map(message=><Message key={message.id} account={account} onComplete={onComplete} message={message} allowedPath={allowedPath}
+      {messages.map(message=><Message key={message.id} account={account} base={base} onComplete={onComplete} message={message} allowedPath={allowedPath}
         arriving={live && message===latest} canTranslate={canTranslate} onTranslate={onTranslate}
+        setupRef={message===latest ? setupRef : null}
         voice={voice} followUp={latest===message && !voice.listening && !loading ? prepareQuestion : null}/>)}
-      {asking && <PendingReply/>}
+      {asking==='model' && <PendingReply/>}
     </div>
     {away && <Button isIconOnly size="sm" aria-label={ui('Jump to latest')} className="vc-latest" radius="full"
       onPress={()=>log.current.scrollTo({top:log.current.scrollHeight,
@@ -549,14 +552,13 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
   const setupChat = setup || companySetup;
   const translateBase = setup ? '/business/sia' : '/companies/current/sia';
   const base = companySetup ? '/companies/current/setup/sia' : translateBase;
-  const prompts = (inPage ? PAGE_PROMPTS : setupChat ? SETUP_PROMPTS : QUICK_PROMPTS).map(item=>({...item, prompt:ui(item.prompt)}));
   const ownerChat = companySetup ? account.user.emailVerified : canRead && company?.role==='owner';
   const canAsk = setup || (ownerChat && account.session.permissions.includes('sia.read'));
   const [status,setStatus] = useState(null);
   const [attempt,setAttempt] = useState(0);
   const [draft,setDraft] = useState('');
   const [messages,setMessages] = useState([]);
-  const [companyOnly,setCompanyOnly] = useState(false);
+  const [welcomeRevision,setWelcomeRevision] = useState(0);
   const [thread,setThread] = useState(null);
   const [loadMode,setLoadMode] = useState(null);
   const [resumeFailed,setResumeFailed] = useState(false);
@@ -584,31 +586,32 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
     voiceHistoryChanged.current=false;
   }
   const pending = useRef(null);
+  const setupRef = useRef(null);
   const resumed = useRef(false);
   const checking = canAsk && !status;
   const history = Boolean(canAsk && status?.savedChats);
-  const provider = status?.enabled && status.providerAvailable && status.provider==='ummukulsu'
-    ? status.provider : null;
-  const useProvider = Boolean(provider && !companyOnly);
+  const modelChat = Boolean(history && status.enabled && status.providerAvailable && status.provider==='ummukulsu');
   const voice = useVoice(active && !voiceMode,setDraft,setError,account,base,status,
     chatKey+'.'+(thread?.id || ''));
   const recordingMode = voice.language==='whisper';
   const finishVoice = ui(recordingMode ? 'Transcribe recording' : 'Finish voice input');
-  const busy = asking || loading || deleting || Boolean(voice.listening);
-  // Staff may operate their own screen without access to the separate owner
-  // service. No chat history, transcription or provider API is used in this mode.
-  const localWorkspace = Boolean(inPage && canRead && !checking && !history);
-  const setupOnly = !localWorkspace && !checking && !history && !status?.offline && (setup ? account.user.emailVerified :
+  const busy = Boolean(asking || loading || deleting || voice.listening);
+  // Staff may operate the controls on their own screen without owner chat.
+  // These commands return workspace controls, never an assistant message.
+  const localWorkspace = Boolean(inPage && canRead && !checking && !modelChat && !status?.offline);
+  const setupOnly = !localWorkspace && !checking && !modelChat && !status?.offline && (setup ? account.user.emailVerified :
     company?.role==='owner' && account.session.permissions.includes('company.setup.read'));
-  const setupTranslation = setupOnly && account.user.emailVerified && companySetup;
+  const prompts = (inPage ? PAGE_PROMPTS : setupOnly ? SETUP_PROMPTS.slice(0,2) :
+    setupChat ? SETUP_PROMPTS : QUICK_PROMPTS).map(item=>({...item,prompt:ui(item.prompt)}));
   const suggestions = prompts.slice(0,4);
-  const available = history || setupOnly || localWorkspace;
+  const available = modelChat || setupOnly || localWorkspace;
   const ready = Boolean(available && draft.trim() && !busy);
   const atInput = Boolean((available || checking) && !voice.listening &&
     (voice.speaking || (writing && draft.trim())));
 
   function newChat() {
     resumed.current = true;
+    setWelcomeRevision(n=>n+1);
     setResumeFailed(false);
     voice.silence();
     setMessages([]);
@@ -686,8 +689,6 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
         if (result.savedChats && !inPage && !resumed.current) openChat('latest');
       })
       .catch(error=>{
-        // Disabled setup chat can still use the local guide. A failed connection
-        // should offer a retry before accepting another question.
         if (!controller.signal.aborted) setStatus({offline:error.code!=='SIA_UNAVAILABLE'});
       });
     return ()=>{
@@ -722,14 +723,18 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
     }
   },[preset]);
 
-  function completed(id,receipt) {
-    setMessages(prev=>prev.map(m=>m.id===id?{...m,receipt}:m));
+  function completed(id,receipt,actions,summary) {
+    // Replace the pre-save snapshot in the live card. Reset its translation,
+    // copy and voice controls so they cannot replay the previous checklist.
+    if (summary!==undefined && voice.speaking===id) voice.silence();
+    setMessages(prev=>prev.map(m=>m.id===id?{...m,receipt,actions:actions??m.actions,
+      ...(summary!==undefined && {id:id+'-reviewed',setupSummary:true,text:summary})}:m));
     if (inPage) setPageChanged(true);
   }
 
   function answer(reply,requestId,text,at,turn) {
     const review=reply.review && {...reply.review,userId:account.user.id,defaults:reviewDefaults(reply.review,text)};
-    setMessages(prev=>[...prev,{...reply,id:requestId+'-reply',from:'vceo',at,
+    setMessages(prev=>[...prev,{...reply,id:requestId+'-reply',from:reply.tool?'workspace':'vceo',at,
       ...(review && {fresh:requestId,review})}]);
     if (!turn || !review || !reviewLabel(review)) return reply;
     return {...reply,pageAction:{label:reviewLabel(review),apply:()=>{
@@ -741,6 +746,10 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
     if (turn && (!available || loading || deleting || (pending.current && !pending.current.signal.aborted))) throw new Error('Chat is busy. Try again.');
     if (!turn && (!ready || pending.current)) return;
     const text=(turn ? spoken : draft).trim();
+    if (!turn && setupRef.current?.(text)) {
+      setError('');setDraft('');voice.silence();
+      return;
+    }
     const at=new Date().toISOString();
     const requestId=crypto.randomUUID();
     const owner={id:requestId,from:'owner',text,at};
@@ -753,7 +762,7 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
     pending.current=controller;
     const reduced = Boolean(turn) || matchMedia('(prefers-reduced-motion: reduce)').matches;
     setLiveTurn(reduced ? null : requestId);
-    setAsking(true);
+    setAsking('tool');
     setMessages(prev=>[...prev,owner]);
     try {
       const [path,search]=(window.SolarNavigation || window.location).hash.slice(1).split('?');
@@ -761,59 +770,50 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
       const resource=page.get('kind'),id=page.get('id');
       const pageRecord=inPage && path==='/distributor/record' && Object.hasOwn(ownerResources,resource)
         && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id) ? {resource,id} : null;
-      const switchLanguage=turn && (localWorkspace || setupOnly) && voiceCommand(text);
-      if (switchLanguage) return answer({text:voiceConfirmations[switchLanguage.language],source:'MY SOLAR'},requestId,text,at,turn);
-      if (setupOnly || localWorkspace) {
-        const previous=messages.at(-1);
-        const language=turn ? voiceLanguage : previous?.conversationLanguage;
-        const chat=conversationReply(text,{language,subject:previous?.subject});
-        if (chat) return answer({text:chat.text,source:'MY SOLAR',subject:chat.subject,
-          conversationLanguage:turn ? undefined : chat.language || language},requestId,text,at,turn);
-      }
-      const subject=assistantTopic(text,messages.at(-1)?.subject);
-      if ((setupOnly || localWorkspace) && subject) {
-        return answer({...assistantReply(subject,text,voiceLanguage),subject},requestId,text,at,turn);
-      }
-      const social=(setupOnly || localWorkspace) && smallTalk(text);
-      if (social) return answer({text:social,source:'MY SOLAR'},requestId,text,at,turn);
-      const team=(setupOnly || localWorkspace) && teamIntent(text);
-      if (['add','draft'].includes(team?.kind) && company?.role==='owner' &&
-          company.status!=='suspended' && account.session.permissions.includes('members.manage')) {
-        return answer({text:'Review the employee details and access before saving.',
-          review:employeeReview(company.id,team)},requestId,text,at,turn);
-      }
-      const command=!setupOnly && !companySetup && !subject && dashboardCommand(account,text,inPage);
+      // These controls are resolved from the signed-in page, never from
+      // generated words. Form values and page contents remain in the browser.
+      const command=!setupChat && dashboardCommand(account,text,inPage);
       if (command || localWorkspace) {
-        const reply=command || await workspaceReply(account,text,controller.signal,messages.at(-1)?.match,pageRecord);
+        const result=command || await workspaceReply(account,text,controller.signal,messages.at(-1)?.match,pageRecord);
         if (controller.signal.aborted) return;
-        if (reply.pageAction) {
-          const {apply,label,manual}=reply.pageAction;
-          reply.pageAction={label,manual,apply:()=>{
+        if (!result) throw Object.assign(new Error('Page and record commands only. Chat is unavailable.'),{code:'TOOLS_ONLY'});
+        if (result.pageAction) {
+          const {apply,label,manual}=result.pageAction;
+          result.pageAction={label,manual,apply:()=>{
             try {apply();onReturn?.();}
             catch (error) {setError(error.message);}
           }};
         }
-        return answer(reply,requestId,text,at,turn);
+        return answer({...result,tool:true},requestId,text,at,turn);
       }
       if (setupOnly) {
-        const tip=setupPromptReply(text);
-        if (tip) return answer(tip,requestId,text,at,turn);
-        const intent=setupIntent(text);
+        const intent=setupIntent(text) || teamIntent(text) || ownerIntent(text);
+        if (['add','draft'].includes(intent?.kind) && company?.role==='owner' &&
+            company.status!=='suspended' && account.session.permissions.includes('members.manage')) {
+          return answer({tool:true,review:employeeReview(company.id,intent)},requestId,text,at,turn);
+        }
+        if (!['setup','team','add','draft'].includes(intent?.kind) && intent?.resource!=='employees')
+          throw Object.assign(new Error('Setup controls only. Chat is unavailable.'),{code:'TOOLS_ONLY'});
         const data=await account.api(setup?'/auth/setup-draft':'/companies/current/setup/guide','GET',undefined,{signal:controller.signal});
         if (controller.signal.aborted) return;
-        const reply=setup?registrationReply(data.draft,team||intent||ownerIntent(text)||{}):guideReply(data,intent?.change);
-        return answer(reply,requestId,text,at,turn);
+        const {review,actions}=setup?registrationReply(data.draft,intent):guideReply(data,intent.change);
+        // The tools-only view has no writer. Render raw status and navigation,
+        // never a simulated chat response or a model-dependent questionnaire.
+        const setupStatus=setup ? {name:data.draft?.fields?.name,
+          ...(data.draft?.flowVersion===3 && {current:data.draft.step+1,total:6})} :
+          {name:data.company.name,lifecycle:data.company.lifecycle,current:data.guide.completed,total:data.guide.total};
+        return answer({tool:true,setupStatus,actions,review:review?.operation==='decisions'?undefined:review},requestId,text,at,turn);
       }
-      const request = account.api(base+'/messages','POST',{
-        requestId,prompt:text,tool:setupChat?'setup':'business',input:{},useProvider,
+      setAsking('model');
+      const result = await account.api(base+'/messages','POST',{
+        requestId,prompt:text,tool:setupChat?'setup':'business',input:{},useProvider:true,expectedProvider:'ummukulsu',
         ...(pageRecord && !setupChat && {pageRecord}),
         ...(turn ? {voiceMode:true,voiceLanguage} : {}),
-        ...(useProvider ? {expectedProvider:provider} : {}),
         conversationId:thread?.id || requestId
       },{signal:controller.signal});
-      const [result] = await Promise.all([request,reduced ? null : new Promise(resolve=>setTimeout(resolve,650))]);
       if (controller.signal.aborted) return;
-      if (!result.reply || !result.conversationId) throw new Error('Missing saved reply');
+      if (result.reply?.provider!=='ummukulsu' || !result.reply.text?.trim() || !result.conversationId)
+        throw new Error('Missing generated reply');
       resumed.current=true;
       setThread({id:result.conversationId,more:thread?.more});
       // Refresh the covered history list once when the conversation ends.
@@ -847,10 +847,10 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
 
   const opening=loadMode==='opening' || (checking && !messages.length);
   const showWelcome=!opening && !messages.length;
-  const intro=useWelcomeIntro(welcome,!inPage && active && showWelcome && available,
-    !voiceMode && !busy && !drawer && !draft.trim() && !voice.speaking);
+  const intro=useWelcomeIntro({account,base,status,welcome,revision:welcomeRevision,
+    visible:active && showWelcome && modelChat && !resumeFailed && !error,
+    idle:!inPage && !voiceMode && !busy && !drawer && !draft.trim() && !voice.speaking});
   if (!active) return null;
-  const name=account.person().name.trim().split(/\s+/)[0];
   const expanded=compact ? drawer : rail;
   function closeHistory() {
     if (compact) return setDrawer(false);
@@ -862,6 +862,9 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
     onPriorities={canRead && selectView ? ()=>selectView('priorities') : null} tools={canRead && allowedPath('/sia')}/>;
   return <>
     {createPortal(<div className="vc-chat-header">
+      {!inPage && selectView && canRead && ownerChat && canAsk &&
+        <Button isIconOnly variant="light" className="vc-doc-shortcut" aria-label={ui('Document library')} title={ui('Document library')}
+          onPress={()=>selectView('documents')}><LibraryBig size={18} aria-hidden="true"/></Button>}
       {!inPage && <Button isIconOnly variant="light" aria-expanded={expanded} aria-label={ui('Chat history')} title={ui('Chat history')}
         ref={historyTrigger} aria-controls={compact ? undefined : historyId} aria-haspopup={compact ? 'dialog' : undefined}
         className="vc-history" onPress={()=>compact ? setDrawer(value=>!value) : setRail(value=>!value)}>
@@ -876,9 +879,9 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
           <ChatAnimation kind="opening"/>
           <span className="sr-only">{ui('Opening chat…')}</span>
         </div> :
-          messages.length ? <Conversation account={account} messages={messages}
+          messages.length ? <Conversation account={account} base={base} messages={messages} setupRef={setupRef}
             onComplete={completed} asking={asking} liveTurn={liveTurn} allowedPath={allowedPath}
-            voice={voice} prepareQuestion={prepareQuestion} canTranslate={Boolean(setupTranslation || status?.translationAvailable)}
+            voice={voice} prepareQuestion={prepareQuestion} canTranslate={Boolean(status?.translationAvailable)}
             onTranslate={(text,language,signal)=>account.api(translateBase+'/translate','POST',{text,language},{signal})}
             more={thread?.more} loading={loading} loadEarlier={()=>openChat(thread.id,messages[0].id)}/> :
           <div className="vc-suggestions vc-scroll">
@@ -887,10 +890,11 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
                 <Cottage paused={atInput || voiceMode || drawer}/>
                 <div className="vc-mascot-slot" aria-hidden="true" ref={welcome}/>
               </div>}
-              <h3>{inPage ? <bdi>{document.querySelector('#main h1')?.textContent || account.person().role}</bdi>
-                : <>{ui('Hello')}{name && <>, <bdi>{name}</bdi></>}</>}</h3>
-              <p>{inPage ? 'Ask about your work or tell me which field to fill.' :
-                setupOnly?'Company setup only. These questions aren’t saved.':ui('How can I help today?')}</p>
+              {modelChat ? <h3 aria-live="polite" lang={intro.language} dir="auto">
+                {intro.loading ? <Skeleton className="vc-chat-skeleton vc-greeting-loading"/> : intro.text}
+              </h3> : available && <h3>{localWorkspace ?
+                <bdi>{document.querySelector('#main h1')?.textContent || account.person().role}</bdi> : ui('Setup status')}</h3>}
+              {available && !modelChat && <p role="status">{ui('Workspace tools')} · {ui('Chat unavailable')}</p>}
               <div className="vc-prompts">
                 {suggestions.map(({label,prompt,Icon})=>
                   <Button key={label} isDisabled={!available || busy} className="vc-link" title={prompt} onPress={()=>prepareQuestion(prompt)}>
@@ -917,7 +921,7 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
             {canAsk ? <Button size="sm" className="vc-link" onPress={()=>setAttempt(n=>n+1)}>{ui('Try again')}</Button>
               : <WorkflowLink label="Open dashboard" path="/distributor/dashboard"/>}
           </div> : <>
-          <form className="vc-compose" data-listening={Boolean(voice.listening)} data-sending={asking}
+          <form className="vc-compose" data-listening={Boolean(voice.listening)} data-sending={Boolean(asking)}
             data-reading={Boolean(voice.speaking)}
             onSubmit={e=>{e.preventDefault();submit();}}
             onKeyDown={event=>{if(event.key==='Escape' && voice.listening) voice.cancel();}}>
@@ -925,10 +929,9 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
               <div ref={landing} className="vc-mascot-slot"/>
             </div>
             <div className="vc-write-bar">
-              {!voice.listening && <ChatTools prompts={prompts} prepareQuestion={prepareQuestion} voice={voice}
-                showMode={provider && !setupChat} companyOnly={companyOnly} setCompanyOnly={setCompanyOnly} busy={busy}/>}
-              <Textarea ref={field} aria-label={ui('Message Ummukulsu…')} onFocusChange={setWriting}
-                isReadOnly={Boolean(voice.listening)} placeholder={ui(voice.listening?'Speak now…':'Message Ummukulsu…')}
+              {!voice.listening && <ChatTools prompts={prompts} prepareQuestion={prepareQuestion} voice={voice}/>}
+              <Textarea ref={field} aria-label={ui(modelChat?'Message Ummukulsu…':'Workspace tools')} onFocusChange={setWriting}
+                isReadOnly={Boolean(voice.listening)} placeholder={ui(voice.listening?'Speak now…':modelChat?'Message Ummukulsu…':'Workspace tools')}
                 minRows={1} maxRows={4} maxLength={1200}
                 value={draft} onValueChange={setDraft} classNames={{base:'vc-editor',inputWrapper:'vc-field',input:'!outline-none'}}
                 onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();submit();}}}/>
@@ -948,10 +951,10 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
                   <Button type="button" isIconOnly size="sm" variant="light" className="vc-round vc-mic"
                     aria-label={ui('Start voice input')} title={ui('Start voice input')+' · '+(voice.language==='ml-IN'?'മലയാളം':'English')} isDisabled={busy || !available}
                     onPress={()=>voice.start(draft)}><Mic size={20}/></Button>
-                  <Button type="button" isIconOnly radius="full" className="vc-round vc-voice-mode-trigger"
+                  {modelChat && <Button type="button" isIconOnly radius="full" className="vc-round vc-voice-mode-trigger"
                     aria-label={ui('Voice mode')} aria-describedby="vc-call-description"
                     title={ui('Voice mode')+' · Auto'} isDisabled={busy || !available}
-                    onPress={()=>{voice.silence();setVoiceMode(true);}}><AudioLines size={21}/></Button>
+                    onPress={()=>{voice.silence();setVoiceMode(true);}}><AudioLines size={21}/></Button>}
                   <span id="vc-call-description" className="sr-only">Opens the microphone for hands-free chat.
                     {status?.voiceTranscriber==='whisper' ? ' The MY SOLAR server transcribes your speech.' :
                       ' Live dictation requires on-device speech support.'}
@@ -973,9 +976,9 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
       {!inPage && (compact ? archive : <aside id={historyId} className="vc-panel vc-archive-panel" aria-label={ui('Chat history')}
         data-open={rail} aria-hidden={!rail} inert={!rail}>{archive}</aside>)}
     </div>
-    {voiceMode && available ?
+    {voiceMode && modelChat ?
       <VoiceMode key={chatKey} account={account} base={base} status={status} chatKey={chatKey}
-        allowTranslation={(useProvider || companySetup) && status?.translationAvailable}
+        allowTranslation={status?.translationAvailable}
         onQuestion={submit} onClose={closeVoiceMode}/> :
       !inPage && <MascotJourney headingHost={headingHost} landing={landing} field={field} atInput={atInput}
         welcome={showWelcome ? welcome : null} onPortrait={intro.setPortrait}

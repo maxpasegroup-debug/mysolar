@@ -1,0 +1,26 @@
+.vc-panel.pilot{display:grid;gap:16px;min-width:0;overflow-wrap:anywhere}
+.pilot :is(.pilot-row,.pilot-row small){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pilot .pilot-head h2{margin:0}
+.pilot .pilot-head>svg{color:var(--dashboard-action)}
+.pilot .pilot-mode{margin-inline-end:auto;background:var(--dashboard-accent);color:var(--dashboard-ink);padding:5px 10px;border-radius:30px;font-size:.76rem;font-weight:600}
+.pilot .pilot-mode[data-paused=true],.pilot .pilot-field,.pilot .pilot-item,.pilot .pilot-numbers>div{background:var(--dashboard-tile)}
+.pilot .pilot-edit,.pilot .pilot-run,.pilot .pilot-item,.pilot .pilot-outlook{display:grid;min-width:0;gap:10px}
+.pilot .pilot-item,.pilot .pilot-numbers>div{border-radius:var(--dashboard-tile-radius);padding:14px}
+.pilot .pilot-edit>.vc-primary{justify-self:start}
+.pilot .pilot-numbers,.pilot .pilot-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px}
+.pilot .pilot-numbers>div:first-child{background:var(--dashboard-accent)}
+.pilot .pilot-numbers strong{display:block;font-size:1.55rem;letter-spacing:-.04em}
+.pilot .pilot-outlook h3{margin:5px 0 0}
+.pilot .pilot-outlook .pilot-row,.pilot .pilot-run{font-size:.875rem}
+.pilot .pilot-run{margin:0;align-self:start;padding-top:6px}
+.pilot .pilot-item .vc-link{background:var(--dashboard-paper);max-width:100%;text-align:start}
+.pilot .pilot-item>.pilot-row:empty{display:none}
+.pilot .pilot-field{border:0;box-shadow:none}
+body.solar-dashboard-screen #app .pilot .pilot-field :is(input,textarea){background:transparent;border:0;min-height:0;padding:0;box-shadow:none;outline:0;color:var(--dashboard-ink);font-size:.875rem}
+body.solar-dashboard-screen #app .pilot .pilot-field input{height:1.4rem}
+body.solar-dashboard-screen #app .pilot .pilot-field:focus-within{outline:2px solid var(--dashboard-action);outline-offset:2px}
+.pilot .pilot-field:is(:has(:focus-visible),[data-focus-visible=true]),.pilot :is(button,a):focus-visible{outline:2px solid var(--dashboard-action);outline-offset:3px}
+.pilot .pilot-field :is(input,textarea):focus{outline:none;box-shadow:none}
+.pilot [role=alert]{font-weight:600;color:var(--dashboard-ink)}
+@media(max-width:620px){.pilot .pilot-numbers{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pilot .pilot-numbers>div{padding:10px;display:flex;flex-direction:column;justify-content:space-between}.pilot .pilot-numbers small{font-size:.71rem}.pilot .pilot-item{padding:10px}}
+@media(prefers-reduced-motion:reduce){.pilot *{animation:none!important;transition:none!important}}

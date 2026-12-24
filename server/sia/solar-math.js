@@ -19,21 +19,10 @@ const pricing=/\b(?:per\s*(?:watt|w)|price\/w|cost\/w)\b|₹\s*\/\s*w\b|വാ�
 const quote=/\b(?:quotes?|quotations?|compare|difference|costs?|prices?)\b|ക്വട്ടേഷൻ|വില|വ്യത്യാസം/u;
 const dayRate=/kwh\s*(?:every day|daily|per day|a day|\/day)\b|\bdaily\s+(?:target\s+(?:of )?)?\d|ദിവസവും|പ്രതിദിനം|ദിവസേന/u;
 const multipliers={lakh:100000n,lac:100000n,crore:10000000n,thousand:1000n,k:1000n};
-const clarify={
-  units:['Please give one value per quantity, with units. For example, tell me the panel count and watts per panel.',
-    'ഓരോ അളവിനും യൂണിറ്റ് സഹിതം ഒരു വില നൽകൂ. ഉദാഹരണമായി പാനലുകളുടെ എണ്ണവും ഓരോ പാനലിന്റെ വാട്ടും പറയാം.'],
-  sun:['How many peak sun hours per day should I use? Daylight hours alone won’t tell me the solar output.',
-    'ദിവസം എത്ര പീക്ക് സൺ അവേഴ്സ് കണക്കാക്കണം? പകൽ സമയത്തിന്റെ ദൈർഘ്യം മാത്രം പോരാ.'],
-  period:['Is that energy for one day or a longer period? Please include the number of days with the kWh target.',
-    'ഇത് ഒരു ദിവസത്തേക്കുള്ള ഊർജമാണോ? എത്ര ദിവസത്തേക്കാണെന്ന് kWh ലക്ഷ്യത്തോടൊപ്പം പറയാമോ?'],
-  panel:['What’s the watt rating of each panel? I need it to work out the panel count.',
-    'ഓരോ പാനലിന്റെയും വാട്ട് എത്രയാണ്? എണ്ണം കണക്കാക്കാൻ അത് വേണം.'],
-  losses:['Please give the total loss percentage, from zero up to but below one hundred. I can’t treat other percentages as losses.',
-    'ആകെ നഷ്ടം എത്ര ശതമാനമാണെന്ന് പറയാമോ? അത് പൂജ്യം മുതൽ നൂറിൽ താഴെ വരെയാകണം.'],
-  quote:['Please pair each quote total in rupees with its panel capacity in kW. I can compare the price per watt.',
-    'ഓരോ ക്വട്ടേഷന്റെയും തുക രൂപയിലും പാനലുകളുടെ മൊത്തം ശേഷി kW ലും പറയാമോ?']
+const missing={
+  units:'quantity and units',sun:'peak sun hours per day',period:'energy period in days',
+  panel:'watts per panel',losses:'total loss percentage',quote:'quote total in INR and capacity in kW'
 };
-
 function readNumbers(text) {
   const values=[];
   for(const match of text.matchAll(/\d+(?:,\d+)*(?:\.\d+)?/gu)){
@@ -70,7 +59,7 @@ export function solarProblem(prompt,language) {
   if(!perWatt && !perKw && !(money && quote.test(text)) &&
       !(solar && (count || hours || energy || (hasPanels && /\d\s*(?:wp?\b|watts?\b|വാട്ട്)/u.test(text)))))return null;
   const ml=language==='ml' || (!language && /\p{Script=Malayalam}/u.test(text));
-  const ask=key=>({question:clarify[key][ml?1:0]});
+  const ask=key=>({missing:key,quantity:missing[key]});
   if(/\b(?:months?|monthly|annual|annually|years?|yearly|weeks?|weekly)\b|മാസം|വർഷം/u.test(text) && !perKw)return ask('period');
   const entries=readNumbers(text);
   if(!entries?.length)return ask(money?'quote':'units');
@@ -125,13 +114,13 @@ const missingUnit={
 };
 
 export function resumeCalculation(prompt,last,language) {
-  if(!last?.question || !last.answer)return null;
+  if(!last?.question || !last.missing)return null;
   const answer=prompt.toLowerCase().trim().replace(/\s+/gu,' ').match(/^\d+(?:\.\d{1,3})?\s*(.+?)[.!]?$/u);
   if(!answer)return null;
-  const key=Object.keys(missingUnit).find(k=>clarify[k].includes(last.answer) && missingUnit[k].test(answer[1]));
+  const key=Object.keys(missingUnit).find(k=>last.missing===k && missingUnit[k].test(answer[1]));
   if(!key)return null;
   const prior=solarProblem(last.question,language);
-  if(!clarify[key].includes(prior?.question))return null;
+  if(prior?.missing!==key)return null;
   const combined=solarProblem(last.question+' '+prompt,language);
   return combined?.problems ? combined : null;
 }
@@ -182,42 +171,12 @@ export function verifiedAnswer(task,result){
   if(!result || Object.keys(result).length!==1 || !Array.isArray(result.ratios) ||
      result.ratios.length!==task.problems.length)throw new Error('invalid_selection');
   const values=task.problems.map((problem,i)=>checkRatio(problem,result.ratios[i]));
-  const {goal,inputs:x}=task.problems[0], ml=task.ml;
-  const value=format(values[0]);
-  const power=x.kw ? x.kw+' kW' : x.panels+' × '+x.watts+' W';
-  const scope=ml?'ഉപകരണങ്ങൾ, നികുതി, ഇൻസ്റ്റലേഷൻ, വാറന്റി എന്നിവയും താരതമ്യം ചെയ്യുക.':
-    'Check whether both offers include the same equipment, tax, installation and warranty.';
-  if(goal==='difference')return ml ? 'രണ്ട് ക്വട്ടേഷനുകളുടെയും വ്യത്യാസം ₹'+value+' ആണ്. '+scope :
-    'The two quoted totals differ by ₹'+value+'. '+scope;
-  if(goal==='perWatt'){
-    const lines=values.map((pair,i)=>{
-      const input=task.problems[i].inputs;
-      const name=values.length===2 ? (i===0?'A · ':'B · ') : '';
-      const watts=input.kw ? format([scaled(input.kw),1n]) : format([scaled(input.panels)*scaled(input.watts),S*S]);
-      return name+'₹'+input.price+' ÷ '+watts+' W → ₹'+format(pair,4)+'/W';
-    });
-    if(values.length===2)lines.push(scope);
-    return lines.join('\n');
-  }
-  if(goal==='yield')return ml ? 'ആ കാലയളവിലെ സ്പെസിഫിക് യീൽഡ് '+value+' kWh/kWp ആണ്.' :
-    'Specific yield is '+value+' kWh/kWp for that period. I divided '+x.kwh+' kWh by the rated capacity ('+power+').';
-  if(goal==='kw' && !x.sun)return power+' = '+format(values[0],6)+' kWp. '+(ml?
-    'ഇത് പാനലുകളുടെ ആകെ റേറ്റഡ് ശേഷിയാണ്.':'That’s the combined panel rating. Actual output varies with conditions.');
-  let answer;
-  if(goal==='panels'){
-    const rating=format([values[0][0]*scaled(x.watts),S*1000n],6);
-    answer=ml ? x.watts+' W വീതമുള്ള '+value+' പാനലുകളുടെ ആകെ ശേഷി '+rating+' kWp ആണ്.' :
-      value+' panels rated at '+x.watts+' W each give '+rating+' kWp. I rounded the panel count up to reach your target.';
-  }else if(goal==='kwh'){
-    answer=ml ? 'ഏകദേശം '+value+' kWh ലഭിക്കാം.' : 'That works out to about '+value+' kWh from '+power+'.';
-  }else{
-    answer=ml ? 'കണക്കനുസരിച്ച് ഏകദേശം '+value+' kWp വേണം.' :
-      'The estimated panel capacity for '+x.kwh+' kWh is about '+value+' kWp.';
-  }
-  if(x.sun){
-    const assumptions=ml ? x.days+' ദിവസം, ദിവസവും '+x.sun+' പീക്ക് സൺ അവേഴ്സ്, '+x.loss+'% നഷ്ടം എന്ന കണക്കിലാണ്.' :
-      'I used '+x.sun+' peak sun hours per day for '+x.days+(Number(x.days)===1?' day':' days')+' and '+x.loss+'% losses.';
-    answer+=' '+assumptions;
-  }
-  return answer+' '+(ml?'സൈറ്റ് പരിശോധിച്ച് ഡിസൈൻ ഉറപ്പാക്കണം.':'This is a planning estimate. Have the installer verify the design on site.');
+  const units={difference:'₹',perWatt:'₹/W',yield:'kWh/kWp',kw:'kWp',kwh:'kWh',panels:'panels'};
+  return values.map((ratio,i)=>{
+    const {goal,inputs}=task.problems[i];
+    const value=format(ratio,goal==='perWatt'?4:goal==='kw'&&!inputs.sun?6:3);
+    const result=goal==='perWatt'?'₹'+value+'/W':goal==='difference'?'₹'+value:value+' '+units[goal];
+    return {inputs,result,...(inputs.sun && {estimate:true}),
+      ...(goal==='panels' && {capacity:format([ratio[0]*scaled(inputs.watts),S*1000n],6)+' kWp'})};
+  });
 }

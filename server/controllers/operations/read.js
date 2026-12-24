@@ -229,8 +229,8 @@ export async function getRecordByKindById(req, res) {
       const b = new c.Bindings();
       result.history = await c.paged(
         db,
-        'e.action,e.notes,e.metadata,e.customer_visible,e.created_at,u.display_name AS actor_name',
-        'FROM operations_events e JOIN users u ON u.id=e.actor_id',
+        "e.action,e.notes,e.metadata,e.customer_visible,e.created_at,coalesce(u.display_name,'Ummukulsu AI') AS actor_name",
+        'FROM operations_events e LEFT JOIN users u ON u.id=e.actor_id',
         `e.company_id=${b.add(ctx.companyId)} AND e.record_type=${b.add(kind)} AND e.record_id=${b.add(row.id)}`,
         b,
         q.page,

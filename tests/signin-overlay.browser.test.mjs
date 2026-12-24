@@ -32,17 +32,21 @@ test('guest sign-in keeps the landing page and never renders workspace navigatio
     await waitFor(()=>js(`
       const section=document.querySelector('#lp-sia');
       return section.querySelector('.lp-sia-mascot').naturalWidth && document.fonts.status==='loaded'
-        && getComputedStyle(section.querySelector('.lp-sia-reply')).opacity==='1';
+        && getComputedStyle(section.querySelector('.lp-sia-ask')).opacity==='1';
     `),'owner assistant portrait and chat');
     await shot('assistant-'+width);
-    for (const [topic,reply] of [['Today','Kottooli'],['Customers','Anjali'],['Invoices','₹12,500']]){
+    for (const [topic,question] of [['Today','site visits'],['Customers','new solar customer'],['Invoices','solar invoice']]){
       await press(topic,'.lp-sia-topics ');
       await waitFor(()=>js(`
         const selected=document.querySelectorAll('.lp-sia-examples [aria-pressed=true]');
         return selected.length===1 && selected[0].textContent===arguments[0]
-          && document.querySelector('.lp-sia-reply')?.textContent.includes(arguments[1]);
-      `,topic,reply),topic+' example conversation');
+          && document.querySelector('.lp-sia-ask')?.textContent.includes(arguments[1])
+          && !document.querySelector('.lp-sia-reply');
+      `,topic,question),topic+' example question');
     }
+    await click('.lp-sia-send');
+    await waitFor(()=>js("return !!document.querySelector('.lp-sia-exchange small[role=status]')"),'disabled assistant status');
+    assert.ok(await js("return !document.querySelector('.lp-sia-reply')"));
     await js("window.dashboardLink=document.querySelector('.lp-sia-action')");
     await click('.lp-sia-action');
     await checkLogin('business');

@@ -16,11 +16,12 @@ import {UmmukulsuAvatar} from './ummukulsu-avatar.jsx';
 import {ui} from './vceo-copy.js';
 import {useInterfaceLanguage} from './interface-language.js';
 import {VceoChat} from './vceo-chat.jsx';
-import {AutomationView, BusinessPulse, RecordView, ReportsView, VIEWS, WorkspaceSettings} from './vceo-views.jsx';
+import {AutomationView, BusinessPulse, RecordView, ReportsView, VIEWS, workspaceViews, WorkspaceSettings} from './vceo-views.jsx';
+import {DocumentLibrary} from './vceo-documents.jsx';
 
 const EMPTY_SNAPSHOT = {kpis: [], team: [], attention: [], groups: [], events: [], hasDashboard: false};
 const SHORTCUTS = VIEWS.filter(item => item.shortTitle);
-const TOOLS = VIEWS.filter(item => item.key !== 'chat');
+const TOOLS = VIEWS.filter(item => !['chat','documents'].includes(item.key));
 function canReadWorkspace(account) {
   const company=account.activeCompany;
   return company?.lifecycle==='active' && account.session.permissions.includes('workspace.read')
@@ -148,6 +149,7 @@ export function OwnerNavigation({view,selectView,children}) {
   useInterfaceLanguage();
   const account = window.Account;
   const tool = TOOLS.find(item=>item.key===view);
+  const documents = workspaceViews(account).find(item=>item.key==='documents');
   const toolsLabel = ui('Ummukulsu tools');
   function open(key) {
     if (selectView) selectView(key);
@@ -159,6 +161,10 @@ export function OwnerNavigation({view,selectView,children}) {
         title={ui('Talk to Ummukulsu')} aria-current={view==='chat'?'page':undefined} onPress={()=>open('chat')}>
         <UmmukulsuAvatar className="icon"/><span>{ui('Talk to Ummukulsu')}</span>
       </Button>
+      {documents && <Button variant="light" className="nav-item solar-button"
+        title={ui(documents.title)} aria-current={view==='documents'?'page':undefined} onPress={()=>open('documents')}>
+        <documents.Icon className="icon" aria-hidden="true"/><span>{ui(documents.title)}</span>
+      </Button>}
       <SidebarGroup className="vc-tools-group" title={toolsLabel} current={tool?.key}
         summary={<><BrainCog className="icon" aria-hidden="true"/><span>{toolsLabel}</span></>}>
         {TOOLS.map(({key,title,Icon})=>
@@ -182,15 +188,16 @@ export function VceoPanel({host, headingHost, shortcutHost, closeMenu,initialVie
   useInterfaceLanguage();
   const account = window.Account;
   const company = account.activeCompany;
+  const views = workspaceViews(account);
   const preferenceKey = 'mysolar.vceo.home.' + account.user.id + '.' + (company?.id || 'setup');
   const [home, setHome] = useState(() => {
     try {
       const saved = localStorage.getItem(preferenceKey);
-      if (VIEWS.some(item => item.key === saved)) return saved;
+      if (views.some(item => item.key === saved)) return saved;
     } catch { /* Browser storage is optional. */ }
     return 'chat';
   });
-  const [view, setView] = useState(() => VIEWS.some(item=>item.key===initialView) ? initialView : home);
+  const [view, setView] = useState(() => views.some(item=>item.key===initialView) ? initialView : home);
   const [chatPreset, setChatPreset] = useState(null);
   const [snapshot, setSnapshot] = useState(EMPTY_SNAPSHOT);
   const [error, setError] = useState('');
@@ -252,6 +259,7 @@ export function VceoPanel({host, headingHost, shortcutHost, closeMenu,initialVie
         onRetry={error ? ()=>{setError('');setAttempt(n=>n+1);} : undefined}/>}
       <VceoChat active={view==='chat'} account={account} canRead={canRead} allowedPath={allowedPath}
         key={preferenceKey} headingHost={headingHost} preset={chatPreset} selectView={selectView}/>
+      {view==='documents' && views.some(item=>item.key==='documents') && <DocumentLibrary account={account} key={preferenceKey+".documents"}/>}
       {recordsView && !loadingSummary &&
         <RecordView view={view} snapshot={snapshot} group={playbooks.find(group=>group.key===view && group.steps)} status={status}/>}
       {(view==='automation'||view==='approvals') && <AutomationView approvals={view==='approvals'} allowed={allowedPath} canRead={canRead}/>}

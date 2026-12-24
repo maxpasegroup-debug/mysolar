@@ -1,4 +1,4 @@
-import {sharedBrain} from '../server/sia/brain.js';
+import {mockChatModel} from './helpers/vceo-model.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isolatedApp} from './helpers/isolated-app.mjs';
@@ -11,16 +11,17 @@ test('Ummukulsu shows four setup cards, restores a saved reply and translates it
   const webPort=await freePort();
   const app=await isolatedApp(t,{origin:'http://127.0.0.1:'+webPort});
   await app.applyMigrations(app.db);
+  const calls=[];
+  const translation='നിങ്ങളുടെ അപേക്ഷ പരിശോധിച്ചുകൊണ്ടിരിക്കുകയാണ്.';
+  mockChatModel(t,request=>{
+    if(request.mode!=='translate')return 'Company setup is awaiting review.';
+    calls.push(request);
+    return {translation};
+  });
   Object.assign(process.env,{SIA_ENABLED:'true',SIA_SETUP_CHAT_ENABLED:'true',SIA_VOICE_ENABLED:String(realVoice),SIA_VOICE_DOWNLOAD:'false',
     SIA_PROVIDER:'ummukulsu',});
   const {as,go,click,type,js,shot,wd}=await workspaceBrowser(t,{
     webPort,api:await app.start(),artifactDirectory:'.verification/translate'
-  });
-  const calls=[];
-  const translation='0 ഘട്ടങ്ങൾ പൂർത്തിയായി, ആകെ 7 ഘട്ടങ്ങൾ. നിങ്ങളുടെ അപേക്ഷ പരിശോധിച്ചുകൊണ്ടിരിക്കുകയാണ്.';
-  t.mock.method(sharedBrain,'respond',async body=>{
-    calls.push(JSON.parse(body));
-    return {translation};
   });
   const owner=app.client();
   await owner.register('translate-setup');

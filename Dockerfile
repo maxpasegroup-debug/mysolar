@@ -49,18 +49,21 @@ ARG SIA_VOICE_DOWNLOAD
 ARG SIA_WHISPER_ENABLED
 RUN sh scripts/railway-brain.sh voice
 
+# Publish the private download without the training cache. Normalize its mode
+# before copying it so the final image carries only one checkpoint layer.
+FROM weights AS checkpoint
+RUN chmod 0755 .brain-cache && chmod 0644 .brain-cache/*.gguf
+
 FROM runtime AS production
 ENV NODE_ENV=production SERVER_URL=http://127.0.0.1:3001 \
     PATH="/opt/ummukulsu/bin:${PATH}" UMMUKULSU_PYTHON=/opt/ummukulsu/bin/python \
     UMMUKULSU_LOCAL_LLM=true SIA_PROVIDER=ummukulsu SIA_TIMEOUT_MS=25000
 COPY --from=dependencies /opt/ummukulsu /opt/ummukulsu
-# The trainers use private temporary files. Install root-owned, readable
-# artifacts into searchable directories without duplicating the GGUF layer.
-RUN --mount=type=bind,from=weights,source=/app/.brain-cache,target=/mnt/weights \
-    install -d -m 0755 .brain-cache && install -m 0644 /mnt/weights/*.gguf .brain-cache/
+COPY --from=checkpoint /app/.brain-cache/ ./.brain-cache/
 COPY brain/ ./brain/
-RUN --mount=type=bind,from=solar,source=/app/brain,target=/mnt/solar \
-    install -d -m 0755 brain && install -m 0644 /mnt/solar/*.npz brain/
+COPY --from=solar /app/brain/*.npz ./brain/
+# Railway rejects bind mounts. Keep both directories searchable by USER node.
+RUN chmod 0755 .brain-cache brain && chmod 0644 brain/*.npz
 COPY server/sia/brain.js server/sia/ummukulsu.js ./server/sia/
 COPY scripts/verify-railway-brain.mjs ./scripts/
 COPY package.json package-lock.json ./

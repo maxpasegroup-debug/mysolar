@@ -175,7 +175,9 @@ export async function createLead(db, ctx, d) {
       enquiry = null;
     if (d.enquiryId) {
       c.permit(ctx, 'leads.read');
-      enquiry = await receivedEnquiry(db, ctx, c.v.uuid(d.enquiryId));
+      enquiry = await receivedEnquiry(db, ctx, c.v.uuid(d.enquiryId), true);
+      if((await db.query('SELECT 1 FROM crm_leads WHERE company_id=$1 AND enquiry_id=$2',[ctx.companyId,enquiry.id])).rowCount)
+        throw c.fail('This enquiry is already in the CRM. Open the existing lead to continue.');
       if (['closed', 'cancelled'].includes(enquiry.status))
         throw c.fail('Create leads only from open received enquiries.');
       contact = await c.contactFromEnquiry(db, ctx, enquiry);
@@ -249,6 +251,15 @@ export async function createLead(db, ctx, d) {
         c.optionalDate(d.followUp)
       ]
     );
+    if(enquiry){
+      // Capture campaign provenance on the same lead used by sales, reporting
+      // and the assignment planner. No second contact or marketing lead.
+      await db.query(`INSERT INTO lead_growth_records(lead_id,company_id,source_channel,campaign,updated_by)
+        SELECT $1,r.company_id,CASE WHEN s.kind='channel' AND s.channel='website' THEN 'website'
+          WHEN s.id IS NOT NULL THEN 'campaign' ELSE 'marketplace' END,coalesce(s.label,''),$2
+        FROM enquiry_recipients r LEFT JOIN company_growth_links s ON s.id=r.growth_link_id AND s.company_id=r.company_id
+        WHERE r.enquiry_id=$3 AND r.company_id=$4`,[id,ctx.userId,enquiry.id,ctx.companyId]);
+    }
     await c.event(db, ctx, 'leads', id, 'created');
     await c.notify(db, ctx, 'leads', id, 'A lead was assigned.', { assignee });
     return {

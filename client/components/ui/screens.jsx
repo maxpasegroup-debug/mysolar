@@ -7,7 +7,7 @@ import {CompanyDecisionForm} from './company-decision-form.jsx';
 import {AdminPageResults, AdminPageCards, useAdminPageLoading, pageSkeletonRows} from './admin-page-results.jsx';
 export {updateAdminPage} from './admin-page-results.jsx';
 import {AdminDefinitions} from './admin-definitions.jsx';
-import {CompanyReviewTable} from './company-review-table.jsx';
+import {CompanyReviewDirectory, CompanyReviewTable} from './company-review-table.jsx';
 import {PlatformNavigation} from './platform-navigation.jsx';
 import {DistributorAccountMenu, HomeCompanyMenu, useLogoutConfirmation} from './home-company-menu.jsx';
 import {BusinessMenuPreview, BusinessOverview} from './business-overview.jsx';
@@ -30,7 +30,11 @@ import {button, card, select} from '@heroui/theme';
 export {mountLandingSearch, mountLandingFeatures} from './landing-search.jsx';
 export {mountPublicMobileMenu} from './public-mobile-menu.jsx';
 import {SiaMotionButton} from './sia-motion-button.jsx';
-import {OwnerNavigation, VceoPanel, WorkspaceAssistant} from './vceo-panel.jsx';
+import {OwnerNavigation} from './owner-navigation.jsx';
+import {MarketplaceSetup,OwnerMarketplace} from './owner-marketplace.jsx';
+import {CompanySetup} from './company-setup.jsx';
+import {ListingAssistant} from './owner-links.jsx';
+import {VceoPanel, WorkspaceAssistant} from './vceo-panel.jsx';
 import {UmmukulsuAvatar} from './ummukulsu-avatar.jsx';
 import {CatalogueProductCard} from './catalogue-product-card.jsx';
 import {CataloguePagination} from './catalogue-pagination.jsx';
@@ -50,7 +54,7 @@ import {CatalogueModal, resetCatalogueModal} from './catalogue-modal.jsx';
 import {Signup} from './signup.jsx';
 import {AccountPanel, AccountPolicies} from './signup-shell.jsx';
 import {BusinessEmailSignIn, PasswordResetForm} from './business-email-signin.jsx';
-import {ArrowLeft, ArrowUpRight, Bell, Building2, Check, ChevronDown, FileText, Headset, Languages, LayoutGrid, Lightbulb, LogOut, MapPin, MapPinOff, Menu, Package, ReceiptText, Search, Sparkles, Sun} from 'lucide-react';
+import {ArrowLeft, ArrowUpRight, Bell, Building2, Check, ChevronDown, FileText, Headset, Languages, LayoutGrid, Lightbulb, LogOut, MapPin, MapPinOff, Menu, Package, PanelLeftClose, PanelLeftOpen, ReceiptText, Search, Sparkles, Sun} from 'lucide-react';
 import {AccountField} from './auth-input.jsx';
 import {QuoteSelectField, QuoteSendButton, QuoteTextField} from './quotation-controls.jsx';
 import {QuoteHeading, QuoteOptional, QuoteResultRegion, QuoteWorkspace} from './quote-workspace.jsx';
@@ -183,9 +187,7 @@ function RailSizeToggle() {
   const label = window.CustomerLocale.text(compact ? 'Open navigation' : 'Close navigation');
   return <Button isIconOnly radius="full" variant="flat" size="sm" className="dashboard-rail-size"
     aria-controls={side.id} aria-expanded={!compact} aria-label={label} title={label} onPress={()=>changeWidth(!compact)}>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
-      <path d="M5 7h14M5 12h14M5 17h14"/>
-    </svg>
+    {side.classList.contains('vceo-sidebar') ? compact ? <PanelLeftOpen size={15}/> : <PanelLeftClose size={15}/> : <Menu size={18}/>}
   </Button>;
 }
 const groupChoices = new Map();
@@ -383,29 +385,24 @@ function employeeDirectory(node) {
   </Suspense>;
 }
 
-function CompanyDirectoryFilters({form}) {
-  const [expanded, setExpanded] = useState(false);
-  return <>
-    <Button size="sm" variant="flat" radius="full" className="company-filter-toggle"
-      aria-expanded={expanded} aria-controls={form.id} onPress={()=>setExpanded(!expanded)}>
-      {expanded ? 'Hide filters' : 'Search and filter'}
-    </Button>
-    <Form {...attributes(form)} data-expanded={expanded} validationBehavior="native">{children(form)}</Form>
-  </>;
-}
-
 function component(node) {
   if (node.hasAttribute('data-account-security')) {
     return <AccountSecurityScreen status={JSON.parse(node.dataset.accountSecurity)} pressEvents={pressEvents}
       message={node.querySelector('#account-feedback')?.textContent}/>;
   }
-  if (node.matches('form#org-directory')) return <CompanyDirectoryFilters form={node}/>;
+  if (node.hasAttribute('data-review-directory')) {
+    const props=JSON.parse(node.dataset.reviewDirectory);
+    return <CompanyReviewDirectory key={props.query} {...props}>{children(node)}</CompanyReviewDirectory>;
+  }
   if (node.hasAttribute('data-admin-paged')) return <AdminPageResults source={node} renderChildren={children}/>;
   if (node.hasAttribute('data-admin-page-cards')) return <AdminPageCards {...attributes(node)}>{children(node)}</AdminPageCards>;
   if (node.matches('.table-scroll,.table-wrap') && node.closest('[data-admin-paged]')) {
     return <div {...attributes(node)} tabIndex={0} role="region" aria-label={node.querySelector('caption')?.textContent || 'Table records'}>{children(node)}</div>;
   }
-  if (node.hasAttribute('data-company-decision')) return <CompanyDecisionForm {...JSON.parse(node.dataset.companyDecision)}/>;
+  if (node.hasAttribute('data-company-decision')) {
+    const detail=JSON.parse(node.dataset.companyDecision);
+    return <CompanyDecisionForm key={detail.company.id+':'+detail.company.revision} {...detail}/>;
+  }
   if (node.hasAttribute('data-admin-definitions')) return <AdminDefinitions {...JSON.parse(node.dataset.adminDefinitions)}/>;
   if (node.hasAttribute('data-company-review-table')) return <CompanyReviewTable {...JSON.parse(node.dataset.companyReviewTable)}/>;
   if (node.matches('[data-home-company-menu]')) return <HomeCompanyMenu showCompanies={node.hasAttribute('data-show-companies')}/>;
@@ -491,13 +488,13 @@ function component(node) {
     const host=document.querySelector('main [data-vceo-workspace]');
     const headingHost=document.querySelector('.vc-bar [data-vceo-heading]');
     const dashboard=contentPath==='/distributor/dashboard';
-    if (!host || !headingHost) return <OwnerNavigation view={dashboard?'business':null}>{children(node)}</OwnerNavigation>;
+    if (!host || !headingHost) return <OwnerNavigation view={dashboard?'business':null}/>;
     const initialView=dashboard ? 'chat' : new URLSearchParams((window.SolarNavigation || window.location).hash.split('?')[1]).get('view');
     const shortcutHost=document.querySelector('#app > .mobile-work-nav');
     return <VceoPanel key={JSON.stringify([window.Account.user.id, window.Account.activeCompany?.id, window.Account.session.permissions, window.Account.activeCompany?.lifecycle, window.Account.activeCompany?.osAccess?.unlocked])} initialView={initialView} host={host} headingHost={headingHost} shortcutHost={shortcutHost} closeMenu={() => {
       const side=document.querySelector('.vceo-sidebar');
       if (side?.classList.contains('open')) side.querySelector('.sidebar-close')?.click();
-    }}>{children(node)}</VceoPanel>;
+    }}/>;
   }
   if (node.matches('a.cd-all-products')) return <CatalogueModal/>;
   if (node.matches('.cd-language,.platform-language,.workspace-header label.language')) return <WorkspaceLanguageSelect/>;
@@ -602,7 +599,7 @@ function component(node) {
   if (tag === 'textarea') {
     return <textarea {...props} defaultValue={node.value}/>;
   }
-  if (node.matches('#org-directory select, .platform-workspace-main .release-form select, .platform-workspace-main #market-filter select')) {
+  if (node.matches('.platform-workspace-main .release-form select, .platform-workspace-main #market-filter select')) {
     const options=Array.from(node.options);
     return <Select aria-label={labelFor(node)} name={node.name} defaultSelectedKeys={[node.value || 'all']}
       disallowEmptySelection classNames={{trigger:'platform-filter-trigger'}}>
@@ -986,14 +983,32 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
         const preview = session?.user?.emailVerified && session.user.accountType==='business'
           && !session.activeCompany && !session.companies?.length;
         const menu = path.replace(/^\/distributor\//,'');
-        if (preview && Object.hasOwn(previewMenus,menu) && host.querySelector(':scope > .activation-preview')) {
+        const setupPrompt = host.querySelector(':scope > .activation-preview');
+        if (setupPrompt && preview && Object.hasOwn(previewMenus,menu)) {
           regions.push([host,<BusinessMenuPreview key={menu} menu={menu} pressEvents={pressEvents}/>]);
+          continue;
+        }
+        if (setupPrompt && (menu==='catalogue' || menu==='leads') && session?.activeCompany?.lifecycle!=='active') {
+          regions.push([host,<MarketplaceSetup key={menu} view={menu}/>]);
           continue;
         }
         // The overview can also sit behind a live setup form or registration dialog.
         const overview = host.querySelector(':scope > .precompany-dashboard');
         if (preserveContent || overview) {
           liveControls = styleLiveControls(host);
+          const setup=host.querySelector('[data-company-setup]');
+          if(setup){
+            const snapshot=window.Account.currentSetup;
+            regions.push([setup,snapshot?<CompanySetup {...snapshot} step={setup.dataset.companySetup}
+              key={snapshot.data.company.id+setup.dataset.companySetup} pressEvents={pressEvents}/>:
+              <p role="alert">Company setup is unavailable. Refresh to check your current company.</p>]);
+          }
+          const marketplace=host.querySelector('[data-owner-marketplace]');
+          if(marketplace){
+            const route=(window.SolarNavigation||window.location).hash;
+            regions.push([marketplace,<OwnerMarketplace key={session.activeCompany.id+route}
+              view={marketplace.dataset.ownerMarketplace} route={route} pressEvents={pressEvents}/>]);
+          }
           if (overview) regions.push([overview,<BusinessOverview companies={session.companies || []}
             charts={preview && path==='/distributor/dashboard'} pressEvents={pressEvents}/>]);
           for (const controls of host.querySelectorAll('[data-boss-controls]')) regions.push([controls,children(controls)]);
@@ -1023,16 +1038,10 @@ export function mountScreen(path, closeDrawer, {navigationOnly = false, preserve
           if (imports) regions.push([imports,<ImportHistory/>]);
           const profileDetails = host.querySelector('[data-customer-profile-details]');
           if (profileDetails) regions.push([profileDetails,<CustomerProfileDetails source={profileDetails.firstElementChild} pressEvents={pressEvents}/>]);
-          const mapPinFields = host.querySelector('#org-brand [data-public-map-pin-fields]');
-          if (mapPinFields) {
-            const fields = Array.from(mapPinFields.querySelectorAll('input'), input =>
-              <Input key={input.name} name={input.name} label={labelFor(input)} labelPlacement="outside"
-                type="number" min={input.min} max={input.max} step={input.step} defaultValue={input.value}
-                aria-describedby="map-pin-help" variant="flat" radius="md"
-                classNames={{base:'solar-field',inputWrapper:'solar-input-wrap',input:'solar-input'}}/>
-            );
-            regions.push([mapPinFields,fields]);
-          }
+
+          const listingAssistant = host.querySelector('[data-listing-assistant]');
+          if (listingAssistant) regions.push([listingAssistant,
+            <ListingAssistant {...JSON.parse(listingAssistant.dataset.listingAssistant)}/>]);
           const quotationHeader = host.querySelector(':scope > .quote-header');
           if (quotationHeader) {
             regions.push([quotationHeader,<Card shadow="none" className="quote-header-card">

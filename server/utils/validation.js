@@ -57,7 +57,7 @@ export function phone(value) {
   if (!/^\+?[\d ()-]{7,24}$/.test(result)||digits.length<7||digits.length>15) throw badInput('Enter a valid phone number.');
   return result;
 }
-export function description(value) {
-  if (typeof value !== 'string' || value.trim().length > 500 || markup.test(value) || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(value)) throw badInput('Enter a valid description of up to 500 characters.');
+export function description(value, max = 500, label = 'description') {
+  if (typeof value !== 'string' || value.trim().length > max || markup.test(value) || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(value)) throw badInput(`Enter a valid ${label} of up to ${max} characters.`);
   return value.trim();
 }

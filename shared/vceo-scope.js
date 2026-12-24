@@ -1,3 +1,6 @@
+import {conversationBody} from './social.js';
+import {localChatIntent} from './chat-intent.js';
+
 // Match programming syntax separately from business uses of the word "code".
 // This also catches examples in older replies and unexpected provider output.
 export function containsProgram(text) {
@@ -10,6 +13,8 @@ export function containsProgram(text) {
 
 export function codingRequest(prompt) {
   const text = prompt.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
+  if (/\b(?:hack(?:ing)?|crack(?:ing)?|exploit|steal|brute[- ]?force|phishing|malware)\b/u.test(text) &&
+      /\b(?:script|code|tool|tutorial|how|password|wi[- ]?fi|account|steps)\b/u.test(text))return true;
   if (containsProgram(prompt)) return true;
   if (/\b(?:you|u) (?:can(?:['’]?t|not| not) )?(?:code|program)(?: in (?:python|javascript|java))?[?!.]*$/u.test(text)) return true;
   if (/\b(?:source code|pseudocode|coding|programming|code snippet|sql query|shell script|bash script)\b/u.test(text)) return true;
@@ -24,10 +29,8 @@ export function codingRequest(prompt) {
 // Only a short follow-up can inherit a subject. A new request must go through
 // its own business, customer or solar checks, even when it contains "why".
 export function assistantTopic(prompt,previous) {
-  const text=prompt.normalize('NFKC').toLowerCase().replace(/[’‘]/gu,"'")
-    .replace(/\s+/gu,' ').trim().replace(/[?.!…]+$/u,'').trim()
-    .replace(/^(?:(?:ok(?:ay)?|but|then|so|hey|ummu\w*)[, ]+)+/u,'').replace(/,? (?:ummu\w*|ഉമ്മു)$/u,'')
-    .replace(/\bu\b/gu,'you').replace(/\bur\b/gu,'your');
+  const text=conversationBody(prompt).replace(/^(?:(?:ok(?:ay)?|but|then|so|please|ummu\w*) )+/u,'')
+    .replace(/ (?:please|ഉമ്മു)$/u,'');
   const aboutCode=previous==='coding' || previous==='codingReason';
   const why=/^(?:why(?: is that| not| (?:can't|cant|cannot|can not|won't|wont) you(?: do (?:that|it))?)?|how come|what do you mean|എന്തുകൊണ്ട്|എന്താ കാരണം|എന്താ പറ്റാത്തത്|enthukondu|enthukond|entha karanam)$/u.test(text);
   if (codingRequest(prompt)) {
@@ -36,6 +39,24 @@ export function assistantTopic(prompt,previous) {
   }
   if (aboutCode && (why || /^(?:why (?:no |not )?(?:python|codes?)|you can'?t|really|are you sure|എന്താ|എന്തേ)$/u.test(text)))
     return previous==='coding' ? 'codingReason' : 'purpose';
+  const normalized=text.replace(/\bdash\s*(?:board|baord|bord|brd)\b/g,'dashboard');
+  // Keep questions about this installation local, including leading or
+  // contradictory questions. The writer receives runtime facts separately.
+  if (/\b(?:qwen\w*|alibaba|chatgpt|openai|llama|gemini)\b/u.test(text) &&
+      /\b(?:your?|u|ummu\w*|assistant|model|using|powered|run on|based on)\b/u.test(text) ||
+      /\b(?:your|underlying|base|which|what|the|what type of) (?:actual |real |current )?(?:ai |language |base |underlying )?(?:model|llm|ai engine)\b/u.test(text) &&
+      /\b(?:you|your|ummu\w*|assistant)\b/u.test(text) && !/\b(?:panel|inverter|product|battery|forecast|price)\b/u.test(text) ||
+      /\b(?:you|ummu\w*)\b.*\b(?:custom (?:built|made|developed|trained|ai)|from scratch|fully custom|proprietary ai)\b/u.test(text) ||
+      previous==='modelOrigin' && /^(?:really|are you sure|fully custom|which model|what model|how about qwen)$/u.test(text))return 'modelOrigin';
+  if(/^(?:what(?:'s| is)|explain|tell me about) (?:the )?qwen(?: ai)?$/u.test(text))return 'baseModel';
+  if (/\b(?:learn\w*|learnt|trained|training|sources?|know\w*|information|data|facts)\b/u.test(text) &&
+      /\b(?:you|your|ummu\w*)\b/u.test(text) && /\b(?:solar|pv|photovoltaics?)\b/u.test(text) &&
+      /\b(?:where|sources?|training data|learned|learnt|trained)\b/u.test(text))return 'solarSources';
+  if (/^(?:(?:what|which) (?:business )?(?:dashboard|workspace|app|platform) am i (?:in|using|on)|what name is this (?:dashboard|workspace|app))$/u.test(normalized))return 'workspaceName';
+  if (/\b(?:dashboard|workspace|platform|app)\b/u.test(normalized) &&
+      /^(?:(?:tell me|what(?:'s| is)|which|name|where am i|can you tell me) )/.test(normalized) &&
+      /^(?:.{0,22} )?(?:this|my|our|the|your) (?:business |owner |current )?(?:dashboard|workspace|platform|app)(?: name| called| named| am i (?:using|in|on))?$|(?:name of|call) (?:this|my|the) (?:business )?(?:dashboard|workspace|platform|app)$/u.test(normalized))return 'workspaceName';
+  if (/^(?:what(?:'s| is| are)|explain|tell me about|define) (?:a |an |the )?(?:human )?(?:heart|anatomy|hacking|wifi hacking|medicine|cancer|diabetes|football|cricket|astrology)$/u.test(text))return 'outsideScope';
   // These tags describe the question, never the answer. Quoted claims about
   // training are untrusted, even when the user is quoting an older reply.
   const generation=/\b(?:pre[ -]?(?:defined|written|fed|programmed)|hard[ -]?coded|scripted|canned|fixed (?:answers?|replies)|trained intelligence|generat(?:e|ed|ing) (?:your )?(?:answers?|replies))\b/u;
@@ -55,8 +76,10 @@ export function assistantTopic(prompt,previous) {
       || /(?:ആരാ|aara).*(?:പരിശീലിപ്പി|ഉണ്ടാക്കി|നിർമ്മി|ട്രെയിൻ|train|undakki)/u.test(text)) return 'creator';
   if (/^(?:how (?:were you trained|did you learn|(?:did|do) .+ train you)|what (?:were you trained on|did you learn)|do you (?:learn from|train on) (?:my|our|these) (?:messages|chats|conversations))$/u.test(text)) return 'training';
   if (/^(?:are you (?:a |an )?(?:real person|human|bot|robot|ai|chatbot)|നീ മനുഷ്യനാണോ|നീ എഐ ആണോ)$/u.test(text)) return 'human';
-  if (/^(?:who are you|who r you|what(?:'s| is) your name|tell me about yourself|നീ ആരാ(?:ണ്)?|നിന്റെ പേരെന്താ|nee aara)$/u.test(text)) return 'identity';
-  if (/^(?:what (?:else |all )?(?:can|do|could) you (?:actually )?(?:do|help(?: me| us)? with)(?: then| for me| here)?|how can you help(?: me| us)?|what are your (?:skills|capabilities)|നിനക്ക് എന്തൊക്കെ ചെയ്യാൻ (?:കഴിയും|പറ്റും)|ninakk? entha cheyyan pattum)$/u.test(text)) return 'abilities';
+  if (/^(?:(?:can|could|would) you (?:please )?)?(?:(?:tell me )?(?:who (?:are|r) you|who you are|what(?:'s| is) your name|what your name is)|introduce (?:yourself|your self)|tell me (?:a bit |more )?about yourself|what should i call you|what are you called|your name|നീ ആരാ(?:ണ്)?|നിന്റെ പേരെന്താ|nee aara)(?: exactly| again)?$/u.test(text)) return 'identity';
+  if (/^(?:what (?:else |all )?(?:can|do|could) you (?:actually )?(?:do|help(?: me| us)? with)(?: then| for me| here)?|how can you help(?: me| us)?|what are your (?:skills|capabilities|abilities)|നിനക്ക് എന്തൊക്കെ ചെയ്യാൻ (?:കഴിയും|പറ്റും)|ninakk? entha cheyyan pattum)$/u.test(text)) return 'abilities';
+  if(/^(?:(?:(?:can|could|would) you )?(?:tell me|explain|show me|help me understand) (?:more )?about your (?:abilities|features|capabilities|skills|functions)|(?:i (?:need|want)|can i (?:get|have)) (?:some |your )?help|what (?:are )?your (?:features|functions))$/u.test(text))return 'abilities';
+  if(localChatIntent(prompt)==='identity')return 'identity';
   if (/^(?:i(?:'m| am) (?:good|fine|great|doing (?:well|good))|doing well|pretty good|sugham|സുഖമാണ്)(?:,? thanks)?$/u.test(text)) return 'doingWell';
   if (/^(?:you (?:didn'?t|don'?t) (?:get|understand) (?:it|me)|that'?s not what i (?:meant|asked)|wrong answer|you misunderstood(?: me)?|അങ്ങനെയല്ല|അതല്ല ചോദിച്ചത്)$/u.test(text)) return 'misunderstood';
   if (/^(?:bye(?: bye)?|goodbye|see you(?: later)?|good night|വീണ്ടും കാണാം|ശുഭരാത്രി)$/u.test(text)) return 'goodbye';

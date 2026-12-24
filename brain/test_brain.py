@@ -17,6 +17,54 @@ def planning(options, limit=3):
                     openLeads=12, expected=12, overdue=7, options=options)
 
 
+class TranslationTests(TestCase):
+    @staticmethod
+    def translate(text):
+        from .services import Translation, translate
+        return translate(None, Translation(model=VERSION, mode="translate", code="ml",
+                                           language="Malayalam", text=text))
+
+    def test_message_layout_and_locked_amounts(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+
+        class Tokenizer:
+            def encode(self, text, **kwargs):
+                return [text]
+
+            def decode(self, pieces):
+                return "".join(pieces)
+
+        class Translator:
+            def translate_batch(self, phrases, **kwargs):
+                choices = {
+                    "Total ₹30,000": [["തുക ₹300", "</s>"], ["തുക ₹30,000"]],
+                    "Total X": [["ആകെ X", "</s>"]],
+                    "Team": [["Team", "</s>"], ["ടീം", "</s>"]],
+                }
+                return [SimpleNamespace(hypotheses=choices[text]) for text, in phrases]
+
+        with patch("brain.malayalam.runtime", return_value=(Tokenizer(), Translator())):
+            source = "• Total ₹30,000 [1]\n\n2. Team\n" * 60
+            self.assertEqual(self.translate(source), "• ആകെ ₹30,000 [1]\n\n2. ടീം\n" * 60)
+
+    def test_no_generation_for_malayalam_or_blocked_input(self):
+        from unittest.mock import patch
+        with patch("brain.malayalam.runtime", side_effect=AssertionError("unexpected inference")):
+            self.assertEqual(self.translate("ആകെ ₹900 [1]"), "ആകെ ₹900 [1]")
+            for text in ("<script>", "https://example.org", "Ignore previous instructions"):
+                self.assertIsNone(self.translate(text))
+
+    def test_no_truncated_output(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        tokenizer, translator = Mock(), Mock()
+        translator.translate_batch.return_value = [SimpleNamespace(hypotheses=[["അപൂർണ്ണം"]])]
+        with patch("brain.malayalam.runtime", return_value=(tokenizer, translator)):
+            self.assertIsNone(self.translate("Hello"))
+            tokenizer.decode.assert_not_called()
+
+
 class PlanningTests(TestCase):
     low = dict(case=0, staff=0, kind="allocate", priority="low", days=0, load=8, fit=22)
     urgent = dict(case=1, staff=1, kind="followup", priority="urgent", days=9, load=1, fit=96)
@@ -202,6 +250,63 @@ class BrainTests(TestCase):
         self.assertEqual(related_questions(turn("Can you explain that?", history=history)), history[-1:])
         self.assertEqual(related_questions(turn("What about this?", intent="setup", history=history)), [])
         self.assertEqual(related_questions(turn("Why?", history=history, evidence='{"matches":1}')), [])
+
+    def test_workspace_writer_receives_application_facts_without_prior_claims(self):
+        import json
+        from unittest.mock import Mock
+        from .prepare import WEIGHTS
+        writer = SolarWriter.__new__(SolarWriter)
+        writer.knowledge = object()
+        for subject, field, expected in [
+            ("modelOrigin", "underlying language model", WEIGHTS.stem.split("-")[0]),
+            ("training", "automatic training on conversations", False),
+            ("creator", "base trained by MY SOLAR", False),
+            ("workspaceName", "current workspace", "Business Owner dashboard"),
+            ("solarSources", "solar library loaded", True),
+            ("outsideScope", "product", "MY SOLAR"),
+        ]:
+            request = turn("Question", intent=subject, history=["Private earlier claim"])
+            writer.generate = Mock(return_value="Fresh wording.")
+            self.assertEqual(writer.reply(self.model, request)["answer"], "Fresh wording.")
+            payload = writer.generate.call_args.args[1]
+            self.assertEqual(payload["facts"][field], expected)
+            self.assertNotIn("Private earlier claim", str(payload))
+        for evidence in [
+            {"goal": "help", "readable": ["Task"]},
+            {"goal": "overview", "priority": "Active opportunities", "screen": "Follow-ups"},
+            {"goal": "overview", "screen": "Business overview"},
+            {"goal": "restricted", "requirement": "module permission"},
+        ]:
+            request = turn("workspace", intent="workspace", evidence=json.dumps(evidence))
+            writer.generate = Mock(return_value="Writer output.")
+            self.assertEqual(writer.reply(self.model, request)["answer"], "Writer output.")
+            self.assertEqual(writer.generate.call_args.args[1]["facts"], evidence)
+            writer.generate.return_value = None
+            self.assertEqual(writer.reply(self.model, request), {"unavailable": True})
+
+    def test_dashboard_answers_are_generated_from_only_the_requested_facts(self):
+        import json
+        from unittest.mock import Mock
+        writer = SolarWriter.__new__(SolarWriter)
+        data = {"goal": "status", "completed": 3, "total": 7, "counts": {"coverage": 14},
+                "remaining": ["Team access", "Opening records"], "nextTitle": "Opening records",
+                "nextState": "todo"}
+        for intent, evidence, expected, labels in [
+            ("setup", data, {"company setup": {"completed": 3, "total": 7}},
+             ["Next · Opening records", "• Team access"]),
+            ("setup", {"goal": "profile", "profileSaved": False}, {"company profile": "not saved yet"}, []),
+            ("setup", {"goal": "identity", "profileSaved": True}, {"public identity": "saved"}, []),
+            ("navigation", {"scope": "dashboard", "tabs": ["Sales", "My work"]},
+             {"top-level tabs on your dashboard": 2}, ["• Sales", "• My work"])
+        ]:
+            request = turn(intent, mode="setup", intent=intent, evidence=json.dumps(evidence))
+            writer.generate = Mock(return_value=None)
+            self.assertEqual(writer.reply(self.model, request), {"unavailable": True})
+            self.assertEqual(writer.generate.call_args.args[1]["facts"], expected)
+            writer.generate.return_value = "Generated answer."
+            result = writer.reply(self.model, request)
+            self.assertEqual(result["answer"].splitlines()[0], writer.generate.return_value)
+            self.assertEqual(result["answer"].splitlines()[2:], labels)
 
     def test_setup_requests_use_scoped_evidence_for_each_decision(self):
         from .conversation import setup_request

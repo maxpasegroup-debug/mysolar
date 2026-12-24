@@ -15,6 +15,7 @@ export function CompanyDescription({fields,services,pending,onChange}){
   // Discard late replies if the user leaves the step or changes the facts being described.
   useEffect(()=>{
     setWriting(false);
+    setError('');
     return ()=>{request.current?.abort();request.current=null;};
   },[pending,services,serviceAreas,name,businessPreset,language,district,districtOther]);
 
@@ -59,6 +60,7 @@ export function CompanyDescription({fields,services,pending,onChange}){
       </Button>
     </div>
     <Textarea id={id} aria-label="Company description" name="listingDescription" value={value} isRequired
+      validationBehavior="aria" aria-describedby={id+'-hint'}
       minRows={3} maxRows={20} maxLength={500} onValueChange={edit}
       classNames={{inputWrapper:'business-signin-control',input:'resize-none'}}/>
     <div className="cr-description-footer">

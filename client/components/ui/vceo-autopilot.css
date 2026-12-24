@@ -1,4 +1,9 @@
 .vc-panel.pilot{display:grid;gap:16px;min-width:0;overflow-wrap:anywhere}
+.vc-plan-drawer {color:var(--dashboard-ink);background:var(--dashboard-canvas);max-width:min(100vw,42rem)}
+.vc-plan-drawer .vc-panel.pilot {background:var(--dashboard-glass);padding:16px;border-radius:var(--dashboard-tile-radius)}
+.vc-plan-drawer .vc-primary {background:var(--dashboard-action);color:white}
+.vc-links .vc-count {background:var(--dashboard-tile);color:var(--dashboard-ink);font-size:.825rem;max-width:100%;height:auto;min-height:2rem;white-space:normal}
+.vc-links .vc-count strong {margin-inline-start:.25rem;color:var(--dashboard-action)}
 .pilot :is(.pilot-row,.pilot-row small){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .pilot .pilot-head h2{margin:0}
 .pilot .pilot-head>svg{color:var(--dashboard-action)}

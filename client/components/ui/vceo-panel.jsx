@@ -4,14 +4,15 @@ import {useEffect, useId, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {Button, Drawer, DrawerBody, DrawerContent, DrawerHeader, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger} from '@heroui/react';
 import {
-  ArrowUpRight, Boxes, BrainCog, LayoutDashboard,
+  ArrowUpRight, Boxes,
   ChevronDown, ClipboardCheck, Rocket, TrendingUp, Users, Wallet, X
 } from 'lucide-react';
 
 import {dashboardSnapshot} from '../../../shared/vceo-briefing.js';
 import {DashboardSkeleton} from './dashboard-skeleton.jsx';
-import {DistributorAccountMenu} from './home-company-menu.jsx';
-import {SidebarGroup} from './sidebar-group.jsx';
+import {OwnerNavigation} from './owner-navigation.jsx';
+import {OwnerGrowth} from './owner-growth.jsx';
+import {Autopilot} from './vceo-autopilot.jsx';
 import {UmmukulsuAvatar} from './ummukulsu-avatar.jsx';
 import {ui} from './vceo-copy.js';
 import {useInterfaceLanguage} from './interface-language.js';
@@ -21,7 +22,6 @@ import {DocumentLibrary} from './vceo-documents.jsx';
 
 const EMPTY_SNAPSHOT = {kpis: [], team: [], attention: [], groups: [], events: [], hasDashboard: false};
 const SHORTCUTS = VIEWS.filter(item => item.shortTitle);
-const TOOLS = VIEWS.filter(item => !['chat','documents'].includes(item.key));
 function canReadWorkspace(account) {
   const company=account.activeCompany;
   return company?.lifecycle==='active' && account.session.permissions.includes('workspace.read')
@@ -143,48 +143,7 @@ const PLAYBOOKS = [
   }
 ];
 
-// The same navigation stays available on business pages without mounting the
-// conversation, opening a microphone or fetching assistant data on those pages.
-export function OwnerNavigation({view,selectView,children}) {
-  useInterfaceLanguage();
-  const account = window.Account;
-  const tool = TOOLS.find(item=>item.key===view);
-  const documents = workspaceViews(account).find(item=>item.key==='documents');
-  const toolsLabel = ui('Ummukulsu tools');
-  function open(key) {
-    if (selectView) selectView(key);
-    else account.navigate('/distributor/vceo?view='+key);
-  }
-  return <>
-    <nav aria-label={ui('Business workspace')} className="vc-nav">
-      <Button variant="light" className="nav-item solar-button vc-chat-link"
-        title={ui('Talk to Ummukulsu')} aria-current={view==='chat'?'page':undefined} onPress={()=>open('chat')}>
-        <UmmukulsuAvatar className="icon"/><span>{ui('Talk to Ummukulsu')}</span>
-      </Button>
-      {documents && <Button variant="light" className="nav-item solar-button"
-        title={ui(documents.title)} aria-current={view==='documents'?'page':undefined} onPress={()=>open('documents')}>
-        <documents.Icon className="icon" aria-hidden="true"/><span>{ui(documents.title)}</span>
-      </Button>}
-      <SidebarGroup className="vc-tools-group" title={toolsLabel} current={tool?.key}
-        summary={<><BrainCog className="icon" aria-hidden="true"/><span>{toolsLabel}</span></>}>
-        {TOOLS.map(({key,title,Icon})=>
-          <Button key={key} variant="light" className="nav-item solar-button" title={ui(title)}
-            aria-current={view===key?'page':undefined} onPress={()=>open(key)}>
-            <Icon className="icon" aria-hidden="true"/><span>{ui(title)}</span>
-          </Button>)}
-      </SidebarGroup>
-      <div className="vc-nav-divider" role="separator"/>
-      <Button as="a" href="#/distributor/dashboard?view=business" variant="light" className="nav-item solar-button vc-overview"
-        aria-current={view==='business'?'page':undefined} title={ui('Business overview')}>
-        <LayoutDashboard className="icon" aria-hidden="true"/><span>{ui('Business overview')}</span>
-      </Button>
-      {children}
-    </nav>
-    <DistributorAccountMenu withCompanies={view!=='business'}/>
-  </>;
-}
-
-export function VceoPanel({host, headingHost, shortcutHost, closeMenu,initialView,children}) {
+export function VceoPanel({host, headingHost, shortcutHost, closeMenu,initialView}) {
   useInterfaceLanguage();
   const account = window.Account;
   const company = account.activeCompany;
@@ -197,7 +156,8 @@ export function VceoPanel({host, headingHost, shortcutHost, closeMenu,initialVie
     } catch { /* Browser storage is optional. */ }
     return 'chat';
   });
-  const [view, setView] = useState(() => views.some(item=>item.key===initialView) ? initialView : home);
+  const [view, setView] = useState(() => initialView==='history'?'chat':views.some(item=>item.key===initialView) ? initialView : home);
+  const [historyRequest,requestHistory]=useState(initialView==='history'?1:0);
   const [chatPreset, setChatPreset] = useState(null);
   const [snapshot, setSnapshot] = useState(EMPTY_SNAPSHOT);
   const [error, setError] = useState('');
@@ -215,9 +175,12 @@ export function VceoPanel({host, headingHost, shortcutHost, closeMenu,initialVie
     return () => controller.abort();
   }, [account, company?.id, canRead, attempt]);
 
-  function selectView(next) {
+  const [source,showSource]=useState('');
+  function selectView(next,origin='') {
+    showSource(typeof origin==='string'?origin:'');
     closeMenu();
-    setView(next);
+    if(next==='history')requestHistory(value=>value+1);
+    setView(next==='history'?'chat':next);
     requestAnimationFrame(() => {
       window.scrollTo({top:0, behavior:'instant'});
       title.current?.focus({preventScroll:true});
@@ -235,7 +198,7 @@ export function VceoPanel({host, headingHost, shortcutHost, closeMenu,initialVie
     : !snapshot.hasDashboard ? 'Loading company figures…' : 'No metrics are available for this workspace.');
 
   return <>
-    <OwnerNavigation view={view} selectView={selectView}>{children}</OwnerNavigation>
+    <OwnerNavigation view={view} selectView={selectView}/>
     {shortcutHost && createPortal(SHORTCUTS.map(({key,title:label,shortTitle,Icon}) =>
       <Button key={key} variant="light" className={'solar-button vc-shortcut'+(view===key?' active':'')}
         title={ui(label)} aria-current={view===key?'page':undefined} onPress={() => selectView(key)}>
@@ -258,7 +221,12 @@ export function VceoPanel({host, headingHost, shortcutHost, closeMenu,initialVie
       {view==='overview' && !loadingSummary && <BusinessPulse snapshot={snapshot} status={status} name={person.name} selectView={selectView}
         onRetry={error ? ()=>{setError('');setAttempt(n=>n+1);} : undefined}/>}
       <VceoChat active={view==='chat'} account={account} canRead={canRead} allowedPath={allowedPath}
-        key={preferenceKey} headingHost={headingHost} preset={chatPreset} selectView={selectView}/>
+        key={preferenceKey} headingHost={headingHost} preset={chatPreset} historyRequest={historyRequest} selectView={selectView}/>
+      {current.growth && <OwnerGrowth key={view} view={view} origin={source} selectView={selectView} canRead={canRead}/>}
+      {['salesAutomation','ceoActivity'].includes(view) && (canRead && allowedPath('/distributor/automation')?
+        <Autopilot key={view} sales={view==='salesAutomation'} activity={view==='ceoActivity'} selectView={selectView}/>:
+        <section className="vc-panel"><h2>Company automation access required</h2>
+          <Button className="vc-link" as="a" href="#/distributor/dashboard?view=business">Open business overview</Button></section>)}
       {view==='documents' && views.some(item=>item.key==='documents') && <DocumentLibrary account={account} key={preferenceKey+".documents"}/>}
       {recordsView && !loadingSummary &&
         <RecordView view={view} snapshot={snapshot} group={playbooks.find(group=>group.key===view && group.steps)} status={status}/>}
@@ -268,6 +236,19 @@ export function VceoPanel({host, headingHost, shortcutHost, closeMenu,initialVie
         setHome(key);
         try {localStorage.setItem(preferenceKey,key);} catch { /* Keep the preference for this visit. */ }
       }}/>}
+      {view==='salesSkills' && <div className="vc-playbooks">
+        {playbooks.filter(group=>['sales','growth','priorities'].includes(group.key)).map(group=>
+          <article key={group.key} className="vc-panel vc-skill">
+            <group.Icon size={22}/><h2>{group.title}</h2><p>{group.summary}</p>
+            {group.steps && <ol>{group.steps.map(text=><li key={text}>{text}</li>)}</ol>}
+            <div className="vc-links">{group.links.map(link=>
+              <Button key={link.path} size="sm" className="vc-link" as="a" href={'#'+link.path}>{link.label}</Button>)}</div>
+          </article>)}
+        <article className="vc-panel vc-skill"><Rocket size={22}/><h2>Respond to online leads</h2>
+          <p>Review the conversation, confirm the installation location and offer a follow-up before preparing a quote.</p>
+          <div className="vc-links"><Button size="sm" className="vc-primary" onPress={()=>selectView('inbox')}>Open inbox</Button>
+            <Button size="sm" className="vc-link" onPress={()=>selectView('salesAutomation')}>Review routing</Button></div></article>
+      </div>}
       {view==='skills' && <div className="vc-playbooks">{playbooks.length ? playbooks.map(group=>
         <article className="vc-panel vc-skill" key={group.key}><group.Icon className="vc-book-icon" size={24}/>
           <h2>{group.title}</h2><p>{group.summary}</p>

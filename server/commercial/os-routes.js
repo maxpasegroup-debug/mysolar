@@ -8,6 +8,7 @@ osRoutes.use(requireUser);
 osRoutes.use((req,res,next)=>['GET','HEAD'].includes(req.method)?next():csrf(req,res,next));
 osRoutes.post('/legal-accept',companyLegalAcceptance);
 osRoutes.post('/trial',controller.postTrial);
+osRoutes.get('/listing-performance',controller.getListingPerformance);
 osRoutes.get('/leads',controller.getLeads);
 osRoutes.get('/plans',controller.getPlans);
 osRoutes.post('/checkout',controller.postCheckout);

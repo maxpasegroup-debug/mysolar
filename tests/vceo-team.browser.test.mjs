@@ -29,7 +29,8 @@ test('chat lets a founder plan a member and later create a pending employee with
   await go('/distributor/vceo');
   await waitFor(()=>js("return !!document.querySelector('.vc-suggestions')"),'founder chat');
   await send('what id current acount setup status');
-  assert.match(await js("return document.querySelector('.vc-log article:last-child').textContent"),/Draft business.*step 2 of 6/);
+  assert.deepEqual(await js("return [...document.querySelector('.vc-log article:last-child .vc-setup-row').children].map(node=>node.textContent)"),
+    ['Draft business','2 / 6']);
   await send('okay now  add the team memeber');
   await click('.vc-log article:last-child .vc-review');
   await waitFor(()=>js("return !!document.querySelector('.vc-owner-dialog input[name=name]')"),'planned member review');

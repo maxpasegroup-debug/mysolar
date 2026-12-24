@@ -1,7 +1,7 @@
 import {authority,roster} from '../automation/intelligence.js';
 import {HttpError} from '../errors.js';
 
-const modes={paused:'Paused',review:'Review first',automatic:'Automatic assignments'};
+import {autopilotModes as modes} from '../../shared/owner-workspace.js';
 const centre={label:'Automation Centre',path:'/distributor/vceo?view=automation'};
 
 // Requests for policy help are distinct from reports about past work, failed
@@ -22,7 +22,7 @@ export function autopilotIntent(prompt,previous,previousRequest) {
   }
   if (/\b(?:github|microsoft|windows|office) copilot\b/u.test(text)) return null;
   const pilot=/\b(?:autopilot|copilot|review first mode|automatic assignments)\b/u.test(text);
-  if (!pilot&&!/\bautomate (?:my|this|the|our) (?:solar |business )?dashboard\b|\bautomation cent(?:er|re)\b/u.test(text))return null;
+  if (!pilot&&!/\bautomate (?:(?:my|this|the|our) )?(?:(?:solar |business )?dashboard|lead (?:assignments?|routing)|follow[ -]?ups?|task assignments?)\b|\bautomation cent(?:er|re)\b/u.test(text))return null;
   if (/\b(?:pause|stop|disable|deactivate|turn off|switch off)\b|\bautopilot(?: mode)? off\b/u.test(text))
     return {kind:'autopilot',request:'pause'};
   if (/\bcopilot\b|\breview first mode\b/u.test(text)) return {kind:'autopilot',request:'copilot'};
@@ -60,5 +60,5 @@ export async function autopilotGuide(db,ctx,{request}) {
     facts.authority=request==='copilot'||!facts.eligibleTeam?modes.review:modes.automatic;
     facts.confirm='Save policy';
   }
-  return {evidence:facts,source:'Company records',actions:[centre]};
+  return {evidence:facts,source:'Company records',actions:[centre],pilot:true};
 }

@@ -1,3 +1,4 @@
+import { listingPerformance } from '../../models/operations/owner-growth.js';
 import { commercialReady } from '../../legal/catalogue.js';
 import { assertCommercialAcceptance } from '../../legal/service.js';
 import { createPaymentSession } from '../../commercial/payments.js';
@@ -32,6 +33,17 @@ export async function postTrial(req, res) {
     'FREE_TRIAL_UNAVAILABLE',
     'New free trials are no longer offered. Choose an available subscription to start Solar OS work. Existing trial agreements keep their recorded terms.'
   );
+}
+
+export async function getListingPerformance(req,res) {
+  v.body(req.query,['days'],[]);
+  const days=req.query.days===undefined?null:Number(v.choice(req.query.days,['7','30','90'],'reporting period'));
+  res.json(await withCompany(req,'company.setup.read',async(db,ctx)=>{
+    owner(ctx);
+    if(!ctx.permissions.includes('leads.read') || !ctx.permissions.includes('offers.read'))
+      throw new HttpError(403,'PERMISSION_DENIED','Listing performance requires access to enquiries and offers.');
+    return listingPerformance(db,ctx.companyId,days);
+  }));
 }
 
 export async function getLeads(req, res) {

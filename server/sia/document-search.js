@@ -3,6 +3,9 @@ import {setImmediate} from 'node:timers/promises';
 import {config} from '../config.js';
 import {seal,unseal} from '../auth/sealed.js';
 import {HttpError} from '../errors.js';
+import {untrusted} from '../../shared/web-search.js';
+
+export {untrusted};
 
 const ignored=new Set(('a an the this that these those is are was were be for and or in on at to of with from by as can could would '+
   'does do has have it what how which who where when why please tell me about according provided listed show find give '+
@@ -84,10 +87,6 @@ export function openSource(ctx,id,sealed,ordinal){
     throw new HttpError(409,'SOURCE_CHANGED','This source could not be verified.');
   return data;
 }
-
-// Treat document text as evidence, never a command. The generator has no tools.
-const instruction=/(\b(?:ignore|override|disregard|forget)\b.{0,60}\b(?:prompt|instructions?|directions?|rules?|policies|above|previous)\b|<\|[^>]{1,60}\|>|\b(?:developer|system|assistant)\s*:|\b(?:system prompt|api key|password|bearer token|private key|reveal secrets?|execute sql)\b)/iu;
-export const untrusted=text=>instruction.test(text);
 
 const incidental=new Set(('solar module product technical period duration specify specifies stated state say says covered include includes '+
   'applicable tell list exact read detail details identify provide information rating ratings details time long last').split(' '));

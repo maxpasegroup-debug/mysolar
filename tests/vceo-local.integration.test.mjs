@@ -268,5 +268,35 @@ test('Virtual CEO uses the private helper and rechecks company reports', {
   assert.equal(generated.status,200);
   assert.equal(generated.data.description,'Sun Energy supplies solar equipment in Ernakulam.');
   assert.equal(calls.length,sentBeforeSetupCode+2);
+  if(process.env.UMMUKULSU_WRITER_TEST==='1'){
+    await t.test('the local writer drafts owner listings in each setup language',async()=>{
+      respond.mock.restore();
+      sharedBrain.start();
+      t.after(()=>sharedBrain.close());
+      const name='A&B Solar (Pvt.) Ltd.';
+      const areas=Array.from({length:140},(_,i)=>'Town '+i);
+      for(const [language,businessPreset,script] of [['en','dealer',/solar/i],['ml','installer',/[ഀ-ൿ]/],['ta','both',/[஀-௿]/]]){
+        const selected=language==='en'?{}:{areas,services:['solar_panels','inverters','maintenance']};
+        const result=await describe(starting,{language,name,businessPreset,...selected});
+        assert.equal(result.status,200);
+        const draft=result.data.description;
+        const firstLine=draft.split('\n')[0];
+        const start=name+' (Ernakulam) ';
+        assert.ok(firstLine.startsWith(start));
+        assert.match(firstLine.slice(start.length),script);
+        assert.ok(draft.length<=500);
+        if(selected.areas){
+          assert.match(draft.split('\n')[1],/^[^·]+· [^,]+, [^,]+, [^,]+$/);
+          assert.match(draft,/Town 0, Town 1, Town 2$/);
+        }else assert.equal(draft,firstLine);
+      }
+      const longAreas=['A','B','C'].map(letter=>letter.repeat(100));
+      const large=await describe(starting,{name:'🌞'.repeat(50),district:'D'.repeat(100),
+        businessPreset:'distributor',areas:longAreas});
+      assert.equal(large.status,200);
+      assert.ok(large.data.description.length<=500);
+      assert.ok(large.data.description.endsWith(longAreas.slice(0,2).join(', ')));
+    });
+  }
   assert.equal((await starting.request('/auth/setup-draft')).data.draft,null);
 });

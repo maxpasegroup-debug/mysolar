@@ -20,6 +20,7 @@ dist/ui/
 /brain/model.npz
 /brain/solar-adapter.npz
 /brain/solar-policy.npz
+/brain/solar-knowledge.npz
 /.brain-cache/
 /brain/.venv/
 __pycache__/

@@ -100,7 +100,7 @@ test('Virtual CEO translation validates input, calls the configured provider and
   assert.equal(calls.length,before+1);
   responses.push(async()=>{
     await app.db.query("UPDATE companies SET lifecycle='active' WHERE id=$1",[owner.company.id]);
-    return {translation:'Changed access'};
+    return {translation:'അപേക്ഷ പരിശോധിക്കുന്നു.'};
   });
   assert.equal((await owner.request(setup,'POST',message)).status,403,'rechecks access after provider call');
 });

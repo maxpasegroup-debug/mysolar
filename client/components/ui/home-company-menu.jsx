@@ -62,7 +62,7 @@ export function HomeCompanyMenu({showCompanies}) {
   </span>;
 }
 
-export function DistributorAccountMenu({withCompanies=false}) {
+export function DistributorAccountMenu({withCompanies=false,ownerRail=false}) {
   const account = window.Account;
   const person = account.person();
   const current = withCompanies && account.activeCompany;
@@ -85,7 +85,7 @@ export function DistributorAccountMenu({withCompanies=false}) {
         <Button ref={logout.trigger} disableRipple variant="flat" className="workspace-person distributor-account-trigger" isLoading={busy}
           aria-label={label+', '+person.name} title={person.name} data-home-company-trigger={current?true:undefined}>
           <span className="person" aria-hidden="true">{initials}</span>
-          <span><strong>{person.name}</strong><small>{current?.name || person.role}</small></span>
+          <span><strong>{person.name}</strong><small>{ownerRail?ui('Business owner'):current?.name || person.role}</small></span>
           <ChevronsUpDown className="icon" aria-hidden="true"/>
         </Button>
       </DropdownTrigger>

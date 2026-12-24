@@ -463,7 +463,7 @@ try{
  check('SIA placeholder respects reduced motion',await evaluate('getComputedStyle(document.querySelector(".sia-orb-core")).animationName==="none"'));
  await send('Emulation.setEmulatedMedia',{features:[]});
  growthFixture='setup';await evaluate('(async()=>{await Account.refresh();await Account.refresh();})()');await navigate('/distributor/setup?step=sia');await wait('!!document.querySelector("#sia-company-plan")');
- check('SIA saved team and products resume without creating another company',await evaluate('document.querySelector("[data-scs-role=telecaller]").checked && document.querySelector("[data-scs-count=telecaller]").value==="2" && document.querySelector("[name=planProducts][value=solar_panels]").checked && !document.querySelector("[name=operationKey]")'));
+ check('SIA saved team and products resume without creating another company',await evaluate('document.querySelector("[data-plan-role=telecaller] [data-count]").textContent==="2" && !!document.querySelector("[data-plan-product=solar_panels]") && !document.querySelector("[name=operationKey]")'));
  };
  await send('Runtime.enable');await send('Page.enable');await send('Network.enable');await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:100000000,uploadThroughput:100000000});await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
  for(const route of ['/distributor/dashboard?demo=1','/vendors?demo=1','/customer/compare?demo=1','/customer/installation?demo=1','/sia?demo=1','/states']){await navigate(route);check('desktop route '+route,await evaluate(`document.querySelector('h1').textContent.trim().length>0`));}

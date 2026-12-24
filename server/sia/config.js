@@ -7,6 +7,7 @@ export function providerSettings(env) {
 }
 
 export const settings=Object.freeze({
+ webSearch:process.env.SIA_WEB_SEARCH_ENABLED!=='false',
  setupChat:process.env.SIA_SETUP_CHAT_ENABLED==='true',
  enabled:process.env.SIA_ENABLED!=='false', ...providerSettings(process.env),
  timeout:number('SIA_TIMEOUT_MS',12000,1000,30000),perMinute:number('SIA_REQUESTS_PER_MINUTE',8,1,30),

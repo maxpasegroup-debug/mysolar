@@ -41,6 +41,7 @@ train_solar() {
     # The adapter trainer also builds model.npz. Only repository examples are used.
     "$python" -m brain.train_adapter
     "$python" -m brain.train_policy
+    "$python" -m brain.train_knowledge
     "$python" -m brain.evaluate
 }
 

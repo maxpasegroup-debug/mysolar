@@ -1,0 +1,2390 @@
+{
+  "reviewed": "2026-12-24",
+  "references": {
+    "introducing-engineering-5-5-electricity-from": {
+      "publisher": "The Open University",
+      "title": "Introducing engineering: 5.5 Electricity from sunlight",
+      "url": "https://www.open.edu/openlearn/science-maths-technology/introducing-engineering/content-section-5.5"
+    },
+    "first-practical-silicon-solar-cell": {
+      "publisher": "American Physical Society",
+      "title": "First Practical Silicon Solar Cell",
+      "url": "https://www.aps.org/apsnews/2009/04/bell-labs-silicon-solar-cell"
+    },
+    "how-nasa-uses-and-improves-solar": {
+      "publisher": "NASA",
+      "title": "How NASA Uses and Improves Solar Power - NASA Science",
+      "url": "https://science.nasa.gov/sun/how-nasa-uses-and-improves-solar-power/"
+    },
+    "sun-facts-nasa-science": {
+      "publisher": "NASA",
+      "title": "Sun: Facts - NASA Science",
+      "url": "https://science.nasa.gov/sun/facts/"
+    },
+    "facts-about-earth": {
+      "publisher": "NASA",
+      "title": "Facts About Earth",
+      "url": "https://science.nasa.gov/earth/facts/"
+    },
+    "quantum-milestones-1905-einstein-and-the": {
+      "publisher": "American Physical Society",
+      "title": "Quantum Milestones, 1905: Einstein and the Photoelectric Effect",
+      "url": "https://physics.aps.org/articles/v18/15"
+    },
+    "how-does-solar-energy-work": {
+      "publisher": "US Department of Energy",
+      "title": "How Does Solar Energy Work?",
+      "url": "https://www.energy.gov/cmei/systems/how-does-solar-energy-work"
+    },
+    "solar-photovoltaic-cell-basics": {
+      "publisher": "US Department of Energy",
+      "title": "Solar Photovoltaic Cell Basics",
+      "url": "https://www.energy.gov/cmei/systems/solar-photovoltaic-cell-basics"
+    },
+    "pv-cells-101-a-primer-on": {
+      "publisher": "US Department of Energy",
+      "title": "PV Cells 101: A Primer on the Solar Photovoltaic Cell",
+      "url": "https://www.energy.gov/cmei/systems/articles/pv-cells-101-primer-solar-photovoltaic-cell"
+    },
+    "solar-photovoltaic-performance-and-efficiency-basics": {
+      "publisher": "US Department of Energy",
+      "title": "Solar Photovoltaic Performance and Efficiency Basics",
+      "url": "https://www.energy.gov/cmei/systems/solar-photovoltaic-performance-and-efficiency-basics"
+    },
+    "fortes-passivated-contacts-for-high-efficiency": {
+      "publisher": "Fraunhofer ISE",
+      "title": "ForTeS – Passivated Contacts for High-Efficiency Silicon Solar Cells - Fraunhofer ISE",
+      "url": "https://www.ise.fraunhofer.de/en/research-projects/fortes.html"
+    },
+    "crystalline-silicon-photovoltaics-research": {
+      "publisher": "US Department of Energy",
+      "title": "Crystalline Silicon Photovoltaics Research",
+      "url": "https://www.energy.gov/cmei/systems/crystalline-silicon-photovoltaics-research"
+    },
+    "solar-photovoltaic-manufacturing-basics": {
+      "publisher": "US Department of Energy",
+      "title": "Solar Photovoltaic Manufacturing Basics",
+      "url": "https://www.energy.gov/cmei/systems/solar-photovoltaic-manufacturing-basics"
+    },
+    "perovskite-solar-cells": {
+      "publisher": "US Department of Energy",
+      "title": "Perovskite Solar Cells",
+      "url": "https://www.energy.gov/cmei/systems/perovskite-solar-cells"
+    },
+    "solar-photovoltaic-system-design-basics": {
+      "publisher": "US Department of Energy",
+      "title": "Solar Photovoltaic System Design Basics",
+      "url": "https://www.energy.gov/cmei/systems/solar-photovoltaic-system-design-basics"
+    },
+    "fill-factor": {
+      "publisher": "PV Education",
+      "title": "Fill Factor",
+      "url": "https://www.pveducation.org/pvcdrom/solar-cell-operation/fill-factor"
+    },
+    "single-diode-equivalent-circuit-models": {
+      "publisher": "Sandia National Laboratories",
+      "title": "Single Diode Equivalent Circuit Models",
+      "url": "https://pvpmc.sandia.gov/modeling-guide/2-dc-module-iv/single-diode-equivalent-circuit-models/"
+    },
+    "open-circuit-voltage": {
+      "publisher": "PV Education",
+      "title": "Open-Circuit Voltage",
+      "url": "https://www.pveducation.org/pvcdrom/solar-cell-operation/open-circuit-voltage"
+    },
+    "short-circuit-current": {
+      "publisher": "PV Education",
+      "title": "Short-Circuit Current",
+      "url": "https://www.pveducation.org/pvcdrom/solar-cell-operation/short-circuit-current"
+    },
+    "bypass-diodes": {
+      "publisher": "PV Education",
+      "title": "Bypass Diodes",
+      "url": "https://www.pveducation.org/pvcdrom/modules-and-arrays/bypass-diodes"
+    },
+    "mismatch-losses": {
+      "publisher": "Sandia National Laboratories",
+      "title": "Mismatch Losses",
+      "url": "https://pvpmc.sandia.gov/modeling-guide/3-dc-array-iv/mismatch-losses/"
+    },
+    "measuring-electricity-u-s-energy-information": {
+      "publisher": "US Energy Information Administration",
+      "title": "Measuring electricity - U.S. Energy Information Administration (EIA)",
+      "url": "https://www.eia.gov/energyexplained/electricity/measuring-electricity.php"
+    },
+    "system-design": {
+      "publisher": "System Advisor Model",
+      "title": "System Design",
+      "url": "https://samrepo.nlr.gov/help/pvwatts_system_design.html"
+    },
+    "solar-radiation-basics": {
+      "publisher": "US Department of Energy",
+      "title": "Solar Radiation Basics",
+      "url": "https://www.energy.gov/cmei/systems/solar-radiation-basics"
+    },
+    "nsrdb-data-downloads-api": {
+      "publisher": "National Laboratory of the Rockies",
+      "title": "NSRDB Data Downloads API",
+      "url": "https://developer.nlr.gov/docs/solar/nsrdb/"
+    },
+    "plane-of-array-poa-irradiance": {
+      "publisher": "Sandia National Laboratories",
+      "title": "Plane of Array (POA) Irradiance",
+      "url": "https://pvpmc.sandia.gov/modeling-guide/1-weather-design-inputs/plane-of-array-poa-irradiance/"
+    },
+    "photovoltaic-geographical-information-system-pvgis": {
+      "publisher": "European Commission",
+      "title": "Photovoltaic Geographical Information System (PVGIS)",
+      "url": "https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en"
+    },
+    "single-axis-tracking": {
+      "publisher": "Sandia National Laboratories",
+      "title": "Single Axis Tracking",
+      "url": "https://pvpmc.sandia.gov/modeling-guide/1-weather-design-inputs/array-orientation/single-axis-tracking/"
+    },
+    "energy-yield": {
+      "publisher": "System Advisor Model",
+      "title": "Energy Yield",
+      "url": "https://samrepo.nlr.gov/help/mtp_kwhkwyear1.html"
+    },
+    "global-solar-atlas": {
+      "publisher": "Global Solar Atlas",
+      "title": "Global Solar Atlas",
+      "url": "https://www.globalsolaratlas.info/support/data-outputs"
+    },
+    "performance-ratio": {
+      "publisher": "System Advisor Model",
+      "title": "Performance Ratio",
+      "url": "https://samrepo.nlr.gov/help/mtp_system_performance_factor.html"
+    },
+    "capacity-factor": {
+      "publisher": "System Advisor Model",
+      "title": "Capacity Factor",
+      "url": "https://samrepo.nlr.gov/help/mtp_capacity_factor.html"
+    },
+    "a-solar-design-manual-for-alaska": {
+      "publisher": "University of Alaska Fairbanks",
+      "title": "A Solar Design Manual for Alaska, Sixth Edition",
+      "url": "https://www.uaf.edu/ces/publications/database/energy/solar-energy-manual.php"
+    },
+    "bifacial-pv-modules-systems": {
+      "publisher": "IEA PVPS",
+      "title": "Bifacial PV modules & systems",
+      "url": "https://iea-pvps.org/wp-content/uploads/2021/04/IEA-PVPS-T13-14_2021-Bifacial-Photovoltaic-Modules-and-Systems-report.pdf"
+    },
+    "solar-integration-inverters-and-grid-services": {
+      "publisher": "US Department of Energy",
+      "title": "Solar Integration: Inverters and Grid Services Basics",
+      "url": "https://www.energy.gov/cmei/systems/solar-integration-inverters-and-grid-services-basics"
+    },
+    "stand-alone-photovoltaic-pv-systems": {
+      "publisher": "University of Arizona",
+      "title": "Stand Alone Photovoltaic (PV) Systems:",
+      "url": "https://extension.arizona.edu/sites/default/files/2024-08/az1983-2022.pdf"
+    },
+    "solar-and-resilience-basics": {
+      "publisher": "US Department of Energy",
+      "title": "Solar and Resilience Basics",
+      "url": "https://www.energy.gov/cmei/systems/solar-and-resilience-basics"
+    },
+    "distributed-photovoltaic-systems-design-and-technology": {
+      "publisher": "US Department of Energy",
+      "title": "Distributed Photovoltaic Systems Design and Technology Requirements",
+      "url": "https://www1.eere.energy.gov/solar/pdfs/distributed_pv_system_design.pdf"
+    },
+    "solar-integration-distributed-energy-resources-and": {
+      "publisher": "US Department of Energy",
+      "title": "Solar Integration: Distributed Energy Resources and Microgrids Basics",
+      "url": "https://www.energy.gov/cmei/systems/solar-integration-distributed-energy-resources-and-microgrids-basics"
+    },
+    "solar-forecasting-maximizing-its-value-for": {
+      "publisher": "US Department of Energy",
+      "title": "Solar Forecasting: Maximizing its value for grid integration",
+      "url": "https://www.energy.gov/documents/solar-forecasting-white-papersunshot2016v1pdf"
+    },
+    "systems-integration-basics": {
+      "publisher": "US Department of Energy",
+      "title": "Systems Integration Basics",
+      "url": "https://www.energy.gov/cmei/systems/systems-integration-basics"
+    },
+    "energy-storage-basics": {
+      "publisher": "US Department of Energy",
+      "title": "Energy Storage Basics",
+      "url": "https://www.energy.gov/cmei/systems/energy-storage-basics"
+    },
+    "doe-explains-batteries": {
+      "publisher": "US Department of Energy",
+      "title": "DOE Explains...Batteries",
+      "url": "https://www.energy.gov/science/doe-explainsbatteries"
+    },
+    "battery-dispatch-btm": {
+      "publisher": "System Advisor Model",
+      "title": "Battery Dispatch BTM",
+      "url": "https://samrepo.nlr.gov/help/battery_dispatch_btm.html"
+    },
+    "battery-life": {
+      "publisher": "System Advisor Model",
+      "title": "Battery Life",
+      "url": "https://samrepo.nlr.gov/help/battery_life.html"
+    },
+    "battery-results": {
+      "publisher": "System Advisor Model",
+      "title": "Battery Results",
+      "url": "https://samrepo.nlr.gov/help/battery_results.html"
+    },
+    "technology-tips-for-solar-storage-reap": {
+      "publisher": "National Renewable Energy Laboratory",
+      "title": "Technology Tips for Solar + Storage REAP Application Reviews",
+      "url": "https://docs.nlr.gov/docs/fy24osti/90210.pdf"
+    },
+    "solar-plus-storage-101": {
+      "publisher": "US Department of Energy",
+      "title": "Solar-Plus-Storage 101",
+      "url": "https://www.energy.gov/cmei/systems/articles/solar-plus-storage-101"
+    },
+    "battery-dispatch-fom": {
+      "publisher": "System Advisor Model",
+      "title": "Battery Dispatch FOM",
+      "url": "https://samrepo.nlr.gov/help/battery_dispatch_fom.html"
+    },
+    "hydrogen-fuel-basics": {
+      "publisher": "US Department of Energy",
+      "title": "Hydrogen Fuel Basics",
+      "url": "https://www.energy.gov/cmei/fuels/hydrogen-fuel-basics"
+    },
+    "hydrogen-production-processes": {
+      "publisher": "US Department of Energy",
+      "title": "Hydrogen Production Processes",
+      "url": "https://www.energy.gov/cmei/fuels/hydrogen-production-processes"
+    },
+    "concentrating-solar-thermal-technology-basics": {
+      "publisher": "US Department of Energy",
+      "title": "Concentrating Solar-Thermal Technology Basics",
+      "url": "https://www.energy.gov/cmei/systems/concentrating-solar-thermal-technology-basics"
+    },
+    "thermal-storage-system-concentrating-solar-thermal": {
+      "publisher": "US Department of Energy",
+      "title": "Thermal Storage System Concentrating Solar-Thermal Power Basics",
+      "url": "https://www.energy.gov/cmei/systems/thermal-storage-system-concentrating-solar-thermal-power-basics"
+    },
+    "water-heaters-solar": {
+      "publisher": "US Department of Energy",
+      "title": "Water Heaters Solar",
+      "url": "https://bsesc.energy.gov/energy-basics/water-heaters-solar"
+    },
+    "hvac-thermosiphon-solar-water-heaters": {
+      "publisher": "US Department of Energy",
+      "title": "HVAC Thermosiphon Solar Water Heaters",
+      "url": "https://bsesc.energy.gov/energy-basics/hvac-thermosiphon-solar-water-heaters"
+    },
+    "guide-to-passive-solar-home-design": {
+      "publisher": "US Department of Energy",
+      "title": "Guide to Passive Solar Home Design",
+      "url": "https://www.energy.gov/sites/prod/files/guide_to_passive_solar_home_design.pdf"
+    },
+    "solar-thermal-power-and-industrial-processes": {
+      "publisher": "US Department of Energy",
+      "title": "Solar-Thermal Power and Industrial Processes Basics",
+      "url": "https://www.energy.gov/cmei/systems/solar-thermal-power-and-industrial-processes-basics"
+    },
+    "distributed-solar-photovoltaic-cost": {
+      "publisher": "National Renewable Energy Laboratory",
+      "title": "Distributed Solar Photovoltaic Cost-",
+      "url": "https://docs.nlr.gov/docs/fy19osti/72166.pdf"
+    },
+    "why-do-compensation-mechanisms-matter": {
+      "publisher": "National Renewable Energy Laboratory",
+      "title": "Why Do Compensation Mechanisms Matter?",
+      "url": "https://docs.nlr.gov/docs/fy18osti/68469.pdf"
+    },
+    "a-methodology-for-the-analysis-of": {
+      "publisher": "IEA PVPS",
+      "title": "A methodology for the Analysis of PV Self-Consumption Policies",
+      "url": "https://iea-pvps.org/key-topics/iea-pvps-a-methodology-for-the-analysis-of-pv-self-consumption-policies-2016/"
+    },
+    "solar-power-for-your-home": {
+      "publisher": "US Federal Trade Commission",
+      "title": "Solar Power for Your Home",
+      "url": "https://consumer.ftc.gov/articles/solar-power-your-home"
+    },
+    "homeowner-s-guide-to-solar": {
+      "publisher": "US Department of Energy",
+      "title": "Homeowner’s Guide to Solar",
+      "url": "https://www.energy.gov/cmei/systems/homeowners-guide-solar"
+    },
+    "solar-and-storage-power-purchase-agreements": {
+      "publisher": "US Department of Energy",
+      "title": "Solar and storage power purchase agreements",
+      "url": "https://www.energy.gov/sites/default/files/2023-04/Solar_Storage_Power_Purchase_Agreements_v02_508.pdf"
+    },
+    "solar-soft-costs-basics": {
+      "publisher": "US Department of Energy",
+      "title": "Solar Soft Costs Basics",
+      "url": "https://www.energy.gov/cmei/systems/solar-soft-costs-basics"
+    },
+    "levelized-cost-of-energy-lcoe": {
+      "publisher": "System Advisor Model",
+      "title": "Levelized Cost of Energy (LCOE)",
+      "url": "https://samrepo.nlr.gov/help/mtf_lcoe.html"
+    },
+    "community-solar-basics": {
+      "publisher": "US Department of Energy",
+      "title": "Community Solar Basics",
+      "url": "https://www.energy.gov/cmei/systems/community-solar-basics"
+    },
+    "renewable-energy-certificates-recs": {
+      "publisher": "US Environmental Protection Agency",
+      "title": "Renewable Energy Certificates (RECs)",
+      "url": "https://www.epa.gov/green-power-markets/renewable-energy-certificates-recs"
+    },
+    "walk-me-through-it-a-step": {
+      "publisher": "US Department of Energy",
+      "title": "Walk Me Through It: A Step-By-Step Guide for Consumers Going Solar",
+      "url": "https://www.energy.gov/cmei/systems/articles/walk-me-through-it-step-step-guide-consumers-going-solar"
+    },
+    "life-cycle-of-photovoltaic-systems-operate": {
+      "publisher": "US Department of Energy",
+      "title": "Life Cycle of Photovoltaic Systems: Operate and Maintain an Existing Photovoltaic System",
+      "url": "https://www.energy.gov/cmei/femp/life-cycle-photovoltaic-systems-operate-and-maintain-existing-photovoltaic-system"
+    },
+    "report-iea-pvps-t13-25-2022": {
+      "publisher": "Sandia National Laboratories",
+      "title": "Report IEA-PVPS T13-25-2022 O&M Guidelines for PVPS",
+      "url": "https://pvpmc.sandia.gov/app/uploads/sites/243/dlm_uploads/2022/12/IEA-PVPS-Report-T13-25-2022-OandM-Guidelines.pdf"
+    },
+    "soiling-losses": {
+      "publisher": "Sandia National Laboratories",
+      "title": "Soiling Losses",
+      "url": "https://pvpmc.sandia.gov/modeling-guide/1-weather-design-inputs/shading-soiling-and-reflection-losses/soiling-losses/"
+    },
+    "task-13-reliability-and-performance-of": {
+      "publisher": "IEA PVPS",
+      "title": "Task 13 Reliability and Performance of Photovoltaic Systems – Degradation and…",
+      "url": "https://iea-pvps.org/wp-content/uploads/2025/02/IEA-PVPS-T13-30-2025-REPORT-Degradation-and-Failure.pdf"
+    },
+    "solar-photovoltaic-hardening-for-resilience-winter": {
+      "publisher": "US Department of Energy",
+      "title": "Solar Photovoltaic Hardening for Resilience – Winter Weather",
+      "url": "https://www.energy.gov/cmei/femp/solar-photovoltaic-hardening-resilience-winter-weather"
+    },
+    "hail-damage-mitigation-for-pv-systems": {
+      "publisher": "US Department of Energy",
+      "title": "Hail Damage Mitigation for PV Systems",
+      "url": "https://www.energy.gov/cmei/femp/hail-damage-mitigation-pv-systems"
+    },
+    "end-of-life-management-for-solar": {
+      "publisher": "US Department of Energy",
+      "title": "End-of-Life Management for Solar Photovoltaics",
+      "url": "https://www.energy.gov/cmei/systems/end-life-management-solar-photovoltaics"
+    },
+    "fact-sheet-environmental-life-cycle-assessment": {
+      "publisher": "IEA PVPS",
+      "title": "Fact Sheet: Environmental Life Cycle Assessment of Electricity from PV Systems",
+      "url": "https://iea-pvps.org/fact-sheets/fact-sheet-environmental-life-cycle-assessment-of-electricity-from-pv-systems/"
+    },
+    "methodology-guidelines-on-life-cycle-assessment": {
+      "publisher": "IEA PVPS",
+      "title": "Methodology Guidelines on Life Cycle Assessment of Photovoltaic 2020",
+      "url": "https://iea-pvps.org/wp-content/uploads/2020/07/IEA_Task12_LCA_Guidelines.pdf"
+    },
+    "dual-use-photovoltaic-technologies": {
+      "publisher": "US Department of Energy",
+      "title": "Dual-Use Photovoltaic Technologies",
+      "url": "https://www.energy.gov/cmei/systems/dual-use-photovoltaic-technologies"
+    },
+    "farmer-s-guide-to-going-solar": {
+      "publisher": "US Department of Energy",
+      "title": "Farmer's Guide to Going Solar",
+      "url": "https://www.energy.gov/cmei/systems/farmers-guide-going-solar"
+    },
+    "where-sun-meets-water-floating-solar": {
+      "publisher": "World Bank",
+      "title": "Where Sun Meets Water: Floating Solar Market Report",
+      "url": "https://www.worldbank.org/en/topic/energy/publication/where-sun-meets-water"
+    },
+    "building-integrated-photovoltaics-a-technical-guidebook": {
+      "publisher": "IEA PVPS",
+      "title": "Building-Integrated Photovoltaics; A Technical Guidebook",
+      "url": "https://iea-pvps.org/wp-content/uploads/2025/02/Building-Integrated-Photovoltaics-Technical-Guidebook.pdf"
+    },
+    "solar-pumping-for-water-supply": {
+      "publisher": "World Bank",
+      "title": "Solar pumping for water supply",
+      "url": "https://documents1.worldbank.org/curated/en/880931517231654485/pdf/123018-WP-P159391-PUBLIC.pdf"
+    },
+    "solar-energy-and-irrigation-in-india": {
+      "publisher": "World Bank",
+      "title": "Solar energy and irrigation in India",
+      "url": "https://www.worldbank.org/en/news/feature/2020/06/05/unshackling-india-energy-water-agriculture-nexus?cid=WBW_AL_whatsnew_EN_EXT"
+    },
+    "snapshot-of-global-pv-markets-2026": {
+      "publisher": "IEA PVPS",
+      "title": "Snapshot of Global PV Markets 2026",
+      "url": "https://iea-pvps.org/snapshot-reports/snapshot-2026/"
+    },
+    "approval-of-pm-surya-ghar": {
+      "publisher": "Press Information Bureau, India",
+      "title": "Approval of PM Surya Ghar",
+      "url": "https://www.pib.gov.in/Pressreleaseshare.aspx?PRID=2010133&lang=2&reg=3"
+    },
+    "national-portal-for-pm-kusum": {
+      "publisher": "MNRE, India",
+      "title": "National Portal for PM-KUSUM",
+      "url": "https://pmkusum.mnre.gov.in/Publicity.html"
+    },
+    "pm-kusum-scheme": {
+      "publisher": "MNRE, India",
+      "title": "PM-KUSUM scheme",
+      "url": "https://mnre.gov.in/offerings/schemes-and-services/details/pradhan-mantri-kisan-urja-suraksha-evam-utthaan-mahabhiyan-pm-kusum-kzM2IjMtQWa"
+    },
+    "domestic-content-requirements-for-solar-pv": {
+      "publisher": "MNRE, India",
+      "title": "Domestic content requirements for solar PV cells",
+      "url": "https://pmkusum.mnre.gov.in/assets/pdf/What%27s-new/Domestic%20Content%20Requirement%20%28DCR%29%20norms%20for%20Solar%20PV%20Cells-%20Reg.PDF"
+    },
+    "small-scale-technology-certificates": {
+      "publisher": "Clean Energy Regulator, Australia",
+      "title": "Small-scale technology certificates",
+      "url": "https://cer.gov.au/schemes/renewable-energy-target/small-scale-renewable-energy-scheme/small-scale-technology-certificates"
+    },
+    "smart-export-guarantee-seg-earn-money": {
+      "publisher": "UK Government",
+      "title": "Smart Export Guarantee (SEG): earn money for exporting the renewable electricity…",
+      "url": "https://www.gov.uk/government/publications/smart-export-guarantee-seg-earn-money-for-exporting-the-renewable-electricity-you-have-generated"
+    },
+    "the-african-development-bank-s-desert": {
+      "publisher": "African Development Bank",
+      "title": "The African Development Bank's Desert to Power Initiative",
+      "url": "https://www.afdb.org/en/news-and-events/african-development-banks-desert-power-initiative-71072"
+    },
+    "noor-ouarzazate-i-solar-plant": {
+      "publisher": "World Bank",
+      "title": "Noor Ouarzazate I solar plant",
+      "url": "https://documents1.worldbank.org/curated/en/503371525382384008/pdf/ICR4271-PUBLIC-3-29-18.pdf"
+    },
+    "renewable-energy-in-south-america": {
+      "publisher": "IRENA",
+      "title": "Renewable energy in South America",
+      "url": "https://www.irena.org/-/media/Files/IRENA/Agency/Publication/2025/Nov/IRENA_OUT_RETO_South_America_2025.pdf"
+    },
+    "bangladesh-solar-home-systems-provide-clean": {
+      "publisher": "World Bank",
+      "title": "Bangladesh Solar Home Systems Provide Clean Energy for 20 million People",
+      "url": "https://www.worldbank.org/en/news/press-release/2021/04/07/bangladesh-solar-home-systems-provide-clean-energy-for-20-million-people"
+    },
+    "noor-energy-1-and-the-fourth": {
+      "publisher": "Dubai Electricity and Water Authority",
+      "title": "Noor Energy 1 and the fourth phase of the solar park",
+      "url": "https://dewa.gov.ae/en/about-us/media-publications/latest-news/2026/9/noor-energy-1-announces-successful-refinancing"
+    },
+    "almm-list-i-for-solar-modules": {
+      "publisher": "MNRE, India",
+      "title": "ALMM List I for solar modules",
+      "url": "https://mnre.gov.in/static/uploads/2026/12/36da09ef88e3a2af4b13a1675504f5dd.pdf"
+    },
+    "alternative-fuels-data-center-charging-electric": {
+      "publisher": "US Department of Energy",
+      "title": "Alternative Fuels Data Center: Charging Electric Vehicles at Home",
+      "url": "https://afdc.energy.gov/fuels/electricity-charging-home"
+    },
+    "permitting-and-inspection-for-rooftop-solar": {
+      "publisher": "US Department of Energy",
+      "title": "Permitting and Inspection for Rooftop Solar",
+      "url": "https://www.energy.gov/cmei/systems/permitting-and-inspection-rooftop-solar"
+    }
+  },
+  "articles": [
+    {
+      "id": "origins",
+      "section": "History",
+      "title": "Origins of solar electricity",
+      "body": "Alexandre-Edmond Becquerel is the pioneer usually meant by “father of solar” in photovoltaics. In 1839 he observed that light could produce an electric current in an electrochemical cell. That discovery is called the photovoltaic effect. The first practical silicon solar cell came much later, at Bell Labs in 1954.",
+      "questions": [
+        "who is the father of solar energy",
+        "who founded solar power",
+        "father of photovoltaics",
+        "who discovered the photovoltaic effect and when",
+        "solar energy was discovered by whom",
+        "who started solar electricity",
+        "who was Edmond Becquerel",
+        "in which year did Becquerel discover solar",
+        "who invented solar",
+        "solar inte pithavu aaranu",
+        "സൗരോർജത്തിന്റെ പിതാവ് ആരാണ്",
+        "सौर ऊर्जा के जनक कौन हैं",
+        "who first found out that light could generate electricity",
+        "solar power discovery scientist",
+        "who is the founder of solar energy",
+        "who is known as father of solar",
+        "who is called the father of solar power",
+        "father of solar science",
+        "solar energy founder name",
+        "when did photovoltaics begin",
+        "who is the father of solar electricity",
+        "സോളാറിന്റെ പിതാവ് ആര്",
+        "सोलर का जनक कौन है",
+        "who first saw the photovoltaic effect in 1839",
+        "what solar discovery was made in 1839",
+        "who invented solar energy and in which country",
+        "who was the father of photovoltaic technology",
+        "father of solar",
+        "who is considered father of solar",
+        "who has been called father of solar",
+        "who is father of solar power",
+        "who is often called the father of solar technology",
+        "father of solar name"
+      ],
+      "translations": {
+        "ml": "ഫോട്ടോവോൾട്ടായിക് വൈദ്യുതിയുടെ പിതാവ് എന്ന് വിശേഷിപ്പിക്കുന്നത് അലക്സാണ്ടർ എഡ്മണ്ട് ബെക്കറലിനെയാണ്. 1839-ൽ പ്രകാശം പതിക്കുമ്പോൾ ഒരു വൈദ്യുതരാസ സെല്ലിൽ വൈദ്യുതി ഉണ്ടാകുന്നതായി അദ്ദേഹം കണ്ടെത്തി. ഇതാണ് ഫോട്ടോവോൾട്ടായിക് പ്രഭാവം. പ്രായോഗികമായി ഉപയോഗിക്കാവുന്ന ആദ്യത്തെ സിലിക്കൺ സോളാർ സെൽ 1954-ൽ ബെൽ ലാബ്സിലാണ് വികസിപ്പിച്ചത്.",
+        "hi": "सौर बिजली के क्षेत्र में “सौर ऊर्जा के जनक” से आम तौर पर अलेक्ज़ांद्र एडमंड बेकरल का नाम जुड़ा है। 1839 में उन्होंने देखा कि प्रकाश पड़ने से एक विद्युत-रासायनिक सेल में विद्युत धारा उत्पन्न होती है। इसे फोटोवोल्टिक प्रभाव कहते हैं। पहला व्यावहारिक सिलिकॉन सौर सेल 1954 में बेल लैब्स में बना।"
+      },
+      "sources": [
+        "introducing-engineering-5-5-electricity-from",
+        "first-practical-silicon-solar-cell"
+      ]
+    },
+    {
+      "id": "cell-history",
+      "section": "History",
+      "title": "First solar cells and panels",
+      "body": "Charles Fritts built pioneering selenium solar cells in 1883. For the first practical silicon cell, credit goes to Daryl Chapin, Calvin Fuller and Gerald Pearson at Bell Labs in 1954. That distinction explains why accounts of the first solar panel can give different dates.",
+      "questions": [
+        "who invented solar panels",
+        "first solar cell inventor",
+        "who made the first selenium solar cell",
+        "when were solar panels first invented",
+        "who was Charles Fritts",
+        "who is the father of the solar cell",
+        "who built the earliest PV device",
+        "who invented the solar panel and in which year",
+        "first photovoltaic module maker",
+        "name of the inventor of solar cells",
+        "oldest examples of solar panels",
+        "first photovoltaic device invented by",
+        "father of solar cells",
+        "who invented first solar panel in world",
+        "inventor of solar panels",
+        "who found solar panel"
+      ],
+      "sources": [
+        "first-practical-silicon-solar-cell"
+      ]
+    },
+    {
+      "id": "bell",
+      "section": "History",
+      "title": "First practical silicon cell",
+      "body": "Daryl Chapin, Calvin Fuller and Gerald Pearson demonstrated the first practical silicon solar cell at Bell Labs in 1954. It converted about 6% of incident light into electrical power, making silicon a promising way to power remote equipment.",
+      "questions": [
+        "who invented the first practical silicon solar cell",
+        "what happened at Bell Labs in 1954",
+        "who made modern silicon solar panels",
+        "early Bell Labs efficiency",
+        "what did Daryl Chapin invent",
+        "inventors of the practical silicon photovoltaic cell",
+        "who first used silicon for a practical solar battery",
+        "silicon PV pioneers at Bell Laboratories"
+      ],
+      "sources": [
+        "first-practical-silicon-solar-cell",
+        "how-nasa-uses-and-improves-solar"
+      ]
+    },
+    {
+      "id": "timeline",
+      "section": "History",
+      "title": "Photovoltaic history timeline",
+      "body": "In 1839 Alexandre-Edmond Becquerel observed the photovoltaic effect. Willoughby Smith found that light changes selenium’s conductivity in 1873, and Charles Fritts built selenium cells in 1883. Bell Labs demonstrated a practical silicon cell in 1954. In 1958, Vanguard 1 carried solar cells into orbit.",
+      "questions": [
+        "give me the history of solar power",
+        "how solar panels evolved",
+        "photovoltaic timeline",
+        "important milestones in solar cell development",
+        "solar energy history from discovery to space",
+        "how did the field of PV develop over time",
+        "brief history of solar technology"
+      ],
+      "sources": [
+        "first-practical-silicon-solar-cell",
+        "how-nasa-uses-and-improves-solar"
+      ]
+    },
+    {
+      "id": "vanguard",
+      "section": "History",
+      "title": "Solar power in space",
+      "body": "Vanguard 1, launched in 1958, was the first satellite to use solar power. Spacecraft use photovoltaic arrays to run equipment and can store energy to cover periods in shadow. Farther from the Sun, a spacecraft needs more collecting area for the same power.",
+      "questions": [
+        "what was the first satellite powered by solar cells",
+        "when was Vanguard 1 launched",
+        "why do satellites use solar",
+        "how does NASA use solar panels in space",
+        "spacecraft photovoltaic arrays"
+      ],
+      "sources": [
+        "how-nasa-uses-and-improves-solar"
+      ]
+    },
+    {
+      "id": "sun",
+      "section": "History",
+      "title": "Energy inside the Sun",
+      "body": "Nuclear fusion in the Sun’s core turns hydrogen into helium and releases energy. That energy works its way outward and leaves the surface as radiation. Light then takes about eight minutes to reach Earth.",
+      "questions": [
+        "how does the sun produce energy",
+        "where does solar energy come from",
+        "what fuels the sun",
+        "how long does sunlight take to reach earth",
+        "explain nuclear fusion in the sun",
+        "what releases energy in the solar core",
+        "what is the mechanism producing sunlight"
+      ],
+      "sources": [
+        "sun-facts-nasa-science",
+        "facts-about-earth"
+      ]
+    },
+    {
+      "id": "photoelectric",
+      "section": "Cell science",
+      "title": "Einstein and the photoelectric effect",
+      "body": "In 1905 Albert Einstein explained how light arrives in energy packets, now called photons, that can eject electrons from a material. In a photovoltaic cell, light creates mobile charges that the device separates and collects. Becquerel observed the photovoltaic effect decades before Einstein’s explanation.",
+      "questions": [
+        "did Einstein invent solar panels",
+        "what was Einstein's contribution to solar energy",
+        "photoelectric effect vs photovoltaic effect",
+        "explain the photoelectric effect",
+        "who explained photons in 1905"
+      ],
+      "sources": [
+        "quantum-milestones-1905-einstein-and-the",
+        "first-practical-silicon-solar-cell"
+      ]
+    },
+    {
+      "id": "solar",
+      "section": "Cell science",
+      "title": "Solar energy basics",
+      "body": "Solar energy is energy from sunlight. A photovoltaic panel produces electricity directly. A solar thermal collector captures heat for uses such as hot water, and a concentrating plant can turn that heat into electricity. Sunlight is renewable, but its availability changes with weather, location and time of day.",
+      "questions": [
+        "what is solar energy",
+        "explain solar power",
+        "what are the main ways to use sunlight",
+        "why is solar renewable",
+        "tell me about solar",
+        "solar energy basics for beginners",
+        "what are types of solar energy",
+        "solar energy for kids in simple words",
+        "introduction to solar energy"
+      ],
+      "sources": [
+        "how-does-solar-energy-work"
+      ]
+    },
+    {
+      "id": "photovoltaic",
+      "section": "Cell science",
+      "title": "How photovoltaic cells work",
+      "body": "PV stands for photovoltaic. Light absorbed in a semiconductor such as silicon gives electrons enough energy to move. A built-in electric field separates positive and negative charges. With an external circuit connected, the contacts collect a direct current that can do useful work.",
+      "questions": [
+        "how does a solar panel make electricity",
+        "what is the photovoltaic effect",
+        "how do solar cells work",
+        "what does PV stand for",
+        "how is sunlight converted into electricity",
+        "explain photovoltaic energy generation",
+        "solar panel working principle",
+        "solar electricity generation principle",
+        "conversion of light to electrical power in a cell",
+        "how do solar panels work",
+        "explain how PV modules function",
+        "how panels turn sunlight into usable energy",
+        "how does a solar panel work step by step",
+        "how do solar panels actually work on a roof",
+        "what is photovoltaics",
+        "what is a PV cell",
+        "PV full form",
+        "solar PV abbreviation meaning",
+        "PV stands for what",
+        "what does PV mean in solar panels"
+      ],
+      "sources": [
+        "solar-photovoltaic-cell-basics",
+        "pv-cells-101-a-primer-on"
+      ]
+    },
+    {
+      "id": "bandgap",
+      "section": "Cell science",
+      "title": "Bandgap and light absorption",
+      "body": "The bandgap is the minimum energy needed to lift an electron into a conducting state in a semiconductor. Photons below that threshold generally pass through without generating useful charge. For photons above it, much of the excess energy becomes heat. This limits the efficiency of a single absorber.",
+      "questions": [
+        "what is the band gap of a solar cell",
+        "explain bandgap in photovoltaics",
+        "why do PV cells waste part of the light",
+        "why do different semiconductor materials absorb different colours",
+        "solar photon energy threshold"
+      ],
+      "sources": [
+        "solar-photovoltaic-cell-basics",
+        "solar-photovoltaic-performance-and-efficiency-basics"
+      ]
+    },
+    {
+      "id": "efficiency",
+      "section": "Cell science",
+      "title": "Panel conversion efficiency",
+      "body": "Efficiency is electrical power out divided by light power falling on the same area under specified conditions. A more efficient panel can deliver more watts in a tight space. Reflection, heat and charge recombination all reduce the fraction converted. Annual generation also depends on the site.",
+      "questions": [
+        "what does solar panel efficiency mean",
+        "why are panels not 100 percent efficient",
+        "how is solar module efficiency measured",
+        "what limits PV efficiency",
+        "is high efficiency important for small roofs",
+        "why does a solar cell only turn a fraction of sunlight into electricity",
+        "what prevents complete conversion of solar to electrical power",
+        "how much incoming sunlight is lost by a panel and why"
+      ],
+      "sources": [
+        "solar-photovoltaic-performance-and-efficiency-basics"
+      ]
+    },
+    {
+      "id": "recombination",
+      "section": "Cell science",
+      "title": "Recombination and passivation",
+      "body": "Recombination happens when an excited electron meets a hole before the cell collects useful current. Defects and interfaces can make this more likely. Passivation reduces these losses by treating surfaces or designing selective contacts so more carriers reach the circuit.",
+      "questions": [
+        "what is recombination in solar cells",
+        "why is solar cell passivation useful",
+        "explain electron hole recombination",
+        "passivated contacts benefit",
+        "what happens to carriers at defects"
+      ],
+      "sources": [
+        "solar-photovoltaic-performance-and-efficiency-basics",
+        "fortes-passivated-contacts-for-high-efficiency"
+      ]
+    },
+    {
+      "id": "silicon",
+      "section": "Cell science",
+      "title": "Why silicon is used",
+      "body": "Crystalline silicon absorbs sunlight, can be processed into durable wafers and benefits from an established manufacturing industry. Controlled impurities and contact layers help separate and collect charge. The performance of a finished module also depends on its packaging and electrical design.",
+      "questions": [
+        "why use silicon in solar panels",
+        "what is crystalline silicon PV",
+        "why are solar cells made of semiconductors",
+        "what material is used for solar cells",
+        "why is silicon popular for photovoltaics"
+      ],
+      "sources": [
+        "crystalline-silicon-photovoltaics-research",
+        "solar-photovoltaic-cell-basics"
+      ]
+    },
+    {
+      "id": "thin-film",
+      "section": "Cell science",
+      "title": "Thin-film photovoltaics",
+      "body": "Thin-film cells use very thin layers of light-absorbing material deposited on a support, such as glass. Examples include cadmium telluride (CdTe) and copper indium gallium diselenide (CIGS). This differs from slicing a silicon crystal into wafers. Whether the module bends depends on its support and packaging.",
+      "questions": [
+        "what are thin film solar panels",
+        "thin film versus silicon wafer",
+        "what is CdTe photovoltaics",
+        "what are CIGS panels",
+        "why can some thin film modules be flexible"
+      ],
+      "sources": [
+        "solar-photovoltaic-cell-basics",
+        "solar-photovoltaic-manufacturing-basics"
+      ]
+    },
+    {
+      "id": "organic",
+      "section": "Cell science",
+      "title": "Organic photovoltaics",
+      "body": "Organic photovoltaic cells use carbon-based compounds to absorb light. Their chemistry can be tuned for properties such as colour and transparency. Lightweight or flexible applications are attractive, while efficiency and longevity remain important design tradeoffs.",
+      "questions": [
+        "what is OPV",
+        "organic solar cell meaning",
+        "are plastic solar cells possible",
+        "carbon based photovoltaic panels",
+        "organic photovoltaics advantages"
+      ],
+      "sources": [
+        "solar-photovoltaic-cell-basics"
+      ]
+    },
+    {
+      "id": "perovskite",
+      "section": "Cell science",
+      "title": "Perovskite solar cells",
+      "body": "Perovskite cells use a light absorber with a particular crystal structure. Researchers can tune its light response and pair it with silicon. Promising lab efficiencies still need to translate into durable, consistently manufactured modules. Heat, humidity, long-term stability and material handling matter.",
+      "questions": [
+        "what is a perovskite solar cell",
+        "why perovskite panels",
+        "perovskite stability problems",
+        "explain perovskites in solar",
+        "can perovskite replace silicon"
+      ],
+      "sources": [
+        "perovskite-solar-cells"
+      ]
+    },
+    {
+      "id": "tandem",
+      "section": "Cell science",
+      "title": "Tandem and multijunction cells",
+      "body": "A tandem stacks absorbers with different bandgaps. The top cell uses higher-energy photons and lets lower-energy light reach another cell beneath it. A perovskite layer over silicon is one example. The aim is to use more of the solar spectrum than one junction can.",
+      "questions": [
+        "what are tandem solar cells",
+        "how do multijunction cells work",
+        "why stack perovskite on silicon",
+        "multi junction solar panel principle",
+        "why are tandem cells efficient"
+      ],
+      "sources": [
+        "solar-photovoltaic-cell-basics",
+        "perovskite-solar-cells"
+      ]
+    },
+    {
+      "id": "topcon",
+      "section": "Cell science",
+      "title": "TOPCon technology",
+      "body": "TOPCon means tunnel oxide passivated contact. An extremely thin oxide and a silicon layer form a selective contact that limits charge recombination while allowing useful charge to pass. It describes the cell contact design. A panel’s actual performance depends on the complete module.",
+      "questions": [
+        "what is TOPCon",
+        "what does TOPCon stand for",
+        "how do topcon solar panels work",
+        "tunnel oxide technology",
+        "benefits of topcon cells"
+      ],
+      "sources": [
+        "fortes-passivated-contacts-for-high-efficiency"
+      ]
+    },
+    {
+      "id": "ibc",
+      "section": "Cell science",
+      "title": "Back-contact cells",
+      "body": "Interdigitated back contact (IBC) cells place both polarities of metal contacts on the rear. That leaves the illuminated front clear of metal fingers that would otherwise block some light. A rear contact layout and a panel’s ability to generate from both sides are separate features.",
+      "questions": [
+        "what is IBC solar",
+        "how do back contact panels work",
+        "interdigitated back contact solar cells",
+        "why no metal on front of IBC",
+        "what does IBC stand for in PV",
+        "metal grid at the back of photovoltaic cell",
+        "rear contacts rather than metal fingers on front"
+      ],
+      "sources": [
+        "crystalline-silicon-photovoltaics-research"
+      ]
+    },
+    {
+      "id": "manufacture",
+      "section": "Cell science",
+      "title": "Making a silicon module",
+      "body": "Manufacturers purify silicon, form ingots and slice them into wafers. Processing creates the electrical layers and contacts of each cell. Connected cells are then encapsulated between protective layers. Glass, a frame and a junction box help turn that assembly into a usable module.",
+      "questions": [
+        "how are solar panels made",
+        "steps of photovoltaic manufacturing",
+        "from polysilicon to wafer to module",
+        "how is a silicon wafer made",
+        "solar module production process"
+      ],
+      "sources": [
+        "solar-photovoltaic-manufacturing-basics"
+      ]
+    },
+    {
+      "id": "components",
+      "section": "Cell science",
+      "title": "Cell, module, string and array",
+      "body": "A cell is the smallest electricity-producing device. Connected and protected cells form a module, often called a panel. Modules linked in series form a string. One or more groups of modules form the array. The complete installation also needs supports, electrical protection and power conversion.",
+      "questions": [
+        "solar cell vs module vs array",
+        "what is a solar string",
+        "panel and module difference",
+        "what is a photovoltaic array",
+        "what parts make up a PV system",
+        "components of solar system for home"
+      ],
+      "sources": [
+        "solar-photovoltaic-system-design-basics",
+        "how-does-solar-energy-work"
+      ]
+    },
+    {
+      "id": "architecture",
+      "section": "Cell technology",
+      "title": "PERC, TOPCon and HJT compared",
+      "body": "PERC adds passivation at the rear of a silicon cell. TOPCon uses a thin tunnel oxide and a selective silicon contact. HJT, or silicon heterojunction, combines crystalline silicon with thin amorphous silicon layers. All aim to reduce losses. Compare actual module efficiency, temperature coefficient and warranty alongside the technology name.",
+      "questions": [
+        "compare PERC vs TOPCon vs HJT",
+        "which is better between HJT and TOPCon",
+        "difference between mono perc and topcon",
+        "what is a PERC solar panel",
+        "HJT solar cell explained",
+        "what is silicon heterojunction",
+        "types of silicon solar cell technology",
+        "what does PERC mean",
+        "what is HJT"
+      ],
+      "sources": [
+        "crystalline-silicon-photovoltaics-research",
+        "fortes-passivated-contacts-for-high-efficiency"
+      ]
+    },
+    {
+      "id": "curve",
+      "section": "Cell technology",
+      "title": "I-V curve and maximum power",
+      "body": "An I-V curve shows the current a cell can deliver at each voltage under fixed light and temperature. Multiplying voltage by current gives power. The maximum power point (MPP) is where that product is highest, typically near the bend of the curve. Vmp and Imp are the voltage and current there.",
+      "questions": [
+        "how to read a solar IV curve",
+        "what is MPP in solar PV",
+        "what are Vmp and Imp",
+        "current voltage curve explained",
+        "maximum power point of a solar module",
+        "explain how a PV cell operates at its maximum power point",
+        "how can a solar cell be at the MPP",
+        "what determines the maximum power point in a photovoltaic device",
+        "what is meant by maximum power point"
+      ],
+      "sources": [
+        "fill-factor",
+        "single-diode-equivalent-circuit-models"
+      ]
+    },
+    {
+      "id": "limits",
+      "section": "Cell technology",
+      "title": "Open-circuit voltage and short-circuit current",
+      "body": "Voc is the terminal voltage when no current flows. Isc is the current at zero terminal voltage. Neither point delivers useful output power because voltage times current is zero there. Normal operation is between these limits, near Vmp and Imp.",
+      "questions": [
+        "what is Voc in solar panel",
+        "what is Isc",
+        "short circuit current vs open circuit voltage",
+        "why are Voc and Vmp different",
+        "difference between Isc and Imp",
+        "open circuit voltage meaning"
+      ],
+      "sources": [
+        "open-circuit-voltage",
+        "short-circuit-current"
+      ]
+    },
+    {
+      "id": "fillfactor",
+      "section": "Cell technology",
+      "title": "Solar cell fill factor",
+      "body": "Fill factor compares the actual maximum power of a cell with the rectangle defined by its open-circuit voltage and short-circuit current. The formula is FF = (Vmp × Imp) / (Voc × Isc). A squarer I-V curve gives a higher fill factor under the same conditions.",
+      "questions": [
+        "what is fill factor in solar",
+        "solar cell FF formula",
+        "what makes an IV curve square",
+        "how do you define photovoltaic fill factor"
+      ],
+      "sources": [
+        "fill-factor"
+      ]
+    },
+    {
+      "id": "diode",
+      "section": "Cell technology",
+      "title": "Single-diode PV model",
+      "body": "A single-diode model represents a cell with a light-driven current source, a diode and resistances. Series resistance models losses along the current path. Shunt resistance represents leakage across the junction. The model estimates an I-V curve as irradiance and temperature change.",
+      "questions": [
+        "what is the single diode model",
+        "solar cell equivalent circuit",
+        "explain shunt resistance and series resistance",
+        "what does the diode represent in a PV model",
+        "five parameter model photovoltaic"
+      ],
+      "sources": [
+        "single-diode-equivalent-circuit-models"
+      ]
+    },
+    {
+      "id": "bypass",
+      "section": "Cell technology",
+      "title": "Bypass diodes and hot spots",
+      "body": "A shaded cell in a series string can be forced to dissipate power as heat. A bypass diode gives current an alternate route around a group of cells when needed. That can limit hot-spot stress, but bypassing cells reduces the available module voltage and output.",
+      "questions": [
+        "why do solar panels have bypass diodes",
+        "what is a hotspot on a PV panel",
+        "how does shading create hot spots",
+        "bypass diode function",
+        "why does one shaded cell heat up"
+      ],
+      "sources": [
+        "bypass-diodes",
+        "mismatch-losses"
+      ]
+    },
+    {
+      "id": "mismatch",
+      "section": "Cell technology",
+      "title": "Series, parallel and mismatch losses",
+      "body": "Cells or modules in series share current and their voltages add. Parallel strings share voltage and their currents add. Unequal light, temperature or module characteristics can move parts of the array away from their own maximum power points, causing mismatch losses.",
+      "questions": [
+        "series vs parallel solar panels",
+        "what are mismatch losses",
+        "why does a weak module affect a string",
+        "explain string mismatch in solar",
+        "how does connecting panels in series affect current",
+        "why are series modules weaker together than individually",
+        "total maximum output lower when panels combined"
+      ],
+      "sources": [
+        "mismatch-losses"
+      ]
+    },
+    {
+      "id": "units",
+      "section": "Resource and design",
+      "title": "Watts, kilowatts, kWp and kWh",
+      "body": "A watt measures power. A kilowatt (kW) is 1,000 watts. A kilowatt-hour (kWh) measures energy, so a steady 1 kW for one hour delivers 1 kWh. Kilowatt-peak (kWp) describes a PV array’s rated DC power under standard test conditions. Your electricity bill usually counts energy.",
+      "questions": [
+        "difference between kW and kWh",
+        "what does kWp mean",
+        "solar units explained",
+        "watts vs kilowatt hours",
+        "is one electricity unit a kwh",
+        "power versus energy in solar"
+      ],
+      "sources": [
+        "measuring-electricity-u-s-energy-information",
+        "system-design"
+      ]
+    },
+    {
+      "id": "stc",
+      "section": "Resource and design",
+      "title": "Standard test conditions for PV",
+      "body": "Standard test conditions (STC) specify irradiance of 1,000 W/m², a cell temperature of 25 °C and an air mass 1.5 reference spectrum. This gives modules a common rating point. Real roofs have varying light and cell temperatures, so the nameplate number is not a continuous output guarantee.",
+      "questions": [
+        "what is STC in solar",
+        "standard test conditions for panels",
+        "what does rated panel wattage mean",
+        "why panel watts lower than nameplate",
+        "what is the reference temperature for PV rating"
+      ],
+      "sources": [
+        "system-design"
+      ]
+    },
+    {
+      "id": "heat",
+      "section": "Resource and design",
+      "title": "Panel temperature and power",
+      "body": "A typical silicon panel loses voltage as its cells get hotter, while current rises only a little. Its power temperature coefficient gives the relative change in maximum power per degree from the reference cell temperature. On equally sunny days, a cooler panel can produce more power.",
+      "questions": [
+        "does heat reduce solar efficiency",
+        "what is the power temperature coefficient",
+        "do panels work better in cold weather",
+        "does a hotter day mean more solar power",
+        "why does PV voltage drop with temperature",
+        "do panels use light or heat"
+      ],
+      "sources": [
+        "solar-photovoltaic-performance-and-efficiency-basics",
+        "system-design"
+      ]
+    },
+    {
+      "id": "clouds",
+      "section": "Resource and design",
+      "title": "Solar on cloudy days and at night",
+      "body": "Photovoltaic panels use direct light and sunlight scattered by clouds and the atmosphere. Cloud cover usually lowers output, but diffuse light can still produce electricity. After sunset, a home needs another supply such as stored energy or the grid.",
+      "questions": [
+        "do solar panels work when cloudy",
+        "can solar produce at night",
+        "do panels generate in rain",
+        "does PV need direct sunshine",
+        "what happens to solar in monsoon",
+        "do solar panels work without sunshine",
+        "power under grey skies",
+        "can panels generate on overcast days"
+      ],
+      "sources": [
+        "solar-radiation-basics",
+        "how-does-solar-energy-work"
+      ]
+    },
+    {
+      "id": "irradiation",
+      "section": "Resource and design",
+      "title": "Irradiance and irradiation",
+      "body": "Irradiance is the solar power arriving per unit area at a moment, often in W/m². Irradiation is the energy arriving per unit area over a period, often in kWh/m² per day. The first helps describe instantaneous output and the second helps estimate energy yield.",
+      "questions": [
+        "irradiance vs irradiation",
+        "solar radiation units",
+        "what is solar insolation",
+        "meaning of watts per square metre",
+        "what is irradiance in solar"
+      ],
+      "sources": [
+        "solar-radiation-basics",
+        "nsrdb-data-downloads-api"
+      ]
+    },
+    {
+      "id": "radiation",
+      "section": "Resource and design",
+      "title": "GHI, DNI and DHI",
+      "body": "Global horizontal irradiance (GHI) includes diffuse sky light and the direct beam projected onto a horizontal surface. Direct normal irradiance (DNI) measures the beam on a surface facing the Sun squarely. Diffuse horizontal irradiance (DHI) measures the scattered component on a horizontal surface. Concentrators rely on the direct beam.",
+      "questions": [
+        "what is GHI",
+        "what do DNI and DHI mean",
+        "direct normal vs global horizontal irradiance",
+        "direct and diffuse radiation",
+        "solar radiation GHI DNI DHI explained"
+      ],
+      "sources": [
+        "nsrdb-data-downloads-api",
+        "plane-of-array-poa-irradiance"
+      ]
+    },
+    {
+      "id": "poa",
+      "section": "Resource and design",
+      "title": "Plane-of-array irradiance",
+      "body": "Plane-of-array (POA) irradiance is the light power arriving per unit area in the plane of the modules. It includes the direct beam, scattered sky light and ground reflections. Tilt and orientation change the mix, so horizontal radiation data alone can misrepresent what the array receives.",
+      "questions": [
+        "what is POA irradiance",
+        "plane of array meaning",
+        "horizontal vs tilted irradiance",
+        "what is transposition for solar resource",
+        "components of plane of array radiation",
+        "what light reaches the plane of the panels",
+        "how does solar radiation hit a tilted array"
+      ],
+      "sources": [
+        "plane-of-array-poa-irradiance"
+      ]
+    },
+    {
+      "id": "orientation",
+      "section": "Resource and design",
+      "title": "Panel tilt and azimuth",
+      "body": "Tilt measures slope above horizontal. Azimuth describes compass direction. A fixed array facing the equator is a useful starting point, generally south in the northern hemisphere and north in the southern hemisphere. Compare site simulations because shade, roof shape and when you use energy can favour another orientation.",
+      "questions": [
+        "which direction should solar panels face",
+        "what tilt angle should panels be",
+        "solar panel azimuth explained",
+        "should panels face north or south",
+        "best orientation for rooftop solar",
+        "east west facing roof solar",
+        "which way should modules point in Australia",
+        "southern hemisphere panel orientation"
+      ],
+      "sources": [
+        "system-design",
+        "photovoltaic-geographical-information-system-pvgis"
+      ]
+    },
+    {
+      "id": "tracking",
+      "section": "Resource and design",
+      "title": "Solar trackers and backtracking",
+      "body": "Fixed racks stay in one orientation. A single-axis tracker rotates about one axis, and a dual-axis tracker can follow the Sun in two directions. Backtracking turns rows away from perfect alignment early or late in the day to reduce shadows cast on neighbouring rows.",
+      "questions": [
+        "single axis vs dual axis solar tracking",
+        "what is tracker backtracking",
+        "how do solar panels follow the sun",
+        "what are solar trackers",
+        "fixed tilt vs tracking"
+      ],
+      "sources": [
+        "single-axis-tracking",
+        "system-design"
+      ]
+    },
+    {
+      "id": "spacing",
+      "section": "Resource and design",
+      "title": "Ground coverage ratio",
+      "body": "Ground coverage ratio (GCR) compares the module area with the ground area occupied by array rows. In a regular layout it can be expressed as row width along the panel surface divided by row pitch. Tighter spacing fits more capacity but may increase shading between rows.",
+      "questions": [
+        "what is GCR for solar",
+        "ground coverage ratio",
+        "solar row spacing and shading",
+        "why leave space between panel rows",
+        "what is solar row pitch"
+      ],
+      "sources": [
+        "system-design"
+      ]
+    },
+    {
+      "id": "yield",
+      "section": "Resource and design",
+      "title": "Specific energy yield",
+      "body": "Specific yield is AC energy generated over a stated period divided by installed DC peak capacity, typically kWh per kWp per year. It lets you compare systems of different sizes. Use the same period and consider weather, shading and downtime before judging performance.",
+      "questions": [
+        "what is solar specific yield",
+        "kWh per kWp meaning",
+        "what is PVOUT",
+        "annual energy yield definition",
+        "compare output per kilowatt of installed PV"
+      ],
+      "sources": [
+        "energy-yield",
+        "global-solar-atlas"
+      ]
+    },
+    {
+      "id": "pr",
+      "section": "Resource and design",
+      "title": "PV performance ratio",
+      "body": "Performance ratio (PR) compares actual AC energy with a reference yield based on array DC rating and sunlight received in the panel plane. It helps separate resource differences from system losses. Temperature, inverter losses, soiling and downtime can all affect PR.",
+      "questions": [
+        "what is performance ratio in solar",
+        "solar PR meaning",
+        "what affects PV performance ratio",
+        "how to interpret plant PR",
+        "PR vs yield solar"
+      ],
+      "sources": [
+        "performance-ratio"
+      ]
+    },
+    {
+      "id": "capacity",
+      "section": "Resource and design",
+      "title": "Capacity factor",
+      "body": "Capacity factor divides actual energy over a period by the energy the plant would generate at rated power every hour of that period. Solar output changes with daylight and weather, so this differs from module efficiency. Specify whether the rating is AC or DC when comparing plants.",
+      "questions": [
+        "what is solar capacity factor",
+        "PV capacity utilization factor",
+        "what is CUF in a solar plant",
+        "capacity factor vs efficiency",
+        "AC DC capacity factor difference"
+      ],
+      "sources": [
+        "capacity-factor"
+      ]
+    },
+    {
+      "id": "atlas",
+      "section": "Resource and design",
+      "title": "Comparing solar potential worldwide",
+      "body": "The World Bank’s Global Solar Atlas maps long-term solar resources and photovoltaic potential. The European Commission’s PVGIS can model production with a location, tilt, technology and loss assumptions. Compare annual and monthly values, then check the actual roof for shade and obstructions. Maps give estimates, not a site survey.",
+      "questions": [
+        "where can I find worldwide solar resource maps",
+        "what is PVGIS",
+        "how do I use the Global Solar Atlas",
+        "solar potential by location",
+        "how to compare solar resources between countries"
+      ],
+      "sources": [
+        "global-solar-atlas",
+        "photovoltaic-geographical-information-system-pvgis"
+      ]
+    },
+    {
+      "id": "nsrdb",
+      "section": "Resource and design",
+      "title": "National Solar Radiation Database",
+      "body": "The National Solar Radiation Database (NSRDB) provides time series of sunlight and weather variables for covered locations. Irradiance, temperature and other weather inputs feed solar production models. Check coverage, time zone, interval and year before comparing a simulation with meter readings.",
+      "questions": [
+        "what is the NSRDB",
+        "where can I find historical solar weather data",
+        "national solar radiation database",
+        "what is NSRDB used for"
+      ],
+      "sources": [
+        "nsrdb-data-downloads-api"
+      ]
+    },
+    {
+      "id": "hours",
+      "section": "System design",
+      "title": "Peak sun hours",
+      "body": "Peak sun hours express daily sunlight as an equivalent time at 1,000 W/m². For example, 5 kWh/m² in a day equals five peak sun hours. The actual daylight period may be much longer. This is a resource estimate before equipment and site losses.",
+      "questions": [
+        "what are peak sun hours",
+        "peak sunshine hours vs daylight",
+        "what is PSH for solar",
+        "sun hours meaning in PV sizing"
+      ],
+      "sources": [
+        "a-solar-design-manual-for-alaska"
+      ]
+    },
+    {
+      "id": "bifacial",
+      "section": "System design",
+      "title": "Bifacial panels and albedo",
+      "body": "Bifacial modules generate from light reaching both faces. Albedo measures the fraction of light a surface reflects. Bright ground, clearance beneath panels and spacing can increase rear illumination. A dark roof close to the back of the panel can limit the gain.",
+      "questions": [
+        "what is a bifacial panel",
+        "double sided vs monofacial solar",
+        "how does albedo affect bifacial gain",
+        "does a white roof help bifacial panels",
+        "why raise bifacial modules above the ground",
+        "rear side electricity generation in solar panels",
+        "can modules collect light from the back",
+        "why have PV on both faces"
+      ],
+      "sources": [
+        "bifacial-pv-modules-systems",
+        "plane-of-array-poa-irradiance"
+      ]
+    },
+    {
+      "id": "inverter",
+      "section": "System design",
+      "title": "Solar inverters",
+      "body": "A solar inverter converts direct current (DC) from panels into alternating current (AC) for common appliances or the grid. Grid-connected models synchronize their output with the mains. The inverter also manages operating limits, and many models report generation and faults.",
+      "questions": [
+        "what does a solar inverter do",
+        "why convert DC to AC",
+        "what is the function of an inverter in PV",
+        "do panels generate AC or DC",
+        "how do solar inverters work",
+        "what is the role of an inverter in rooftop systems",
+        "why do PV installations require an inverter"
+      ],
+      "sources": [
+        "solar-integration-inverters-and-grid-services"
+      ]
+    },
+    {
+      "id": "micro",
+      "section": "System design",
+      "title": "String inverters and microinverters",
+      "body": "A string inverter converts power for a group of modules. Microinverters convert power at each panel, so one shaded panel has less effect on other panels. Compare roof shade, number of orientations, installation cost, monitoring and access for future service.",
+      "questions": [
+        "string inverter vs microinverter",
+        "what are micro inverters",
+        "best inverter type for partial shade",
+        "one inverter per panel",
+        "benefit of microinverters",
+        "panel level inverter or central string",
+        "micro inverter and string conversion differences",
+        "module level inversion compared with string inverters",
+        "panel level AC or string AC conversion"
+      ],
+      "sources": [
+        "solar-integration-inverters-and-grid-services"
+      ]
+    },
+    {
+      "id": "clipping",
+      "section": "System design",
+      "title": "Inverter clipping and DC to AC ratio",
+      "body": "The DC to AC ratio divides array DC nameplate power by inverter AC rating. When available power exceeds the inverter’s output limit, it clips the peak. A larger array can still produce more in weaker sunlight. Compare annual energy gain and clipped energy before judging the tradeoff.",
+      "questions": [
+        "why does my PV power curve go flat at noon",
+        "what is inverter clipping",
+        "solar dc ac ratio meaning",
+        "why oversize panels relative to inverter",
+        "what is inverter loading ratio",
+        "why does my power chart plateau",
+        "what causes a flat solar output peak during sunlight"
+      ],
+      "sources": [
+        "system-design"
+      ]
+    },
+    {
+      "id": "controller",
+      "section": "System design",
+      "title": "MPPT and PWM charge controllers",
+      "body": "A solar charge controller regulates how panels charge a battery. A maximum power point tracking (MPPT) controller adjusts the panel operating point and converts power to suit the battery. A pulse width modulation (PWM) controller switches the connection so the panel typically works nearer battery voltage.",
+      "questions": [
+        "what is MPPT",
+        "PWM vs MPPT controller",
+        "how a solar charge controller works",
+        "maximum power point tracking explained",
+        "why use a solar regulator"
+      ],
+      "sources": [
+        "stand-alone-photovoltaic-pv-systems"
+      ]
+    },
+    {
+      "id": "systems",
+      "section": "System design",
+      "title": "On-grid, off-grid and hybrid solar",
+      "body": "On-grid solar works alongside the utility. Off-grid solar must cover demand independently, usually with batteries or another source. A hybrid installation can combine PV, storage and the grid. Check the actual backup function and supported loads because a battery alone cannot guarantee power during a blackout.",
+      "questions": [
+        "types of rooftop solar systems",
+        "explain on grid vs off grid vs hybrid solar",
+        "what is a grid tied solar system",
+        "what is standalone solar",
+        "what is hybrid solar",
+        "how is off grid different from on grid",
+        "which kind of solar setup makes sense for home",
+        "what is the difference between offgrid and ongrid systems",
+        "how independent solar systems compare with grid connected ones"
+      ],
+      "sources": [
+        "solar-and-resilience-basics",
+        "distributed-photovoltaic-systems-design-and-technology"
+      ]
+    },
+    {
+      "id": "backup",
+      "section": "System design",
+      "title": "Solar during a power cut",
+      "body": "Ordinary grid-connected solar shuts down when utility power fails to avoid energizing lines being serviced. Backup needs equipment designed to isolate the site and supply the selected loads independently, often with storage. Confirm which circuits are backed up, their power demand and usable stored energy.",
+      "questions": [
+        "will solar work during a power cut",
+        "why solar turns off in a blackout",
+        "does an on grid system work when power fails",
+        "what is anti islanding",
+        "will batteries keep lights on during an outage",
+        "why do panels stop when the grid goes down",
+        "why does rooftop PV switch off when mains fails",
+        "is solar enough when grid is unavailable",
+        "what does anti islanding mean in solar inverter"
+      ],
+      "sources": [
+        "solar-and-resilience-basics",
+        "solar-integration-inverters-and-grid-services"
+      ]
+    },
+    {
+      "id": "microgrid",
+      "section": "System design",
+      "title": "Microgrids and distributed energy",
+      "body": "A microgrid groups local generation, storage and loads under coordinated control. A grid-connected microgrid designed for islanding can disconnect and operate locally during an outage. Distributed energy resources (DERs) include smaller sources and storage near users, even when they do not form a microgrid.",
+      "questions": [
+        "what is a solar microgrid",
+        "what are distributed energy resources",
+        "what is DER in solar",
+        "what does islanding a microgrid mean",
+        "local generation and microgrids",
+        "running a small community grid independently"
+      ],
+      "sources": [
+        "solar-integration-distributed-energy-resources-and"
+      ]
+    },
+    {
+      "id": "gridservices",
+      "section": "System design",
+      "title": "Grid-forming and grid-following inverters",
+      "body": "A grid-following inverter synchronizes to an existing voltage and frequency reference. A grid-forming inverter can establish that reference for other equipment when supported by an appropriate energy source. Advanced controls can also help regulate voltage and frequency.",
+      "questions": [
+        "grid forming inverter vs grid following",
+        "how can inverters support the power grid",
+        "what are inverter grid services",
+        "frequency support from solar inverters",
+        "smart inverters and voltage regulation"
+      ],
+      "sources": [
+        "solar-integration-inverters-and-grid-services"
+      ]
+    },
+    {
+      "id": "forecast",
+      "section": "System design",
+      "title": "Solar forecasting",
+      "body": "A solar forecast combines expected sunlight and weather with information about generating equipment. Short forecasts help operators react to passing clouds. Longer forecasts help them schedule other generators, demand and storage. Actual output can differ when cloud timing or site conditions change.",
+      "questions": [
+        "how is solar production forecast",
+        "why do grids need solar forecasts",
+        "solar variability management",
+        "how clouds affect solar forecasting",
+        "forecasting solar plant output",
+        "managing variable output using weather predictions"
+      ],
+      "sources": [
+        "solar-forecasting-maximizing-its-value-for",
+        "systems-integration-basics"
+      ]
+    },
+    {
+      "id": "storage",
+      "section": "Energy storage",
+      "title": "How solar storage works",
+      "body": "A battery stores energy from surplus solar production in chemical form and releases it later as electricity. A controller schedules charging and discharging. Batteries can shift midday generation to evening demand, but some energy is lost in each cycle. Backup operation also needs suitable isolation and inverter equipment.",
+      "questions": [
+        "what is solar battery storage",
+        "how is solar energy stored",
+        "why add a home battery",
+        "how do rechargeable batteries store sunlight",
+        "what happens to excess solar electricity",
+        "can we save daytime solar for night",
+        "using midday PV to power a home at night",
+        "what stores electricity for use after sunset",
+        "what is the purpose of a battery in a solar system",
+        "saving excess electricity from panels",
+        "how can we keep solar electricity for later use"
+      ],
+      "sources": [
+        "energy-storage-basics",
+        "doe-explains-batteries"
+      ]
+    },
+    {
+      "id": "power",
+      "section": "Energy storage",
+      "title": "Battery power, energy and duration",
+      "body": "Battery power in kW limits how much equipment can run at once. Usable energy in kWh limits how long it can run. A rough duration is usable kWh divided by average load in kW, allowing for conversion losses and any reserve. Motor starting surges may impose another limit.",
+      "questions": [
+        "battery kW vs kWh",
+        "what does battery duration mean",
+        "power rating versus energy storage capacity",
+        "how is backup duration estimated",
+        "usable battery energy and load"
+      ],
+      "sources": [
+        "energy-storage-basics",
+        "battery-dispatch-btm"
+      ]
+    },
+    {
+      "id": "soc",
+      "section": "Energy storage",
+      "title": "State of charge and depth of discharge",
+      "body": "State of charge (SOC) gives the share of battery capacity remaining. Depth of discharge (DoD) measures the share withdrawn from full on the same basis. Operating limits and backup reserves reduce the energy available for everyday use. Follow the manufacturer’s limits for that battery.",
+      "questions": [
+        "what is SOC in a battery",
+        "what is depth of discharge DoD",
+        "usable vs nominal battery capacity",
+        "what does state of charge mean",
+        "how does battery reserve work"
+      ],
+      "sources": [
+        "battery-dispatch-btm",
+        "battery-life"
+      ]
+    },
+    {
+      "id": "roundtrip",
+      "section": "Energy storage",
+      "title": "Battery round-trip efficiency",
+      "body": "Round-trip efficiency is the energy recovered on discharge divided by the energy put in during charging over a comparable cycle. Conversion and internal losses make the returned energy smaller. Compare figures at the same measurement boundary because an AC measurement includes different losses from a cell measurement.",
+      "questions": [
+        "what is round trip efficiency",
+        "why do batteries lose energy",
+        "solar storage RTE meaning",
+        "AC vs DC battery efficiency",
+        "how is battery roundtrip loss measured",
+        "why can't a battery deliver all the energy used to charge it",
+        "battery energy in and energy out losses",
+        "why does storage release less power over a full cycle",
+        "how much of the input energy comes back after charging a battery"
+      ],
+      "sources": [
+        "battery-results"
+      ]
+    },
+    {
+      "id": "age",
+      "section": "Energy storage",
+      "title": "Battery life and cycling",
+      "body": "Batteries lose capacity both with time, called calendar aging, and with repeated charging and discharging, called cycle aging. Temperature, cycling depth and chemistry affect the result. Compare warranties using the stated remaining capacity, years and usage limits together.",
+      "questions": [
+        "why do batteries degrade",
+        "how long does a solar battery last",
+        "battery cycle life meaning",
+        "what is calendar aging",
+        "what affects battery lifespan",
+        "does an idle battery lose capacity as it ages",
+        "effects of aging even when storage sits still"
+      ],
+      "sources": [
+        "battery-life"
+      ]
+    },
+    {
+      "id": "chemistry",
+      "section": "Energy storage",
+      "title": "Battery chemistries",
+      "body": "Lead-acid and lithium-ion are different battery families. LFP uses lithium iron phosphate, while NMC uses nickel, manganese and cobalt in its cathode. For solar storage, compare usable energy, continuous power, cycle life, temperature limits and compatibility with the inverter and safety controls.",
+      "questions": [
+        "lead acid vs lithium battery",
+        "what is LiFePO4 battery",
+        "LFP vs NMC chemistry",
+        "solar battery types",
+        "what is lithium iron phosphate",
+        "which battery chemistry for solar"
+      ],
+      "sources": [
+        "technology-tips-for-solar-storage-reap",
+        "energy-storage-basics"
+      ]
+    },
+    {
+      "id": "coupling",
+      "section": "Energy storage",
+      "title": "AC and DC coupled storage",
+      "body": "In AC coupling the solar array and battery have separate conversion paths linked on the AC side. In DC coupling solar and storage share a DC connection before conversion to AC. The layout affects conversion losses and whether existing equipment can be reused. Backup capability is a separate design check.",
+      "questions": [
+        "AC coupled vs DC coupled solar battery",
+        "what is a DC coupled system",
+        "adding storage to an existing inverter",
+        "how does AC coupling work",
+        "solar battery coupling types",
+        "how is a battery tied to solar via DC",
+        "is battery storage on AC or DC bus"
+      ],
+      "sources": [
+        "solar-plus-storage-101"
+      ]
+    },
+    {
+      "id": "dispatch",
+      "section": "Energy storage",
+      "title": "Battery dispatch and peak shaving",
+      "body": "Dispatch is the schedule for charging and discharging storage. For peak shaving, the battery discharges during high demand to reduce peak grid draw. For energy shifting, it stores electricity in one period for another. A backup reserve can limit both strategies.",
+      "questions": [
+        "what is peak shaving",
+        "storage dispatch meaning",
+        "how does a battery shift energy",
+        "time of use battery scheduling",
+        "what is load shifting with solar"
+      ],
+      "sources": [
+        "battery-dispatch-btm",
+        "battery-dispatch-fom"
+      ]
+    },
+    {
+      "id": "hydrogen",
+      "section": "Energy storage",
+      "title": "Solar hydrogen",
+      "body": "Solar electricity can power an electrolyzer that splits water into hydrogen and oxygen. The hydrogen can be stored and used as fuel or industrial feedstock. Its climate impact depends on how the energy is produced. Converting electricity to hydrogen and back also costs energy.",
+      "questions": [
+        "how does solar make green hydrogen",
+        "solar electrolysis meaning",
+        "can sunlight split water",
+        "what is renewable hydrogen",
+        "solar hydrogen storage"
+      ],
+      "sources": [
+        "hydrogen-fuel-basics",
+        "hydrogen-production-processes"
+      ]
+    },
+    {
+      "id": "thermal",
+      "section": "Thermal energy",
+      "title": "Solar thermal and photovoltaics",
+      "body": "Photovoltaics convert light directly to electricity. Solar thermal systems collect heat. A water heater can use that heat directly, while a concentrating solar power (CSP) plant focuses sunlight to heat a fluid and drive a power cycle. Concentrating mirrors need strong direct sunlight.",
+      "questions": [
+        "solar thermal vs photovoltaic",
+        "what is CSP",
+        "how concentrating solar power works",
+        "difference between a solar collector and a PV module",
+        "can solar produce heat",
+        "two ways to make electricity solar PV vs concentrating thermal energy",
+        "what is the difference between photovoltaics and solar thermal"
+      ],
+      "sources": [
+        "concentrating-solar-thermal-technology-basics",
+        "how-does-solar-energy-work"
+      ]
+    },
+    {
+      "id": "tower",
+      "section": "Thermal energy",
+      "title": "Solar towers and troughs",
+      "body": "A power tower uses many tracking mirrors called heliostats to focus sunlight on one elevated receiver. A parabolic trough concentrates sunlight along a tube. Linear Fresnel systems use rows of mirrors for a similar line focus, while a dish concentrates sunlight at a point.",
+      "questions": [
+        "what is a heliostat",
+        "parabolic trough vs solar tower",
+        "different types of CSP plants",
+        "explain linear Fresnel concentrators",
+        "solar dish engine",
+        "how does a solar power tower work",
+        "how are mirrors arranged to concentrate sunlight",
+        "mirror and receiver arrangement for concentrated power"
+      ],
+      "sources": [
+        "concentrating-solar-thermal-technology-basics"
+      ]
+    },
+    {
+      "id": "salt",
+      "section": "Thermal energy",
+      "title": "Molten salt thermal storage",
+      "body": "A concentrating solar plant can heat salt during sunny hours and store it in an insulated tank. Later, heat from the salt can produce steam to run a turbine. In a two-tank design the cooled salt returns to the lower-temperature tank for reuse. Storage duration depends on tank capacity and demand.",
+      "questions": [
+        "what is molten salt solar storage",
+        "how does CSP operate after sunset",
+        "two tank thermal energy storage",
+        "how do solar plants store heat",
+        "why use salt in solar towers",
+        "electricity after dark in a solar thermal plant",
+        "storing thermal energy for power generation at night"
+      ],
+      "sources": [
+        "thermal-storage-system-concentrating-solar-thermal",
+        "concentrating-solar-thermal-technology-basics"
+      ]
+    },
+    {
+      "id": "hotwater",
+      "section": "Thermal energy",
+      "title": "Solar water heaters",
+      "body": "A solar water heater uses collectors to warm water or a heat-transfer fluid and stores hot water in an insulated tank. Active systems use a pump. A passive thermosiphon uses warmer water rising and cooler water sinking. A backup heater can cover low-sun periods.",
+      "questions": [
+        "how does a solar water heater work",
+        "what is thermosiphon",
+        "active vs passive solar water heating",
+        "solar hot water systems",
+        "how do solar geysers work",
+        "how to use the sun for hot water at home",
+        "can solar heat my household water"
+      ],
+      "sources": [
+        "water-heaters-solar",
+        "hvac-thermosiphon-solar-water-heaters"
+      ]
+    },
+    {
+      "id": "passive",
+      "section": "Thermal energy",
+      "title": "Passive solar buildings",
+      "body": "Passive solar design uses building orientation, windows and shading to control heat from the Sun. Materials with thermal mass absorb heat during sunny periods and release it later. Insulation and seasonal shading help avoid losing useful warmth or overheating rooms.",
+      "questions": [
+        "what is passive solar design",
+        "how does thermal mass store heat",
+        "passive solar heating in buildings",
+        "windows and shading passive design",
+        "passive solar house",
+        "using building materials to warm a room with sunlight",
+        "solar house heating without collectors"
+      ],
+      "sources": [
+        "guide-to-passive-solar-home-design"
+      ]
+    },
+    {
+      "id": "industry",
+      "section": "Thermal energy",
+      "title": "Solar process heat",
+      "body": "Factories can use solar thermal collectors to provide hot water, steam or higher-temperature heat. A system can preheat incoming material or feed a process directly. The required temperature and the timing of demand determine the collector, storage and backup options.",
+      "questions": [
+        "what is solar industrial process heat",
+        "how can factories use solar thermal",
+        "solar steam for industry",
+        "solar process heating applications",
+        "can solar provide industrial heat",
+        "industrial heating with solar collectors",
+        "concentrating sunlight to deliver heat for factory processes"
+      ],
+      "sources": [
+        "solar-thermal-power-and-industrial-processes"
+      ]
+    },
+    {
+      "id": "metering",
+      "section": "Ownership and economics",
+      "title": "Net metering and net billing",
+      "body": "Net metering offsets imported energy with exported energy over a billing interval. Net billing values exports separately, potentially at a different rate. Under a buy-all, sell-all arrangement, all generation is sold and consumption is purchased separately. Settlement periods, fixed charges and credits depend on the utility.",
+      "questions": [
+        "what is solar net metering",
+        "net metering vs gross metering",
+        "how does net billing differ",
+        "buy all sell all solar meaning",
+        "how is exported solar counted",
+        "what is a bidirectional solar meter",
+        "net metering explained in simple words"
+      ],
+      "sources": [
+        "distributed-solar-photovoltaic-cost",
+        "why-do-compensation-mechanisms-matter"
+      ]
+    },
+    {
+      "id": "selfuse",
+      "section": "Ownership and economics",
+      "title": "Self-consumption",
+      "body": "Solar self-consumption is the share of generated electricity that you use on site. Self-sufficiency is the share of your total demand covered by that generation. Moving flexible loads to sunny hours or storing excess energy can raise self-consumption. The bill effect depends on import and export terms.",
+      "questions": [
+        "what is self consumption in solar",
+        "self sufficiency vs self consumption",
+        "increase use of rooftop solar",
+        "why run appliances at midday with solar",
+        "how to use more of the electricity I generate"
+      ],
+      "sources": [
+        "a-methodology-for-the-analysis-of",
+        "battery-dispatch-btm"
+      ]
+    },
+    {
+      "id": "quotes",
+      "section": "Ownership and economics",
+      "title": "Comparing solar proposals",
+      "body": "Compare the system’s rated DC size, estimated annual energy, equipment models, shading assumptions and total installed cost. Check who handles approvals, roof work, monitoring and repairs. For financed offers, compare the total payable over the full term. Ask for exclusions and performance assumptions in writing.",
+      "questions": [
+        "how to compare solar quotes",
+        "what should be in a solar proposal",
+        "questions to ask a solar installer",
+        "how to choose a solar contractor",
+        "how to compare rooftop offers",
+        "what to compare in bids from solar providers",
+        "what to consider when choosing among solar installers"
+      ],
+      "sources": [
+        "solar-power-for-your-home",
+        "homeowner-s-guide-to-solar"
+      ]
+    },
+    {
+      "id": "ownership",
+      "section": "Ownership and economics",
+      "title": "Buying, leasing and PPAs",
+      "body": "With a purchase or loan you usually own the system. With a lease you pay to use a system owned by someone else. Under a power purchase agreement (PPA) you generally pay for electricity it produces. Check escalation clauses, maintenance duties, incentive ownership and what happens if you move.",
+      "questions": [
+        "what is a solar PPA",
+        "buy vs lease solar panels",
+        "loan versus power purchase agreement",
+        "solar lease meaning",
+        "who owns the panels in a PPA"
+      ],
+      "sources": [
+        "solar-power-for-your-home",
+        "solar-and-storage-power-purchase-agreements"
+      ]
+    },
+    {
+      "id": "warranty",
+      "section": "Ownership and economics",
+      "title": "Solar warranties",
+      "body": "A product warranty covers specified equipment defects. A performance warranty describes how much rated output is retained under stated test conditions. Workmanship cover concerns installation. Ask who pays for diagnostics, labour, transport and replacement, and whether coverage transfers to a new owner.",
+      "questions": [
+        "solar product warranty vs performance warranty",
+        "what is a panel warranty",
+        "workmanship vs equipment warranty",
+        "does a performance warranty cover energy bills",
+        "compare solar guarantees"
+      ],
+      "sources": [
+        "solar-power-for-your-home",
+        "homeowner-s-guide-to-solar"
+      ]
+    },
+    {
+      "id": "softcost",
+      "section": "Ownership and economics",
+      "title": "Solar soft costs",
+      "body": "Soft costs are the non-hardware part of a solar installation. They can include customer acquisition, design, permits, inspection, interconnection and financing. Two systems using identical panels may therefore have different installed prices.",
+      "questions": [
+        "explain soft costs in solar",
+        "what are non hardware costs in solar",
+        "why do solar quotes vary for same panels",
+        "solar permitting and interconnection costs"
+      ],
+      "sources": [
+        "solar-soft-costs-basics"
+      ]
+    },
+    {
+      "id": "lcoe",
+      "section": "Ownership and economics",
+      "title": "Levelized cost of electricity",
+      "body": "Levelized cost of electricity (LCOE) spreads a project’s lifetime costs over the electricity it is expected to deliver, accounting for timing through discounting. It helps compare generation options under consistent assumptions. Household bill savings depend on when electricity is used and what the utility charges.",
+      "questions": [
+        "what is LCOE",
+        "levelised cost of energy solar meaning",
+        "how to interpret levelized cost of electricity",
+        "does solar LCOE equal electricity tariff",
+        "PV lifetime generation cost"
+      ],
+      "sources": [
+        "levelized-cost-of-energy-lcoe"
+      ]
+    },
+    {
+      "id": "community",
+      "section": "Ownership and economics",
+      "title": "Community solar",
+      "body": "Community solar lets multiple participants benefit from a shared project, often through a subscription and credits against their utility bills. It can work for renters or shaded homes. Check local availability, fees, credit calculation and cancellation or transfer rules.",
+      "questions": [
+        "what is community solar",
+        "can renters use solar",
+        "solar without installing panels on my roof",
+        "shared solar subscription",
+        "what is a community solar farm",
+        "sharing solar projects between multiple households",
+        "how do shared solar installations serve many homes"
+      ],
+      "sources": [
+        "community-solar-basics"
+      ]
+    },
+    {
+      "id": "rec",
+      "section": "Ownership and economics",
+      "title": "Renewable energy certificates",
+      "body": "In the US, a renewable energy certificate (REC) represents the renewable attributes of one megawatt-hour of electricity generated and supplied to the grid. The certificate can be transferred separately from the electricity. Check ownership before claiming the renewable attributes of a project.",
+      "questions": [
+        "what is a renewable energy certificate",
+        "what are US solar RECs",
+        "who owns renewable attributes",
+        "REC meaning for electricity",
+        "how do renewable certificates work"
+      ],
+      "sources": [
+        "renewable-energy-certificates-recs"
+      ]
+    },
+    {
+      "id": "site",
+      "section": "Ownership and economics",
+      "title": "Rooftop suitability",
+      "body": "Check how much usable roof area receives sunlight across the year, how soon the roof needs replacement and what nearby trees or structures shade it. Compare expected production with your electricity use. Have a qualified installer assess roof strength, attachment and local approval requirements before installation.",
+      "questions": [
+        "is my roof suitable for solar",
+        "what to check before rooftop solar installation",
+        "how to assess a solar site",
+        "roof condition for solar panels",
+        "solar site survey checklist",
+        "assess if a home is right for rooftop photovoltaics"
+      ],
+      "sources": [
+        "homeowner-s-guide-to-solar",
+        "walk-me-through-it-a-step"
+      ]
+    },
+    {
+      "id": "maintenance",
+      "section": "Reliability and environment",
+      "title": "Monitoring and maintenance",
+      "body": "Compare production with expected output for similar seasons and weather. Check monitoring alerts, downtime and changes in shade or visible dirt from a safe location. Keep records for service and warranty claims. Leave rooftop access, electrical tests and repairs to qualified personnel.",
+      "questions": [
+        "what maintenance do solar panels need",
+        "how to monitor rooftop solar performance",
+        "why has my solar generation dropped",
+        "PV operations and maintenance checklist",
+        "how can I spot unusual solar output",
+        "PV system is underperforming what to check",
+        "how can I monitor production problems"
+      ],
+      "sources": [
+        "life-cycle-of-photovoltaic-systems-operate",
+        "report-iea-pvps-t13-25-2022"
+      ]
+    },
+    {
+      "id": "soiling",
+      "section": "Reliability and environment",
+      "title": "Dust and soiling",
+      "body": "Dust, pollen and other deposits reduce light reaching cells. The loss depends on local conditions, rainfall and panel tilt. Compare monitoring data with expected clean performance and the cost of professional cleaning. Follow module care instructions and avoid climbing onto the roof.",
+      "questions": [
+        "how does dust affect solar",
+        "what are soiling losses",
+        "how often should I clean solar panels",
+        "does rain clean panels",
+        "pollen on PV modules",
+        "does dirt on a panel cause a power loss",
+        "cleaning dirty panels"
+      ],
+      "sources": [
+        "soiling-losses",
+        "life-cycle-of-photovoltaic-systems-operate"
+      ]
+    },
+    {
+      "id": "degrade",
+      "section": "Reliability and environment",
+      "title": "Module degradation",
+      "body": "Degradation is a lasting loss of output under comparable conditions. Light-induced degradation (LID) can occur early in service. Potential-induced degradation (PID) is associated with voltage stress and leakage paths in the module. Compare weather-adjusted performance over time before drawing conclusions from a lower reading.",
+      "questions": [
+        "do solar panels degrade",
+        "solar panel lifespan and degradation",
+        "what is PID in solar panels",
+        "LID vs PID",
+        "what is light induced degradation",
+        "why do PV modules lose output over years"
+      ],
+      "sources": [
+        "task-13-reliability-and-performance-of",
+        "system-design"
+      ]
+    },
+    {
+      "id": "winter",
+      "section": "Reliability and environment",
+      "title": "Snow, hail and severe weather",
+      "body": "Snow can block light and add weight, while hail can damage glass or cells. Design for local weather loads and verify testing and insurance terms before choosing equipment. After a damaging storm, keep clear of damaged equipment and have a qualified installer inspect it.",
+      "questions": [
+        "how does snow affect solar panels",
+        "are solar panels hail proof",
+        "can hail damage PV",
+        "solar in winter storms",
+        "weather resilience of rooftop panels"
+      ],
+      "sources": [
+        "solar-photovoltaic-hardening-for-resilience-winter",
+        "hail-damage-mitigation-for-pv-systems"
+      ]
+    },
+    {
+      "id": "recycling",
+      "section": "Reliability and environment",
+      "title": "Recycling and end of life",
+      "body": "Panels contain recoverable materials such as glass, aluminium and metals. Separating laminated layers and recovering high-purity materials is harder than removing the frame. Ask about manufacturer take-back and local authorised recycling options. Disposal requirements vary with the module and location.",
+      "questions": [
+        "can solar panels be recycled",
+        "where do old panels go",
+        "what happens to end of life PV",
+        "solar waste management",
+        "which materials can be recovered from modules",
+        "what is done with discarded PV modules",
+        "dispose of used solar panels"
+      ],
+      "sources": [
+        "end-of-life-management-for-solar"
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "section": "Reliability and environment",
+      "title": "Lifecycle impacts",
+      "body": "PV produces electricity without burning fuel on site. Its lifecycle footprint includes extracting materials, manufacturing, transport, installation and end of life. Energy payback time measures how long production takes to offset the energy invested. Manufacturing electricity, local yield and lifetime affect the result.",
+      "questions": [
+        "solar panel carbon footprint",
+        "does solar energy cause pollution",
+        "what is solar energy payback time",
+        "PV life cycle emissions",
+        "are solar panels really green"
+      ],
+      "sources": [
+        "fact-sheet-environmental-life-cycle-assessment",
+        "methodology-guidelines-on-life-cycle-assessment"
+      ]
+    },
+    {
+      "id": "agrivoltaics",
+      "section": "Reliability and environment",
+      "title": "Agrivoltaics",
+      "body": "Agrivoltaics combines solar generation with agriculture on the same land. Crops can grow between or below rows, or animals can graze there. Shade can help some crops under heat stress and hurt others. Plan for equipment clearance, water access and local growing conditions.",
+      "questions": [
+        "what is agrivoltaics",
+        "can crops grow under solar panels",
+        "combine solar and farming",
+        "grazing sheep on solar farms",
+        "agri PV benefits",
+        "food production on solar farms",
+        "can farmers grow food among PV arrays"
+      ],
+      "sources": [
+        "dual-use-photovoltaic-technologies",
+        "farmer-s-guide-to-going-solar"
+      ]
+    },
+    {
+      "id": "floating",
+      "section": "Reliability and environment",
+      "title": "Floating solar",
+      "body": "Floating PV supports modules on floats anchored on water, often a reservoir. It can reduce land needs and may share infrastructure with a hydroelectric site. Water-level changes, anchoring, electrical protection, maintenance access and aquatic impacts all need assessment.",
+      "questions": [
+        "what is floating solar",
+        "photovoltaics on reservoirs",
+        "floating PV advantages and disadvantages",
+        "floatovoltaics meaning",
+        "why install solar panels on water"
+      ],
+      "sources": [
+        "where-sun-meets-water-floating-solar"
+      ]
+    },
+    {
+      "id": "bipv",
+      "section": "Reliability and environment",
+      "title": "Building-integrated photovoltaics",
+      "body": "Building-integrated photovoltaics (BIPV) generate power while performing a building function, such as a roof covering, facade or glazing. Conventional rack-mounted panels sit on an existing surface. BIPV design must meet building requirements for weather protection, structure and fire safety as well as electrical performance.",
+      "questions": [
+        "what is BIPV",
+        "solar windows and roof tiles",
+        "building integrated solar vs rooftop panels",
+        "can a solar panel replace a facade",
+        "photovoltaic building materials"
+      ],
+      "sources": [
+        "building-integrated-photovoltaics-a-technical-guidebook",
+        "solar-photovoltaic-system-design-basics"
+      ]
+    },
+    {
+      "id": "pumps",
+      "section": "Reliability and environment",
+      "title": "Solar water pumping",
+      "body": "PV panels can power a pump through a suitable controller. Storing water in a tank can separate pumping during daylight from later water use. Pump selection depends on water demand, lift and local sunlight. Manage extraction carefully because low operating costs can encourage overpumping.",
+      "questions": [
+        "what is solar irrigation",
+        "how does a solar water pump work",
+        "solar pumping vs diesel",
+        "why use water storage for solar pumps",
+        "solar pumps and groundwater"
+      ],
+      "sources": [
+        "solar-pumping-for-water-supply",
+        "solar-energy-and-irrigation-in-india"
+      ]
+    },
+    {
+      "id": "world",
+      "section": "Solar around the world",
+      "title": "Global solar PV deployment in 2025",
+      "body": "IEA PVPS estimated that the world added about 698 GW of photovoltaic systems in 2025, bringing cumulative capacity close to 3 TW. China accounted for roughly 60% of additions. The European Union, India and the United States were also major markets. These figures describe installed power, not annual electricity generated.",
+      "questions": [
+        "how much solar was installed globally in 2025",
+        "world solar capacity in 2025",
+        "which country led solar installations in 2025",
+        "global PV additions 2025",
+        "solar growth worldwide in 2025",
+        "worldwide installed solar photovoltaic power at end 2025",
+        "how much capacity did solar worldwide add in 2025"
+      ],
+      "sources": [
+        "snapshot-of-global-pv-markets-2026"
+      ]
+    },
+    {
+      "id": "surya",
+      "section": "Solar around the world",
+      "title": "India’s PM Surya Ghar",
+      "body": "PM Surya Ghar Muft Bijli Yojana is an Indian scheme supporting residential rooftop solar. The national portal and local distribution company are the starting points for checking eligibility, installer requirements, inspection and financial assistance. Actual bill reductions depend on generation, usage and settlement rules.",
+      "questions": [
+        "what is PM Surya Ghar",
+        "Muft Bijli Yojana explained",
+        "explain India's residential rooftop solar scheme",
+        "what is the purpose of surya ghar",
+        "PM Suryaghar meaning"
+      ],
+      "sources": [
+        "approval-of-pm-surya-ghar"
+      ]
+    },
+    {
+      "id": "kusum",
+      "section": "Solar around the world",
+      "title": "India’s PM-KUSUM",
+      "body": "India’s PM-KUSUM scheme addresses agricultural energy through decentralized solar plants, standalone irrigation pumps and solarization of grid-connected pumps or agricultural feeders. The applicable component, application process and implementing agency depend on the location. Check current state notices before committing funds.",
+      "questions": [
+        "what is PM KUSUM",
+        "India solar agricultural pump scheme",
+        "explain PM Kusum components",
+        "KUSUM solarization for farmers",
+        "what is the Indian solar irrigation programme"
+      ],
+      "sources": [
+        "national-portal-for-pm-kusum",
+        "pm-kusum-scheme"
+      ]
+    },
+    {
+      "id": "dcr",
+      "section": "Solar around the world",
+      "title": "Domestic content in India",
+      "body": "DCR stands for Domestic Content Requirement. Where an Indian solar scheme requires domestic cells and modules, assembling a module in India with imported cells alone does not meet that condition. Non-DCR describes sourcing status rather than a different cell technology. Check the specific tender or programme rules.",
+      "questions": [
+        "what is DCR in solar",
+        "DCR vs non DCR panels",
+        "domestic content requirement India solar",
+        "what does non DCR mean",
+        "are imported cells DCR"
+      ],
+      "sources": [
+        "domestic-content-requirements-for-solar-pv"
+      ]
+    },
+    {
+      "id": "australia",
+      "section": "Solar around the world",
+      "title": "Australia’s small-scale certificates",
+      "body": "Australia’s Small-scale Renewable Energy Scheme uses small-scale technology certificates (STCs) to support eligible installations. The owner can often assign the right to create the certificates to an agent in exchange for an upfront discount. Confirm current eligibility with the Clean Energy Regulator.",
+      "questions": [
+        "Australian solar STCs explained",
+        "what is Australia's small scale renewable energy scheme",
+        "small scale technology certificates for solar",
+        "how do Australian STC discounts work"
+      ],
+      "sources": [
+        "small-scale-technology-certificates"
+      ]
+    },
+    {
+      "id": "britain",
+      "section": "Solar around the world",
+      "title": "Great Britain’s Smart Export Guarantee",
+      "body": "Under the Smart Export Guarantee (SEG), eligible small generators in Great Britain can receive supplier payments for metered exports to the grid. The export supplier can differ from the electricity import supplier. Compare the contract terms and current supplier requirements.",
+      "questions": [
+        "what is the UK smart export guarantee",
+        "solar SEG explained",
+        "how are rooftop exports rewarded in Britain",
+        "UK SEG for solar",
+        "what does SEG mean in solar"
+      ],
+      "sources": [
+        "smart-export-guarantee-seg-earn-money"
+      ]
+    },
+    {
+      "id": "sahel",
+      "section": "Solar around the world",
+      "title": "Solar development in the Sahel",
+      "body": "Desert to Power is an African Development Bank initiative to expand solar electricity across the Sahel. The effort links generation with electricity access, stronger networks and regional trade. Targets describe intended deployment, so they should be distinguished from operating capacity.",
+      "questions": [
+        "what is Desert to Power",
+        "solar power in the Sahel",
+        "African Development Bank solar initiative",
+        "Sahel solar project goals"
+      ],
+      "sources": [
+        "the-african-development-bank-s-desert"
+      ]
+    },
+    {
+      "id": "morocco",
+      "section": "Solar around the world",
+      "title": "Morocco’s Noor Ouarzazate",
+      "body": "Noor I at Ouarzazate in Morocco uses parabolic troughs to concentrate sunlight and molten salt to store thermal energy. Stored heat lets the plant supply electricity after direct sunlight falls. It is an example of thermal storage paired with concentrating solar power.",
+      "questions": [
+        "what is Noor Ouarzazate",
+        "Morocco solar thermal project",
+        "Noor I solar plant technology",
+        "how does Morocco store solar heat"
+      ],
+      "sources": [
+        "noor-ouarzazate-i-solar-plant",
+        "thermal-storage-system-concentrating-solar-thermal"
+      ]
+    },
+    {
+      "id": "chile",
+      "section": "Solar around the world",
+      "title": "Chile’s Atacama solar resource",
+      "body": "The Atacama Desert in northern Chile receives exceptionally strong solar radiation. That supports large photovoltaic projects and, where direct beam radiation is strong, concentrating solar plants. Grid access and the timing of demand also matter when choosing a site.",
+      "questions": [
+        "why is the Atacama good for solar",
+        "Chile solar potential",
+        "solar resources in South America",
+        "why build PV in northern Chile"
+      ],
+      "sources": [
+        "renewable-energy-in-south-america",
+        "solar-radiation-basics"
+      ]
+    },
+    {
+      "id": "bangladesh",
+      "section": "Solar around the world",
+      "title": "Bangladesh solar home systems",
+      "body": "Bangladesh expanded rural electricity access through small, decentralized solar home systems. Financing and local delivery organizations helped households obtain equipment in areas beyond the grid. The programme illustrates how service and finance can matter alongside panel technology.",
+      "questions": [
+        "Bangladesh solar home systems",
+        "solar rural electrification in Bangladesh",
+        "how did Bangladesh use off grid solar",
+        "Bangladesh solar home program"
+      ],
+      "sources": [
+        "bangladesh-solar-home-systems-provide-clean"
+      ]
+    },
+    {
+      "id": "dubai",
+      "section": "Solar around the world",
+      "title": "Noor Energy 1 in Dubai",
+      "body": "Noor Energy 1 is the fourth phase of Dubai’s Mohammed bin Rashid Al Maktoum Solar Park. It pairs photovoltaic generation with concentrating solar power and thermal energy storage. This combination lets the project convert sunlight directly during the day and use stored heat after sunset.",
+      "questions": [
+        "what is Noor Energy 1",
+        "Dubai Mohammed bin Rashid solar park",
+        "how Dubai combines PV and CSP",
+        "solar park in UAE thermal storage"
+      ],
+      "sources": [
+        "noor-energy-1-and-the-fourth"
+      ]
+    },
+    {
+      "id": "almm",
+      "section": "Solar around the world",
+      "title": "India’s ALMM and DCR",
+      "body": "ALMM is India’s Approved List of Models and Manufacturers. List I identifies listed PV module models and manufacturers. DCR is a separate requirement about domestic manufacturing. For a specific project, check the exact model against the applicable list and the programme’s sourcing rules.",
+      "questions": [
+        "what is ALMM in solar India",
+        "ALMM vs DCR",
+        "approved solar module list in India meaning",
+        "MNRE ALMM List I explained",
+        "ALMM full form"
+      ],
+      "sources": [
+        "almm-list-i-for-solar-modules",
+        "domestic-content-requirements-for-solar-pv"
+      ]
+    },
+    {
+      "id": "mono",
+      "section": "System design",
+      "title": "Monocrystalline and polycrystalline panels",
+      "body": "Monocrystalline cells are cut from a single silicon crystal. Polycrystalline cells contain multiple crystal grains. Monocrystalline designs generally deliver more power in a given area. Use the actual module dimensions, rated power, temperature coefficient and warranty to compare offers.",
+      "questions": [
+        "monocrystalline vs polycrystalline panels",
+        "mono solar panel meaning",
+        "what are poly solar panels",
+        "single crystal versus multicrystalline silicon",
+        "difference between mono and poly PV",
+        "single crystal and many grain solar cells",
+        "what do silicon crystal grains mean for modules",
+        "multigrain solar cell"
+      ],
+      "sources": [
+        "crystalline-silicon-photovoltaics-research",
+        "solar-photovoltaic-manufacturing-basics"
+      ]
+    },
+    {
+      "id": "ev",
+      "section": "System design",
+      "title": "Solar charging for electric vehicles",
+      "body": "A home PV system can supply an EV charger through the home’s electrical system. Scheduling charging when the array produces surplus energy can increase solar use. If charging power exceeds available generation, the balance comes from the grid or compatible storage. Have a qualified installer check circuit capacity.",
+      "questions": [
+        "can solar panels charge my electric car",
+        "how does home solar EV charging work",
+        "charging an electric vehicle from the sun",
+        "best time to charge EV from solar"
+      ],
+      "sources": [
+        "solar-photovoltaic-system-design-basics",
+        "alternative-fuels-data-center-charging-electric"
+      ]
+    },
+    {
+      "id": "permits",
+      "section": "System design",
+      "title": "Permits, inspections and grid connection",
+      "body": "Permitting checks a proposed installation against local rules. Inspection checks the finished system, and interconnection is the utility process for connecting generation to the network. The sequence varies, so ask who obtains each approval and when the utility allows operation.",
+      "questions": [
+        "what is solar interconnection",
+        "why solar inspections",
+        "what is permission to operate solar",
+        "solar permit versus inspection",
+        "why utility approval before connecting a rooftop array"
+      ],
+      "sources": [
+        "permitting-and-inspection-for-rooftop-solar"
+      ]
+    },
+    {
+      "id": "pvwatts",
+      "section": "System design",
+      "title": "PVWatts production modelling",
+      "body": "PVWatts estimates grid-connected solar generation from weather data and assumptions such as array capacity, module type, tilt, azimuth, losses and inverter sizing. Compare alternative layouts with the same weather and loss assumptions. Treat the result as a planning estimate because weather and downtime vary.",
+      "questions": [
+        "what is PVWatts",
+        "how does PVWatts work",
+        "inputs to PVWatts",
+        "solar generation simulation using PVWatts",
+        "PVWatts production calculator"
+      ],
+      "sources": [
+        "system-design"
+      ]
+    }
+  ]
+}

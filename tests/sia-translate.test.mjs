@@ -89,10 +89,40 @@ test('rejects invented figures, malformed responses and timeouts',async t=>{
   let result;
   t.mock.method(sharedBrain,'respond',async()=>{if(result instanceof Error)throw result;return result;});
   for(result of [undefined,[],{}, {translation:' '},{translation:'<b>Hello</b>'},{translation:'x',extra:true},
-      {translation:'INR 991'},{translation:'missing amount'},{translation:'a'.repeat(13000)}])
+      {translation:'തുക INR 991'},{translation:'തുക'},{translation:'Amount INR 990'},{translation:'a'.repeat(13000)}])
     await assert.rejects(()=>translateText('INR 990',target,config),/invalid_translation/);
+  result={translation:'തുക ₹990'};
+  assert.equal(await translateText('INR 990',target,config),'തുക ₹990');
+  result={translation:'7, 3 ഘട്ടങ്ങൾ [1]'};
+  await assert.rejects(()=>translateText('3 of 7 steps [1]',target,config),/invalid_translation/);
   for(result of [new Error('rate_limited'),new Error('service_error'),new DOMException('timeout','TimeoutError')])
     await assert.rejects(()=>translateText('Hello',target,config),/rate_limited|service_error|timeout/);
+});
+
+test('the local Malayalam model translates long replies and preserves price, capacity and sources',{
+  skip:process.env.UMMUKULSU_WRITER_TEST!=='1',timeout:60000
+},async t=>{
+  const saved=process.env.UMMUKULSU_LOCAL_LLM;
+  process.env.UMMUKULSU_LOCAL_LLM='true';
+  t.after(()=>{
+    sharedBrain.close();
+    if(saved===undefined) delete process.env.UMMUKULSU_LOCAL_LLM;
+    else process.env.UMMUKULSU_LOCAL_LLM=saved;
+  });
+  const source='Solar panels convert sunlight into electricity.\n'.repeat(30)+
+    '\n• The installation costs ₹1,20,000. [1]\n• The system capacity is 3 kW. [2]';
+  const translated=await translateText(source,target,{...config,timeout:25000});
+  const lines=translated.split('\n');
+  assert.equal(lines.length,33);
+  for(const line of lines.slice(0,30)) assert.match(line,/\p{Script=Malayalam}{3,}/u);
+  assert.equal(lines[30],'');
+  assert.match(lines[31],/^• .*₹1,20,000.*\[1\]$/);
+  assert.match(lines[32],/^• .*3 kW.*\[2\]$/);
+  assert.equal(await translateText(translated,target,config),translated);
+  const greeting=await translateText("Welcome back to MY SOLAR! I’m Ummukulsu. How can I help you today?",target,config);
+  assert.match(greeting,/MY SOLAR.*Ummukulsu/u);
+  const price=await translateText('The quotation is ₹1,20,000. Your discount is 10%. [2]',target,config);
+  assert.match(price,/₹1,20,000.*10%.*\[2\]/u);
 });
 
 test('translation requires the local helper and bounded configuration',async t=>{

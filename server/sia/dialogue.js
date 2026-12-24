@@ -2,6 +2,7 @@ import {setupIntent,ownerIntent,followUpRecord,teamIntent,rosterDraft} from '../
 import {assistantTopic,codingRequest,containsProgram} from '../../shared/vceo-scope.js';
 import {autopilotIntent} from './autopilot-guide.js';
 import {requestedLanguage} from '../../shared/voice-language.js';
+import {workspaceQuestion} from './workspace-model.js';
 
 // Conversation context is never evidence that a business operation succeeded.
 // Only the owner may see their earlier draft, and only inside this same chat.
@@ -10,6 +11,26 @@ const identifier = /^[\p{L}\p{M}][\p{L}\p{M} .’'-]{0,79}$/u;
 export {rosterDraft};
 const overviewWords = new Set(('please show me tell us give check what is are the a current latest my our company '+
   'total of all how many status summary overview count number do we have right now today customers customer contacts contact clients client').split(' '));
+
+function navigationIntent(text, previous) {
+  if (previous?.kind==='navigation' &&
+      /^(?:list (?:them|(?:its |their |the )?names)|what are (?:they|their names)|how many|show them)(?: all)?$/.test(text))
+    return {kind:'navigation',scope:previous.scope};
+  if (!/\b(?:how many|count|number|list|name|names|which|show|what)\b/.test(text)) return null;
+  // Addressing Ummu by name doesn't mean the user wants the nested tools menu.
+  const tools=/\b(?:v[- ]?ceo|virtual ceo|ummu\w* tools)\b/.test(text);
+  const menu=/\b(?:tabs|menus|sections|sidebar|navigation|tab names|menu items|menu options)\b/.test(text);
+  if(menu){
+    if(/\bsales booster\b/.test(text))return {kind:'navigation',scope:'booster'};
+    if(/\bauto\s?pilot\b/.test(text))return {kind:'navigation',scope:'autopilot'};
+    if(/\bmarketplace\b/.test(text))return {kind:'navigation',scope:'marketplace'};
+    if(/\btalk (?:to|with) ummu\w*\b/.test(text))return {kind:'navigation',scope:'talk'};
+  }
+  if (tools && (menu || /\btools\b/.test(text))) return {kind:'navigation',scope:'tools'};
+  if (menu && /\b(?:dashboard|workspace|sidebar|navigation|tabs|tab names)\b/.test(text))
+    return {kind:'navigation',scope:'dashboard'};
+  return null;
+}
 
 export function claimsWrite(text) {
   if (!text) return false;
@@ -35,13 +56,23 @@ export function directIntent(prompt, turns, page, language) {
   const subject=assistantTopic(prompt,previous);
   if (subject==='coding') return {kind:'coding'};
   if (subject) return {kind:'assistant',subject};
+  const workspace=workspaceQuestion(prompt,last?.topic);
+  if(workspace?.goal==='plan')return workspace;
   const pilot=autopilotIntent(prompt,last?.topic?.kind,last?.topic?.request);
   if (pilot) return pilot;
-  const text = compact(prompt).toLowerCase().replace(/[?.!]+$/u,'');
+  const text = compact(prompt).toLowerCase().replace(/[?.!]+$/u,'').trim();
+  const navigation=navigationIntent(text,last?.topic);
+  if (navigation) return navigation;
   const setup = setupIntent(prompt);
   if (setup) return setup;
   if (last?.topic?.kind==='setup' || last?.reply?.review?.resource==='setup') {
     const follow=text.replace(/^(?:(?:okay|ok|please|and|so|then|now|can you|could you)[, ]+)+/u,'');
+    if (/^(?:which|what|where|how|do i|should i|tell me) (?:one |of (?:these|them) |step |i |we |do |should |need |to |have |complete |finish |go |start |with )*(?:first|next|prioriti[sz]e|start with|begin with|start)$/.test(follow))
+      return {kind:'setup',goal:'priority'};
+    if (/^(?:what about |and )?(?:my |the )?(?:company|business)(?: set[ -]?up)?$/.test(follow))
+      return {kind:'setup'};
+    if (['profile','identity'].includes(last.topic?.goal) && /^(?:check again|is (?:it|that) (?:ready|done|saved|complete[d]?)(?: now)?)$/.test(follow))
+      return {kind:'setup',goal:last.topic.goal};
     if (/^(?:what(?:['’]s| is) (?:next|pending|left|missing)|check again|show progress|is (?:it|that|my account) (?:ready|done|completed?|finished)(?: now)?|what else is left|am i done)$/.test(follow))
       return {kind:'setup'};
     if (/^(?:why|why not|what(?:['’]s| is) (?:blocking|stopping) (?:it|you|this)|why (?:is|isn['’]?t) (?:it|this|that) (?:still |not )?(?:pending|incomplete|done|complete[d]?)|why (?:are|aren['’]?t|can|can['’]?t|haven['’]?t|didn['’]?t) you (?:not )?(?:finish(?:ed|ing)?|complet(?:e|ed|ing)) (?:it|this|that))$/.test(follow))
@@ -53,6 +84,7 @@ export function directIntent(prompt, turns, page, language) {
   if (followUp) return followUp;
   const team = teamIntent(prompt);
   if (team) return team;
+  if(workspace && !page)return workspace;
   if (/\b(?:customers?|clients?|contacts?)\b/.test(text) &&
       /\b(?:status|how many|summary|overview|count|total|number)\b/.test(text) &&
       text.split(' ').every(word=>overviewWords.has(word)))
@@ -85,6 +117,10 @@ export function directIntent(prompt, turns, page, language) {
     }
   }
   if (pronoun) return null;
+  // "Who is father of solar" is a public history question. A bare
+  // title can otherwise look like a staff name to the directory shortcut.
+  if (/^who (?:is|was) (?:known as |called )?(?:the )?(?:father|founder|inventor|pioneer) of (?:solar|photovoltaic|pv)\b/u.test(text))
+    return null;
   // An explicit directory lookup need not have an earlier draft.
   const match = text.match(/^(?:(?:then|and|so) )?(?:who is|who['’]s|look up employee|find employee) (.+?)(?: on (?:the|my|our) (?:team|roster))?$/u);
   if (match && identifier.test(match[1]) && !turns.some(turn=>turn.question?.toLowerCase().includes(match[1])) &&

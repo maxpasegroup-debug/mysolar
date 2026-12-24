@@ -5,8 +5,73 @@ source of account status, authority, identity or completed actions.
 """
 
 import re
+import json
 
 from .dialogue import FOLLOW
+from .prepare import WEIGHTS
+from .knowledge import LIBRARY
+
+
+def service_question(turn, writer):
+    """Provide verifiable attributes of this running worker, never a sample reply."""
+    surface = {"company": "Business Owner dashboard", "customer": "customer marketplace",
+               "setup": "business onboarding"}.get(turn.mode)
+    if not surface:
+        return
+    if turn.intent in ("modelOrigin", "baseModel", "training", "generation", "correction", "creator"):
+        facts = {"product": "MY SOLAR", "assistant name": "Ummukulsu",
+                 "underlying language model": WEIGHTS.stem.split("-")[0],
+                 "model developer": "Alibaba Qwen team", "inference": "local",
+                 "custom work by MY SOLAR": ["solar retrieval", "workspace tools", "permissions"],
+                 "base trained by MY SOLAR": False, "automatic training on conversations": False,
+                 "response methods": ["generated prose", "reviewed reference material", "authorized record data"]}
+        goal = {
+            "modelOrigin": "Name the assistant and the underlying Qwen model. Explain what MY SOLAR adds in one sentence.",
+            "creator": "Credit the application integration and base language model to their separate developers.",
+            "baseModel": "Define Qwen and explain its role in this app.",
+            "training": "Explain how model training differs from app integration and whether chats retrain you.",
+            "generation": "Explain how you combine generated text, retrieved references and workspace facts.",
+            "correction": "Correct the mistaken claim about how answers are produced and explain both methods."
+        }[turn.intent]
+        if turn.intent == "modelOrigin":
+            if re.search(r"custom|scratch|proprietary", turn.prompt, re.I):
+                goal = "Clarify which features are custom and who built the underlying model. Name the model."
+            elif re.search(r"qwen|openai|gemini|chatgpt|llama", turn.prompt, re.I):
+                goal = "Identify the exact language model you run locally and its developer, in the first person."
+    elif turn.intent == "solarSources":
+        library = json.loads(LIBRARY.read_bytes())
+        facts = {"solar library loaded": writer.knowledge is not None,
+                 "source types": ["authored examples", "reviewed solar references"],
+                 "publishers": list(dict.fromkeys(r["publisher"] for r in library["references"].values()))[:2],
+                 "pretraining source list": "unknown", "customer chat training": False}
+        goal = "List both named publishers of the solar references you consult. The complete pretraining sources are unknown."
+    elif turn.intent == "workspaceName":
+        facts = {"application": "MY SOLAR", "current workspace": surface}
+        goal = "Give the full application and current workspace name in one short sentence."
+    elif turn.intent == "outsideScope":
+        facts = {"assistant": "Ummukulsu", "product": "MY SOLAR", "area": surface,
+                 "supported topics": ["solar energy", "using this workspace"]}
+        goal = "Redirect an unrelated question to your supported topics politely in one sentence."
+    elif turn.intent == "workspace" and turn.evidence:
+        facts = json.loads(turn.evidence)
+        goal = {
+            "help": "Speak as the assistant. Mention a dashboard analysis and two available draft forms. The owner confirms changes.",
+            "overview": "Give one short next step for the priority shown. Name the exact screen. Do not discuss numbers or other metrics.",
+            "restricted": "State the relevant access limit and what the owner can check."
+        }[facts["goal"]]
+        if facts["goal"] == "overview" and not facts.get("priority"):
+            goal = "There is no pending work in the displayed metrics. Suggest a first step in the business overview."
+        if facts["goal"] == "help" and "rawSourceAccess" in facts:
+            goal = "Explain which feature definitions you use and whether you can read raw application files."
+        elif facts["goal"] == "help":
+            if facts.get("reviewForms"):
+                facts = {"dashboard": facts["workspace"], "analysis": "current company counts",
+                         "available draft forms": facts["reviewForms"], "owner approval required": True}
+            else:
+                goal = "Describe only the available read access. Do not offer to draft or apply changes."
+    else:
+        return
+    return {"facts": facts, "message": goal}
 
 
 def related_questions(turn):
@@ -36,16 +101,12 @@ def about_assistant(turn):
     subjects = {
         "identity": "Introduce yourself and explain your role.",
         "human": "Clarify whether you are a human or AI.",
-        "creator": "In a full sentence, who integrated you into this product? Do not attribute base model training.",
         "purpose": "Explain why this assistant was developed and what it helps users do.",
         "abilities": "Briefly describe how you help here.",
         "example": "Give a single example of a question in scope.",
         "location": "Where in the app are you talking from? Explain that AI has no physical location.",
         "solarKnowledge": "Which solar topics can you explain? Give concrete examples like panels, inverters and storage.",
         "limits": "Explain the limits on access and actions. Mention one useful alternative.",
-        "training": "Describe the role of training and whether chatting retrains the model.",
-        "generation": "Explain in the first person how you generate replies and whether they are scripted.",
-        "correction": "Correct an earlier misleading claim about scripted answers. Acknowledge the mistake first.",
         "coding": "Can this assistant write or debug software? Give a direct answer about this service's scope.",
         "codingReason": "Explain why general programming is outside your solar support role.",
     }
@@ -53,12 +114,6 @@ def about_assistant(turn):
     if intent not in subjects:
         return None
     facts = {"assistant": "Ummukulsu", "interface": "MY SOLAR " + surface, "scope": scope}
-    if intent in ("generation", "training", "correction"):
-        facts = {"response": "new text generated by a trained AI model",
-                 "inputs": "current question and relevant context",
-                 "scripted replies": False, "automatic retraining from chats": False}
-        if intent == "generation" and re.search(r"\btrain(?:ed|ing)\b", turn.prompt, re.I):
-            subjects[intent] = "Do you use a trained model to answer me? Answer directly in the first person."
     if intent in ("purpose", "example"):
         facts["example"] = {
             "company": "checking which steps are pending on the account setup checklist",
@@ -73,8 +128,6 @@ def about_assistant(turn):
                 subjects[intent] = "Explain how you help me in the supplied example. Use the first person."
             else:
                 subjects[intent] = "Why were you built? Briefly explain your role in the first person."
-    if intent == "creator":
-        facts["app integration"] = "MY SOLAR team"
     if intent in ("limits", "coding", "codingReason"):
         facts.update(access="permitted records only", programming="unsupported",
                      business_changes="require human review and confirmation")
@@ -94,6 +147,52 @@ _SETUP_FIELDS = {
     "communications": ("communication settings", (),
                        "whether the owner has reviewed contact and notification settings"),
 }
+
+
+def dashboard_request(intent, data):
+    """Give the writer just the fact being asked about, without unrelated counts."""
+    if intent == "navigation" and data.get("tabs"):
+        subject = {
+            "tools": "tabs in Virtual CEO", "talk": "tabs in Talk to Ummukulsu",
+            "autopilot": "tabs in Autopilot", "booster": "tabs in Sales Booster",
+            "marketplace": "tabs in My Solar Marketplace",
+        }.get(data["scope"], "top-level tabs on your dashboard")
+        return {"facts": {subject: len(data["tabs"])},
+                "message": f"Report the number of {subject}. Use digits."}
+    if intent != "setup" or "registrationDraft" in data or data.get("setupAccess") is False:
+        return None
+    goal = data.get("goal")
+    if goal in ("profile", "identity") and "profileSaved" in data:
+        subject = "public identity" if goal == "identity" else "company profile"
+        return {"facts": {subject: "saved" if data["profileSaved"] else "not saved yet"},
+                "message": f"State the current status of your {subject}."}
+    if goal == "priority" and "profileSaved" in data:
+        facts = {"company setup, first step": "company profile",
+                 "status": "already saved" if data["profileSaved"] else "not saved yet"}
+        if not data.get("nextTitle"):
+            facts["company setup checklist"] = "complete"
+        return {"facts": facts,
+                "message": "State which step comes first in company setup and whether it is already saved."}
+    if goal == "status" and "remaining" in data:
+        return {"facts": {"company setup": {"completed": data["completed"], "total": data["total"]}},
+                "message": "Report how many company setup steps you have completed out of the total. Use digits."}
+    return None
+
+
+def dashboard_labels(intent, data, locale):
+    """Keep menu and checklist labels verbatim and in the same order as the UI."""
+    if intent == "navigation":
+        return ["• " + title for title in data["tabs"]]
+    first = data.get("nextTitle")
+    labels = []
+    if first:
+        if data["nextState"] == "pending":
+            heading = {"en": "Awaiting acceptance", "ml": "സ്വീകാര്യത കാത്തിരിക്കുന്നു", "ta": "ஏற்புக்காகக் காத்திருக்கிறது"}
+        else:
+            heading = {"en": "Next", "ml": "അടുത്തത്", "ta": "அடுத்து"}
+        labels.append(heading.get(locale or "en", "→") + " · " + first)
+    labels.extend("• " + title for title in data.get("remaining", []) if title != first)
+    return labels
 
 
 def setup_request(data):

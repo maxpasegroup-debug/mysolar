@@ -24,7 +24,7 @@ test('Business signup submits exactly one company per owner, in place or from a 
   const request=globalThis.fetch;
   let delayLookup=false,releaseLookup,delayDescription=false,releaseDescription;
   const descriptions=[];
-  const suggestion='Sample Sun Energy എറണാകുളത്തെ സോളാർ സ്ഥാപനം ആണ്. കൊച്ചിയിൽ സോളാർ പാനലുകൾ സ്ഥാപിക്കുന്നു.';
+  const suggestion='Sample Sun Energy (Ernakulam) സോളാർ പാനലുകൾ സ്ഥാപിക്കുന്നു.\nസേവനങ്ങൾ · സോളാർ പാനലുകൾ\nസേവന മേഖലകൾ · Kochi, Ernakulam';
   t.mock.method(sharedBrain,'respond',async body=>{
     const request=JSON.parse(body);
     descriptions.push(request);
@@ -145,10 +145,12 @@ test('Business signup submits exactly one company per owner, in place or from a 
     const description=()=>js("return document.querySelector('.cr-form [name=listingDescription]').value");
     assert.equal(await js("return !!document.querySelector('.cr-description select,.cr-description [aria-haspopup=listbox]')"),false);
     if(!resume){
+      assert.equal(await description(),'');
       await shot('listing-desktop');
       delayDescription=true;
       await click('.cr-generate');
       await waitFor(()=>!!releaseDescription,'description request started');
+      assert.doesNotMatch(await js("return document.querySelector('.cr-description').textContent"),/Please fill in this field/i);
       assert.match(descriptions.at(-1).language,/Tamil/);
       assert.deepEqual(descriptions.at(-1).details.services,[]);
     }
@@ -163,8 +165,7 @@ test('Business signup submits exactly one company per owner, in place or from a 
     if(resume){
       assert.equal(descriptions.length,0);
       await click('.cr-generate');
-      await waitFor(async()=>(await description()).length===300,'300-character Ummukulsu suggestion');
-      assert.ok((await description()).startsWith(suggestion));
+      await waitFor(async()=>await description()===suggestion,'unmodified Ummukulsu suggestion');
       assert.equal(descriptions[0].mode,'description');
       assert.equal(descriptions.length,1);
       assert.match(descriptions[0].language,/Malayalam/);
@@ -178,7 +179,7 @@ test('Business signup submits exactly one company per owner, in place or from a 
       await click('.cr-description-footer button');
       assert.equal(await description(),'Solar installation and maintenance.');
       await click('.cr-generate');
-      await waitFor(async()=>(await description()).length===300,'regenerate without a length picker');
+      await waitFor(async()=>await description()===suggestion,'regenerate without padding the draft');
     }else{
       assert.equal(await description(),'Solar installation and maintenance.');
       await click('button[aria-label="Find service areas on map"]');

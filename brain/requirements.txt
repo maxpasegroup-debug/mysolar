@@ -2,3 +2,5 @@ numpy==2.4.6
 pydantic==2.14.1
 defusedxml==0.7.1
 pypdf==7.2.0
+ctranslate2==4.9.4
+sentencepiece==0.2.3

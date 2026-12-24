@@ -1,0 +1,95 @@
+/* The owner listing uses the same glass and spacing as Marketplace overview. */
+.ol-banner.og-panel {
+  position:relative;isolation:isolate;overflow:hidden;
+  padding:clamp(22px,3.2cqi,48px);
+  background:linear-gradient(105deg,var(--dashboard-floating-glass) 35%,var(--dashboard-tile));
+}
+.ol-cover {position:absolute;inset:0 0 0 54%}
+.ol-cover img {
+  object-fit:cover;object-position:center 58%;
+  mask-image:linear-gradient(90deg,transparent,#000 35%);
+}
+.ol-cover .og-action {
+  position:absolute;top:14px;right:14px;min-width:39px;width:39px;height:39px;
+  border-radius:50%;background:var(--dashboard-floating-glass);backdrop-filter:var(--dashboard-blur);
+}
+.ol-identity {display:grid;gap:14px;min-width:0;width:59%;justify-items:start}
+.ol-caption,.ol-name,.ol-contacts,.ol-contacts span,.ol-tags,.ol-status dl>div {
+  display:flex;align-items:center;gap:8px;min-width:0;
+}
+.ol-caption,.ol-contacts,.ol-tags {flex-wrap:wrap}
+.ol-caption {font-size:.86rem;font-weight:600;color:var(--dashboard-action)}
+.ol-caption .om-tag {background:var(--dashboard-tile);margin-inline-start:4px}
+.ol-caption .om-highlight {background:var(--dashboard-accent)}
+.ol-name {gap:12px;max-width:100%}
+.ol-name h1 {font-size:clamp(1.56rem,3cqi,2.6rem);line-height:1.13;overflow-wrap:anywhere;text-wrap:balance}
+.ol-identity>p {font-size:.95rem;max-width:56ch;white-space:pre-line;overflow-wrap:anywhere}
+.ol-contacts {gap:8px 20px;font-size:.87rem;max-width:100%;overflow-wrap:anywhere}
+.ol-contacts svg {flex:none;color:var(--dashboard-action)}
+.ol-identity .og-actions {gap:8px;margin-top:6px}
+.ol-identity .og-actions :is(.og-action,.og-primary) {height:42px;gap:7px;font-size:.85rem}
+.ol-identity .og-actions .og-action[aria-haspopup] {width:42px;min-width:42px;padding:0}
+.ol-backdrop {z-index:101;background:rgb(14 32 17/.34);backdrop-filter:blur(4px)}
+.ol-overlay {z-index:102}
+.ol-menu,.ol-dialog.og-modal {
+  background:var(--dashboard-floating-glass);backdrop-filter:var(--dashboard-blur);
+  color:var(--dashboard-ink);box-shadow:var(--dashboard-glass-shadow);
+}
+.ol-menu [role=menuitem]:is([data-hover=true],[data-focus=true]) {background:var(--dashboard-tile)}
+.ol-body {
+  display:grid;grid-template-columns:minmax(0,1.45fr) minmax(355px,1fr);gap:var(--marketplace-inset,12px);
+}
+.ol-offering.og-panel {grid-template-columns:minmax(0,1fr);align-content:start;gap:22px}
+.ol-group {display:grid;gap:14px;min-width:0}
+.ol-group+.ol-group {padding-top:20px;border-top:1px solid var(--dashboard-line)}
+.ol-group h2,.ol-status h2 {letter-spacing:-.025em}
+.ol-group .om-symbol {width:36px;height:36px;border-radius:12px}
+.ol-group .og-heading h2 {margin:0;gap:9px}
+.ol-body .og-heading .og-action,.ol-status>.og-action {min-height:38px;gap:5px}
+.ol-body .ol-total,.ol-body .ol-tag {background:var(--dashboard-tile);color:var(--dashboard-ink)}
+.ol-group .ol-tag {height:auto;min-height:34px;max-width:100%;padding:6px 9px;font-size:.86rem}
+.ol-tag>span {white-space:normal;overflow-wrap:anywhere}
+.ol-status {align-content:start;gap:12px}
+.ol-status dl {margin:0;display:grid;gap:10px}
+.ol-status dd {margin:0;padding:0}
+.ol-status dt {font:inherit;color:var(--dashboard-muted)}
+.ol-status dl>div {font-size:.92rem;justify-content:space-between}
+.ol-status>.og-action,.ol-status>.og-primary {min-height:40px;white-space:normal;height:auto;padding-block:8px}
+.ol-status>.og-action:last-child {background:none;color:var(--dashboard-action);justify-content:start;padding-inline:0}
+.ol-status>.og-action:last-child svg:last-child {margin-inline-start:auto}
+.ol-status>.og-action:last-child[data-hover=true] {color:var(--dashboard-ink);background:var(--dashboard-tile)}
+.ol-dialog .om-facts>div {display:grid;gap:4px}
+.ol-dialog .om-facts dt,.ol-history small,.ol-history p {color:var(--dashboard-muted);font-size:.86rem}
+.ol-dialog .om-facts dd {text-align:start;padding:0;font-size:.95rem}
+.ol-dialog :is(.og-action,.og-primary) {min-height:40px;height:auto;padding-block:9px;white-space:normal}
+.ol-history {display:grid;gap:14px;padding:0;margin:0;list-style:none;overflow-wrap:anywhere}
+.ol-history li {display:grid;gap:5px}
+.ol-history li+li {border-top:1px solid var(--dashboard-line);padding-top:14px}
+.ol-history p {margin:0}
+.ol-dialog :is(button,a):focus-visible,.ol-menu [data-focus-visible=true] {outline:2px solid var(--dashboard-action);outline-offset:2px}
+@container owner-sales (max-width:850px) {
+  .ol-body {grid-template-columns:minmax(0,1fr)}
+  .ol-identity {width:66%}
+  .ol-cover {inset-inline-start:60%}
+}
+@container owner-sales (max-width:665px) {
+  .ol-banner.og-panel {padding:0;gap:0}
+  .ol-cover {position:relative;inset:auto;height:clamp(120px,35cqi,178px)}
+  .ol-cover img {object-position:50% 52%;mask-image:linear-gradient(0deg,transparent,#000 24%)}
+  .ol-identity {width:100%;padding:6px 18px 20px;gap:11px}
+  .ol-identity .og-actions {width:100%;display:grid;grid-template-columns:1fr 1fr auto;gap:6px}
+  .ol-identity .og-actions a {min-width:0;white-space:normal;padding-inline:6px;font-size:.78rem}
+  .ol-group .og-heading .og-action,.ol-status .og-heading .og-action {padding-inline:10px}
+}
+@container owner-sales (max-width:425px) {
+  .ol-group .og-heading h2 {font-size:.99rem;gap:6px}
+  .ol-group .om-symbol {width:28px;height:28px;border-radius:9px}
+  .ol-group .og-heading .og-action {font-size:.76rem}
+  .ol-group .og-heading .og-action svg,.ol-identity .og-actions a svg {display:none}
+  .ol-identity .og-actions a {font-size:.75rem}
+}
+@container owner-sales (max-width:360px) {
+  .ol-group .om-symbol {display:none}
+  .ol-identity .og-actions {grid-template-columns:1fr auto}
+  .ol-identity .og-actions a:first-child {grid-column:1/-1}
+}

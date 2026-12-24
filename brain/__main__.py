@@ -12,6 +12,7 @@ from .dialogue import Turn, selection
 from .autopilot import Brief, Planning, advise, decide
 from .document_qa import DocumentQuestion, answer_document
 from .language import SolarWriter
+from .knowledge import SolarQuestion, lookup
 from .model import VERSION, SolarModel
 from .solar_math import Calculation, calculate
 from .services import Description, Translation, description, translate
@@ -50,7 +51,8 @@ def serve():
         except Exception:
             send({"writer": "unavailable"})
             return None
-        send({"writer": "ready", "solarAdapter": writer.adapter is not None})
+        send({"writer": "ready", "solarAdapter": writer.adapter is not None,
+              "solarKnowledge": writer.knowledge is not None})
         return writer
 
     send({"ready": VERSION})
@@ -86,6 +88,7 @@ def serve():
                     send({"id": request_id, "result": selection(Turn.model_validate(data))})
                     continue
                 schema, operation = {
+                    "solar_knowledge": (SolarQuestion, lookup),
                     "autopilot": (Planning, decide),
                     "executive_brief": (Brief, advise),
                     "document_qa": (DocumentQuestion, answer_document),

@@ -7,6 +7,36 @@ globalThis.SolarApi = (() => {
   const nearbyQuery = 'query Nearby($input:NearbyInput!){nearby(input:$input)}';
   const deliveryPinQuery = 'query DeliveryPin($latitude:Float!,$longitude:Float!){deliveryPin(latitude:$latitude,longitude:$longitude)}';
 
+  // A UTF-8 character or a JSON line can span several network chunks.
+  // Only a terminal result is a reply. A dropped stream must remain retryable.
+  async function readChatStream(response, onProgress) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    try {
+      for (;;) {
+        const {value,done} = await reader.read();
+        if (done) throw new Error('Incomplete chat response');
+        buffer += decoder.decode(value, {stream:true});
+        if (buffer.length > 128 * 1024) throw new Error('Invalid chat response');
+        let end;
+        while ((end = buffer.indexOf('\n')) !== -1) {
+          const frame = JSON.parse(buffer.slice(0,end));
+          buffer = buffer.slice(end+1);
+          if (frame.type === 'progress') onProgress({stage:frame.stage,count:frame.count});
+          else if (frame.type === 'result') return {response,data:frame.data};
+          else if (frame.type === 'error') return {
+            response:new Response(null, {status:frame.status}),data:{error:frame.error}
+          };
+          else throw new Error('Invalid chat event');
+        }
+      }
+    } finally {
+      await reader.cancel().catch(()=>{});
+      reader.releaseLock();
+    }
+  }
+
   async function getSession() {
     if (!bootstrap) {
       bootstrap = (async () => {
@@ -39,9 +69,12 @@ globalThis.SolarApi = (() => {
     }
     const response = await fetch(graph ? '/api/graphql' : '/api' + path, {
       method:graph ? 'POST' : method, credentials:'same-origin', cache:'no-store', signal:options.signal,
-      headers:{...options.headers, 'Content-Type':'application/json', 'X-CSRF-Token':token},
+      headers:{...options.headers, 'Content-Type':'application/json', 'X-CSRF-Token':token,
+        ...(options.onProgress && {Accept:'application/x-ndjson'})},
       body:JSON.stringify(graph || options.body)
     });
+    if (options.onProgress && response.headers.get('content-type')?.startsWith('application/x-ndjson'))
+      return readChatStream(response,options.onProgress);
     if (options.responseType === 'blob') {
       if (response.ok) return {response, data:await response.blob()};
       let failure = {};

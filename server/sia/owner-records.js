@@ -4,7 +4,7 @@ import {HttpError} from '../errors.js';
 import {employeePage} from '../team/directory.js';
 import {setupGuide} from '../setup/guide.js';
 import {privateRegistrationProgress} from '../auth/setup-draft.js';
-import {employeeReview,guideReply,registrationReply,ownerResources,recordActions} from '../../shared/vceo-owner.js';
+import {employeeReview,guideReply,nextSetupStep,registrationReply,ownerResources,recordActions} from '../../shared/vceo-owner.js';
 
 const columns = {
   contacts:'r.kind', leads:'r.stage AS status,r.priority,r.follow_up', tasks:'r.status,r.priority,r.due_date',
@@ -71,10 +71,14 @@ async function sectionReply(db,ctx,{label,path}) {
 
 // A company awaiting activation can use its setup guide and prepare an
 // employee form. Operational record lookups stay in the active workspace.
-export async function companySetupReply(db,ctx,prompt,intent) {
+export async function companySetupReply(db,ctx,intent) {
   if (['add','draft'].includes(intent.kind) && has(ctx,'members.manage'))
     return {evidence:{draft:true,reviewRequired:true,employeeCreated:false},review:employeeReview(ctx.companyId,intent)};
-  return setupStatus(db,ctx,intent.kind==='setup' ? intent : {});
+  if (intent.kind==='setup') return setupStatus(db,ctx,intent);
+  // Never answer an unrelated workspace question with account progress or a
+  // checklist review. Previewing the menu doesn't activate operational data.
+  return {actions:[],evidence:{lifecycle:ctx.lifecycle,operationalRecords:'available after activation',
+    ...(intent.kind==='section' && {section:intent.label})}};
 }
 
 // The saved decision and the resulting checklist state can differ. In
@@ -112,6 +116,13 @@ const workspaceCounts=[...setupCounts,'customers','inventory','invoices','import
 function projectSetup({company,guide},{change,goal='status',step}={}) {
   const {actions,review}=guideReply({company,guide},change);
   const pending=guide.steps.filter(s=>['todo','later','pending'].includes(s.state));
+  const first=nextSetupStep(pending);
+  const recommendation=first ? {nextTitle:first.title,nextState:first.state} : {};
+  if (['profile','identity','priority'].includes(goal)) {
+    const profile=guide.steps.find(s=>s.id===(goal==='identity'?'identity':'company'));
+    return {actions:goal==='priority'?actions:[{label:profile.title,path:profile.url}],
+      evidence:{goal,profileSaved:profile.state==='saved',...(goal==='priority' && recommendation)}};
+  }
   // A requested review can revisit a saved preference, but cannot supersede
   // an existing offer, employee membership or pending invitation.
   const next=step || goal==='question'
@@ -130,6 +141,7 @@ function projectSetup({company,guide},{change,goal='status',step}={}) {
     states:Object.fromEntries(guide.steps.map(s=>[s.id,s.state])),counts,
     choices:{offers:offers_mode,team:team_mode,opening:opening_mode,communicationsReviewed:communications_reviewed},
     blockers:pending.map(s=>setupBlocker(s,guide.choices,counts)),goal,inline,...(inline && {next:next.id}),
+    ...(goal==='status' && recommendation),
     reviewRequired:inline || (Boolean(review) && Boolean(pending.length))}};
 }
 

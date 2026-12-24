@@ -49,18 +49,31 @@ test('a model cannot claim a completed checklist, a mode switch or a library of 
     ['setup',{pending:4},'Your account setup is complete.'],
     ['setup',{pending:1},'All steps have been completed.'],
     ['setup',{pending:4,completed:3,total:7},'You completed 4 of 7 steps.'],
+    ['setup',{pending:4,completed:3,total:7},'3 completed out of 7 total steps remain.'],
+    ['setup',{profileSaved:false},'Your company profile is saved.'],
+    ['setup',{profileSaved:true},'Your company profile is not saved yet.'],
+    ['navigation',{total:2,tabs:['Sales','Customers']},'2 dashboard tabs.\n• Sales\n• Setup'],
     ['setup',{companyCreated:false},'The company has been created.'],
     ['setup',{goal:'question'},'Your setup choices were saved.'],
     ['setup',{goal:'question'},'A team member is required.'],
     ['autopilot',{changed:false},'I switched to automatic mode.'],
     ['autopilot',{changed:false},'Autopilot has been enabled.'],
+    ['workspace',{goal:'plan'},'Your plan has been approved.'],
+    ['workspace',{goal:'overview'},'You have 27 open projects.'],
+    ['modelOrigin',undefined,"I'm not Qwen. I'm Ummukulsu."],
+    ['modelOrigin',undefined,'Yes, I am fully custom developed.'],
+    ['modelOrigin',undefined,'Qwen3 is used for 3 approved projects.'],
     ['generation',undefined,'Yes, I am talking with you in predefined data.'],
     ['correction',undefined,'My responses are scripted.']
   ]) assert.equal(await check(intent,evidence,text),undefined,text);
   assert.ok(await check('setup',{pending:0},'Your setup is complete.'));
   assert.ok(await check('setup',{pending:4},'Your setup is not complete.'));
   assert.ok(await check('setup',{pending:4,completed:3,total:7},'4 of 7 steps remain.'));
+  assert.ok(await check('setup',{pending:4,completed:3,total:7},'You have completed 3 out of 7 company setup steps.'));
+  assert.ok(await check('setup',{profileSaved:false},'Your company profile is not saved yet.'));
+  assert.ok(await check('navigation',{total:2,tabs:['Sales','Customers']},'2 dashboard tabs.\n• Sales\n• Customers'));
   assert.ok(await check('generation',undefined,'My replies are not scripted.'));
+  assert.ok(await check('modelOrigin',undefined,'Ummukulsu uses Qwen3 for local text generation.'));
 });
 
 test('no silent provider switch, operation proposals or invented figures',async t=>{

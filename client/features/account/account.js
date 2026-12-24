@@ -5,6 +5,7 @@ window.Account = (() => {
   let resources=new Map();let generation=0;let pending=null;let flash='';let resetToken='';let submitting=false;let passwordChallenge=null;let recoveryPurpose='customer';
   const authPaths=['/account/preview','/admin/login','/account/reminders','/account-security','/customer/login','/distributor/login','/recover','/reset-password','/distributor/onboarding','/companies','/invitation'];
   const path=()=> (routeLocation.hash.slice(1)||'/').split('?')[0];
+  let messagePath='';
   const isDemo=()=>new URLSearchParams(routeLocation.hash.split('?')[1]||'').get('demo')==='1';
   const isPrivate=p=>p==='/sia'||p.startsWith('/platform')||(p.startsWith('/customer/')&&!authPaths.includes(p))||(p.startsWith('/distributor/')&&!authPaths.includes(p));
   const e=value=>escapeHTML(value ?? '');
@@ -32,14 +33,15 @@ window.Account = (() => {
       const headers={};
       if (endpoint.startsWith('/companies/current')) headers['X-Company-ID']=state.activeCompany?.id||'';
       if (state.user?.id && endpoint!=='/auth/session') headers['X-Account-ID']=state.user.id;
-      ({response,data}=await globalThis.SolarApi.request(endpoint,{method,body:payload,headers,signal:controller.signal,responseType:options.blob?'blob':undefined}));
+      ({response,data}=await globalThis.SolarApi.request(endpoint,{method,body:payload,headers,signal:controller.signal,
+        onProgress:options.onProgress,responseType:options.blob?'blob':undefined}));
     }
     catch(error){if(options.signal?.aborted)throw new DOMException(readOnly?'The view has closed.':'Cancelled.','AbortError');if(error?.name==='AbortError')throw new Error('This view is taking longer than expected. Check your connection and try again.');throw new Error('The server could not be reached. Check your connection and try again.');}
     finally{if(timeout)clearTimeout(timeout);if(options.signal)options.signal.removeEventListener('abort',abortRead);}
     if(!response.ok) {
       if(response.status===401){state={...state,user:null,activeCompany:null,permissions:[]};resources.clear();}
-      if(['CSRF_REJECTED','ACCOUNT_CONTEXT_CHANGED'].includes(data.error?.code))void refresh({preserveForm:Boolean(document.querySelector('[data-onboarding-form]')||(data.error?.code==='CSRF_REJECTED'&&document.querySelector('#market-areas')))});
-      if(method!=='GET'&&businessAccount()&&['ENTITLEMENT_REQUIRED','COMPANY_NOT_ACTIVE','ACTIVATION_REQUIRED','COMPANY_REQUIRED','PLAN_LIMIT_REACHED'].includes(data.error?.code))showActivationPrompt(data.error.message||'',data.error?.code);
+      if(['CSRF_REJECTED','ACCOUNT_CONTEXT_CHANGED'].includes(data.error?.code))void refresh({preserveForm:Boolean(document.querySelector('[data-onboarding-form]')||(data.error?.code==='CSRF_REJECTED'&&(document.querySelector('#market-areas')||document.querySelector('#owner-coverage'))))});
+      if(method!=='GET'&&!endpoint.startsWith('/platform/')&&businessAccount()&&['ENTITLEMENT_REQUIRED','COMPANY_NOT_ACTIVE','ACTIVATION_REQUIRED','COMPANY_REQUIRED','PLAN_LIMIT_REACHED'].includes(data.error?.code))showActivationPrompt(data.error.message||'',data.error?.code);
       const error=new Error(data.error?.message||'This request could not be completed.');error.code=data.error?.code;
       if(response.status===429){
         const retryAfter=Number(response.headers?.get?.('Retry-After') || data.error?.retryAfter);
@@ -243,7 +245,7 @@ window.Account = (() => {
     '/distributor/service':'service.read','/distributor/settings':'company.manage','/distributor/sales-booster':'company.manage','/sia':'sia.read'
   };
   function canOpenEmployment(){return !isDemo()&&businessAccount()&&Boolean(state.activeCompany)&&state.activeCompany.role!=='owner'&&has('workspace.read');}
-  function navAllowed(p){if(p==='/distributor/vceo')return BossDashboard.vceoEligible();if(p==='/distributor/employment')return canOpenEmployment();if(isDemo())return true;const setupPaths=['/distributor/marketplace-leads','/distributor/activate','/distributor/public-profile','/distributor/white-label','/distributor/dashboard','/distributor/setup','/distributor/branding','/distributor/team','/distributor/settings','/distributor/subscription'];if(state.activeCompany?.lifecycle!=='active'&&(p==='/sia'||p.startsWith('/distributor/')&&!setupPaths.includes(p)))return false;if(p==='/distributor/templates'&&state.activeCompany?.employeeScope&&state.activeCompany.employeeScope!=='company')return false;if(p==='/distributor/reports'&&!['crm.read','quotations.read','orders.read','tasks.own','projects.read','projects.assigned.read','finance.read','procurement.read','service.read','service.assigned'].some(has))return false;const permission=routePermission[p];return !permission||has(permission)||(p==='/distributor/funding'&&has('funding.assigned.read'))||(p==='/distributor/projects'&&has('projects.assigned.read'))||(p==='/distributor/service'&&has('service.assigned'));}
+  function navAllowed(p){if(p==='/distributor/vceo')return BossDashboard.vceoEligible();if(p==='/distributor/employment')return canOpenEmployment();if(isDemo())return true;const setupPaths=['/distributor/marketplace-leads','/distributor/service-areas','/distributor/activate','/distributor/public-profile','/distributor/white-label','/distributor/dashboard','/distributor/setup','/distributor/branding','/distributor/team','/distributor/settings','/distributor/subscription'];if(state.activeCompany?.lifecycle!=='active'&&(p==='/sia'||p.startsWith('/distributor/')&&!setupPaths.includes(p)))return false;if(p==='/distributor/templates'&&state.activeCompany?.employeeScope&&state.activeCompany.employeeScope!=='company')return false;if(p==='/distributor/reports'&&!['crm.read','quotations.read','orders.read','tasks.own','projects.read','projects.assigned.read','finance.read','procurement.read','service.read','service.assigned'].some(has))return false;const permission=routePermission[p];return !permission||has(permission)||(p==='/distributor/funding'&&has('funding.assigned.read'))||(p==='/distributor/projects'&&has('projects.assigned.read'))||(p==='/distributor/service'&&has('service.assigned'));}
   function navPreviewAllowed(p){if(p==='/distributor/vceo')return BossDashboard.vceoEligible();if(p==='/distributor/employment')return canOpenEmployment();if(isDemo())return true;if(!businessAccount())return false;if(!state.activeCompany)return true;if(p==='/distributor/templates'&&state.activeCompany?.employeeScope&&state.activeCompany.employeeScope!=='company')return false;if(p==='/distributor/reports'&&!['crm.read','quotations.read','orders.read','tasks.own','projects.read','projects.assigned.read','finance.read','procurement.read','service.read','service.assigned'].some(has))return false;const permission=routePermission[p];return !permission||has(permission)||(p==='/distributor/funding'&&has('funding.assigned.read'))||(p==='/distributor/projects'&&has('projects.assigned.read'))||(p==='/distributor/service'&&has('service.assigned'));}
   function dashboard(){const company=state.activeCompany;return `${heading('YOUR AUTHORIZED COMPANY',`Welcome, ${e(state.user.name)}.`,`${e(company.name)} · ${e(company.role_label)}`,link('/distributor/dashboard?companies=1','Switch company '+icon('compare'),'btn secondary'))}${feedback()}<section class="panel account-welcome"><span class="round-icon">${icon('check')}</span><div><h2>Your company workspace is ready.</h2><p class="muted">Your membership and company permissions are connected. Open the records and workflows permitted for your account. Only saved application records appear; no demonstration activity is mixed into your account.</p></div></section><div class="feature-grid section">${distributorNav.filter(([p])=>!p.endsWith('/dashboard')&&navAllowed(p)).map(([p,i,label])=>`<a class="panel feature" href="#${p}">${icon(i)}<h3>${t(label)}</h3><p class="muted">${p.endsWith('/settings')?'Manage your account details.':['/distributor/leads','/distributor/quotations','/customer/enquiries','/customer/quotations','/customer/compare'].includes(p)?'Open your private enquiry and quotation workflow.':'Open your authorised records and available actions.'}</p></a>`).join('')}</div>`;}
   function futureModule(p){const customer=p.startsWith('/customer/');const module=p==='/sia'?'sia':p.split('/').at(-1);const target=module==='compare'?'quotations':module;
@@ -330,13 +332,36 @@ window.Account = (() => {
         if(p==='/distributor/subscription'||p==='/distributor/activate')return preCompanyPlans();
         return businessModulePreview(p);
       }
-      const preActivationPaths=new Set(['/distributor/dashboard','/distributor/setup','/distributor/team','/distributor/employment','/distributor/settings','/distributor/subscription','/distributor/activate','/distributor/public-profile','/distributor/branding','/distributor/service-areas','/distributor/white-label']);
+      const preActivationPaths=new Set(['/distributor/dashboard','/distributor/marketplace-leads','/distributor/setup','/distributor/team','/distributor/employment','/distributor/settings','/distributor/subscription','/distributor/activate','/distributor/public-profile','/distributor/branding','/distributor/service-areas','/distributor/white-label']);
       const access=state.activeCompany.osAccess||{},readOnlyExisting=access.hadAccess&&new URLSearchParams(routeLocation.hash.split('?')[1]||'').get('access')==='read-only';
       const subscriptionFree=new Set(['/distributor/leads','/distributor/enquiry','/distributor/notifications','/distributor/dashboard','/distributor/marketplace-leads','/distributor/activate','/distributor/subscription','/distributor/setup','/distributor/branding','/distributor/public-profile','/distributor/service-areas','/distributor/settings','/distributor/white-label','/distributor/team','/distributor/employment']);
+      // A locked plan only gets public catalogue data and its current storefront.
+      // Private drafts and writes still require the usual subscription checks.
+      if(state.activeCompany.role==='owner'&&state.activeCompany.lifecycle==='active'&&navAllowed(p)){
+        if(p==='/distributor/catalogue')return '<div data-owner-marketplace="catalogue"></div>';
+        if(access.managed&&!access.unlocked&&!readOnlyExisting){
+          if(p==='/distributor/offers')return '<div data-owner-marketplace="published"></div>';
+          if(p==='/distributor/website')return '<div data-owner-marketplace="website-access"></div>';
+        }
+      }
       if(p!=='/distributor/sales-booster'&&((state.activeCompany.lifecycle!=='active'&&!preActivationPaths.has(p))||(access.managed&&!access.unlocked&&!subscriptionFree.has(p)&&!readOnlyExisting)))return businessModulePreview(p);
     }
     if(!p.startsWith('/customer/')&&!state.activeCompany)return SiaWelcome.business();
     if(!navAllowed(p))return problem('Your company role does not grant access to this screen.');
+    if(!isDemo()&&state.activeCompany?.role==='owner'){
+      const view={
+        '/distributor/marketplace-leads':'overview',
+        '/distributor/public-profile':'profile',
+        '/distributor/leads':'leads',
+        '/distributor/service-areas':'coverage',
+        '/distributor/offers':'offers'
+      }[p];
+      if(view){
+        // A previous offer or setup confirmation does not describe this listing.
+        const notice=view==='profile'&&messagePath!==p?'':flash;
+        return feedback(notice)+'<div data-owner-marketplace="'+view+'"></div>';
+      }
+    }
     if(window.BusinessAccess){const accessPage=BusinessAccess.page(p);if(accessPage!==null)return accessPage;}
     if(window.ReleaseTools){const toolsPage=ReleaseTools.page(p);if(toolsPage!==null)return toolsPage;}
     if(window.Commercial){const commercialPage=Commercial.page(p);if(commercialPage!==null)return commercialPage;}
@@ -384,7 +409,7 @@ window.Account = (() => {
     }
     await refresh({...options,deferRender:options.deferRender&&Boolean(document.querySelector('[data-onboarding-form]'))});
     const signedIn=Boolean(state.user)&&!state.error;
-    const next=signedIn?(Organization.hasInvitation()?'/invitation':home()):
+    const next=signedIn?afterSignIn():
       audience==='distributor'?'/distributor/login?journey=distributor':Journey.authPath('/customer/login');
     return {created:true,signedIn,next};
   }
@@ -408,10 +433,23 @@ window.Account = (() => {
     recoveryPurpose='customer';
     navigate('/');
   }
+  // Preserve only the validated quotation destination. Opening a shared
+  // enquiry link after authentication never submits a request.
+  function afterSignIn(){
+    if(Organization.hasInvitation())return '/invitation';
+    if(!businessAccount()){
+      const next=window.Journey?.consume();
+      if(next?.startsWith('/customer/enquiry/new?')){
+        const params=new URLSearchParams(next.split('?')[1]);
+        if(params.has('companyId') && params.has('ref'))return next;
+      }
+    }
+    return home();
+  }
   async function finishLogin(purpose){
     await refresh({deferRender:true});
     if(!state.user)throw new Error(state.error||'Could not load your account. Please try again.');
-    navigate(purpose==='platform'?'/platform':Organization.hasInvitation()?'/invitation':home());
+    navigate(purpose==='platform'?'/platform':afterSignIn());
   }
   async function logout(allSessions=false){
     const administrator=path().startsWith('/admin/')||path().startsWith('/platform');
@@ -479,5 +517,13 @@ window.Account = (() => {
     finishLogin,logout,dismissDialog,
     verifyPasswordCode:otp=>api('/auth/password-reset/verify','POST',{challenge:passwordChallenge,otp}),
     get home(){return home();},get businessAccount(){return businessAccount();},registerCustomer:data=>registerFromModal(data,'customer'),registerDistributor:data=>registerFromModal(data,'distributor'),
-    setMessage(message){flash=message;},get session(){return state;},get user(){return state.user;},get activeCompany(){return state.activeCompany;}};
+    // Use the same company revision for the setup forms, review and submission.
+    get currentSetup(){
+      const record=resources.get(path());
+      const plan=record?.endpoint==='/companies/current/setup/sia-plan'&&state.activeCompany?.role==='owner';
+      if((!plan&&record?.endpoint!=='/companies/current/setup')||!state.activeCompany||
+        record.data?.company.id!==state.activeCompany.id||!has('company.onboarding.manage'))return null;
+      return {data:record.data,notice:messagePath===path()?flash:''};
+    },
+    setMessage(message){flash=message;messagePath=path();},get session(){return state;},get user(){return state.user;},get activeCompany(){return state.activeCompany;}};
 })();

@@ -8,6 +8,15 @@ Create a business account using the existing email/password and email-verificati
 
 Create one company and choose equipment distributor, dealer/retailer, installer/EPC, or combined business. A supplier/manufacturer-specific onboarding programme is not advertised. Resume an existing company instead of creating it twice. An owner can belong to more than one company; check the active company before every import or consequential action.
 
+## Use the owner sidebar
+
+- **Talk to Ummukulsu** opens chat, voice and earlier conversations. **Virtual CEO** groups briefings, decisions and activity.
+- **My Solar Marketplace** shows your business listing and enquiries. Open **Autopilot → Customers & sales** to manage your sales pipeline. Converting an enquiry links it to the lead, so a repeat visit opens the existing record. Access to CRM actions still depends on your company and permissions.
+- In **Sales Booster**, create a link under **Connect channels** or **Campaigns**. For up to six answers supplied by your company, use **Chatbots**. Once the listing is approved and published, choose **Copy link** and share it. A customer can sign in and return to the quotation form. Only requests submitted through MY SOLAR are tracked. External inboxes stay separate. Pause a link to stop new requests through it.
+- Open **Autopilot → Automations → Set up** to select a team and limits. Start with **Review first**, prepare a plan and check it in **Virtual CEO → Decisions & approvals**. **Sales Booster → Sales automation** uses that same company policy. See [Autopilot and permissions](UMMUKULSU_BRAIN.md#autopilot-and-permissions) for the schedule and safeguards.
+
+The lock icons identify plan tiers. They do not start a payment. The server checks access to each operation.
+
 ## Finish practical setup
 
 Open Company setup → Open complete setup guide. The seven steps cover company details, public identity, services/coverage, offers, team, opening records and communications. Save each step. You can explicitly choose no product offers, work alone or start with new records. Deferred work remains incomplete. Reviewing a checklist does not post financial entries.

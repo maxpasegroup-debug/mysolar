@@ -1,6 +1,7 @@
 'use client';
 
 import {ui} from './vceo-copy.js';
+import {ownerViewLabel} from '../../../shared/owner-workspace.js';
 import {DashboardSkeleton} from './dashboard-skeleton.jsx';
 import {UmmukulsuAvatar} from './ummukulsu-avatar.jsx';
 import {Autopilot} from './vceo-autopilot.jsx';
@@ -9,6 +10,17 @@ import {Button, Select, SelectItem} from '@heroui/react';
 import {Activity, ArrowUpRight, Boxes, CalendarCheck, ChartNoAxesCombined, CircleDollarSign,
   ClipboardCheck, FileChartColumn, LibraryBig, Radar, Settings, Users, WandSparkles, Workflow} from 'lucide-react';
 
+const growthScreens=[
+  ['listingPerformance','Marketplace enquiries and replies',Activity],
+  ['pipeline','Autopilot CRM',Users],
+  ['growth','Sales Booster',ChartNoAxesCombined],
+  ['channels','Enquiry links',Workflow],
+  ['campaigns','Campaign links and results',Activity],
+  ['inbox','Marketplace, digital and direct leads',ClipboardCheck],
+  ['chatbots','Company-supplied answers',WandSparkles],
+  ['digitalLeads','Sales Booster',Users],
+  ['conversions','Sales by source',ChartNoAxesCombined]
+];
 export const VIEWS = [
   {key:'chat', title:'Talk to Ummukulsu', shortTitle:'Chat', Icon:UmmukulsuAvatar, description:'Executive briefing'},
   {key:'documents', title:'Document library', Icon:LibraryBig, description:'Answers with sources'},
@@ -23,7 +35,11 @@ export const VIEWS = [
   {key:'automation', title:'Automation Centre', Icon:Workflow, description:'Autopilot and reminders'},
   {key:'skills', title:'Skills', Icon:WandSparkles, description:'Available playbooks'},
   {key:'reports', title:'Executive Reports', Icon:FileChartColumn, description:'Management reports'},
-  {key:'settings', title:'Settings', Icon:Settings, description:'Workspace preferences'}
+  {key:'settings', title:'Settings', Icon:Settings, description:'Workspace preferences'},
+  ...growthScreens.map(([key,description,Icon])=>({key,title:ownerViewLabel(key),description,Icon,growth:true})),
+  {key:'ceoActivity',title:ownerViewLabel('ceoActivity'),Icon:Activity,description:'Planning and execution history'},
+  {key:'salesAutomation',title:ownerViewLabel('salesAutomation'),Icon:Workflow,description:'Assignment rules and follow-ups'},
+  {key:'salesSkills',title:ownerViewLabel('salesSkills'),Icon:WandSparkles,description:'Sales playbooks'}
 ];
 
 export function workspaceViews(account) {

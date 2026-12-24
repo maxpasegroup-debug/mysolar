@@ -7,8 +7,7 @@ window.Organization=(()=>{
   const params=()=>new URLSearchParams(routeLocation.hash.split('?')[1]||'');
   const labels={draft:'Draft',onboarding:'Setup in progress',pending_review:'Pending activation review',active:'Active',suspended:'Suspended',not_requested:'Not requested',pending:'Pending marketplace review',approved:'Approved · not business verification',rejected:'Rejected',withdrawn:'Withdrawn'};
   const serviceLabels={solar_panels:'Solar panels',inverters:'Inverters',batteries:'Batteries',rooftop_installation:'Rooftop installation',maintenance:'Maintenance',energy_consultation:'Energy consultation'};
-  let defaults=null;
-  let invitationToken='',invitationKind='employee',invitationReceipt=null,invitationPreview=null,invitationPreviewError='',previewScope='',logoHosts=[];
+  let invitationToken='',invitationKind='employee',invitationReceipt=null,invitationPreview=null,invitationPreviewError='',previewScope='';
   function captureInvitation(){if(path()==='/invitation'&&params().has('token')){invitationPreview=null;invitationPreviewError='';previewScope='';invitationToken=params().get('token');invitationKind=['customer','partner'].includes(params().get('kind'))?params().get('kind'):'employee';window.history.replaceState(null,'',`${location.pathname}${location.search}#/invitation`);}}
   captureInvitation();window.addEventListener('hashchange',captureInvitation);
   const when=value=>new Date(value).toLocaleString(locale==='ml'?'ml-IN':locale==='ta'?'ta-IN':'en-IN',{timeZone:'Asia/Kolkata'});
@@ -21,25 +20,14 @@ window.Organization=(()=>{
   function orgForm(id,content,cta){return `<form id="${id}" class="org-form">${content}<p class="org-feedback account-feedback" role="status" aria-live="polite"></p><button class="btn primary" type="submit">${cta}${icon('arrow')}</button></form>`;}
   function logo(url){return `<span class="org-logo">${url?`<img class="tenant-logo" src="${e(url)}" alt="" referrerpolicy="no-referrer">`:''}<span class="logo-fallback">${icon('sun')}</span></span>`;}
   function history(items,title="Review and company activity",empty="No review events yet."){return `<section class="panel account-space"><div class="panel-heading"><h2>${e(title)}</h2></div><ul class="review-list">${items.map(item=>`<li><div><strong>${e(item.metadata?.decision?item.metadata.decision.replaceAll('_',' '):item.kind||item.action)}</strong><span>${e(item.operator||'Company event')} · ${e(when(item.created_at))}</span></div>${item.previous_state?`<p>${e(labels[item.previous_state]||item.previous_state)} ${icon('arrow')} ${e(labels[item.new_state]||item.new_state)}</p>`:''}${(item.reason||item.metadata?.reason)?`<p class="muted">${e(item.reason||item.metadata.reason)}</p>`:''}</li>`).join('')||'<li>'+e(empty)+'</li>'}</ul></section>`;}
-  function ownerNav(){return `<nav class="org-subnav" aria-label="Company setup">${[['/distributor/dashboard?view=business','Today'],['/distributor/setup?step=sia','Set up with Ummukulsu'],['/distributor/setup','Company setup'],['/distributor/team','Team']].filter(([url])=>A().navAllowed(url.split('?')[0])).map(([url,label])=>link(url,label)).join('')}</nav>`;}
+  function ownerNav(){return `<nav class="org-subnav" aria-label="Company setup">${[['/distributor/dashboard?view=business','Today'],['/distributor/setup?step=sia','Workspace plan'],['/distributor/setup','Company setup'],['/distributor/team','Team']].filter(([url])=>A().navAllowed(url.split('?')[0])).map(([url,label])=>link(url,label)).join('')}</nav>`;}
   function setupProgress(d){const steps=[['profile',d.onboarding.profile_saved_at,'Company details'],['brand',d.onboarding.brand_saved_at,'Public identity'],['business',d.onboarding.business_saved_at,'Services & coverage']];return link('/distributor/setup?step=guide','Open complete setup guide '+icon('arrow'),'btn primary')+link('/distributor/setup?step=delivery','Onboarding & delivery checks','btn secondary')+'<ol class="setup-progress">'+steps.map(([step,done,label])=>'<li class="'+(done?'saved':'')+'">'+link('/distributor/setup?step='+step,'<span>'+icon(done?'check':'arrow')+'</span><strong>'+label+'</strong><small>'+(done?'Saved':'To do')+'</small>')+'</li>').join('')+'</ol>'+link('/distributor/setup?step=review','Review setup & activation status','btn secondary');}
   function summary(d){if(path()==='/distributor/dashboard'&&window.BossDashboard?.enabled())return BossDashboard.setupPage(d);const c=d.company;return heading('YOUR COMPANY WORKSPACE',e(c.name),'Finish your saved setup, then start your working day.',link('/distributor/dashboard?companies=1','Switch company','btn secondary'))+Workspace.osOverview(d)+Workspace.journey(3)+A().feedback()+Workspace.activation(d)+Workspace.facilities(c)+setupProgress(d)+'<details class="panel workspace-start"><summary>Company review history</summary>'+history(d.history)+'</details>';}
   function facilityPage(p){return A().resource(p,'/companies/current/setup',d=>{
     const c=d.company;if(p==='/distributor/white-label')return heading('OWN THE AUTOMATION','Your business. Your branded platform.','Your company name, your own domain and a custom landing page. Web only.')+ownerNav()+Workspace.brandedOffer(c)+'<details class="panel settings-panel"><summary>Prefer to record a consultation enquiry here?</summary><p>Submit the form below to record your request with the platform team. A submitted enquiry is not an order or payment.</p>'+ReleaseTools.consultation()+'</details>'+link('/distributor/website','Review your existing branded page tools','btn secondary');
     return heading('MY PUBLIC PROFILE',e(d.brand.public_name),'Prepare your marketplace presence. Public listing is separate from your internal workspace.')+ownerNav()+Workspace.facilities(c)+'<section class="panel settings-panel"><h2>Prepare your listing</h2><p>Save your public contact details, description and genuine service coverage. Offers have their own publication rules.</p><div class="account-actions">'+link('/distributor/branding','Edit public identity','btn secondary')+(A().navAllowed('/distributor/service-areas')?link('/distributor/service-areas','Manage service areas','btn secondary'):'')+(A().navAllowed('/distributor/offers')?link('/distributor/offers','Manage offers','btn secondary'):'')+(c.storefront_published?link('/storefront?company='+c.id,'View published profile','btn secondary'):'')+'</div></section>'+reviewStep(d);
   });}
-  function profileStep(d){const c=d.company,p=d.profile;return `<section class="panel settings-panel step-panel"><p class="eyebrow">COMPANY DETAILS</p><h2>Tell us about your company.</h2><p class="muted">Your legal identity and private business contact details.</p>${orgForm('org-profile',revision(c)+field('Legal or registered business name','legalName',p.legal_name,'required maxlength="150" autocomplete="organization"')+field('Workspace display name','displayName',c.name,'required maxlength="100"')+Workspace.presetChoices(p.business_preset||p.business_type)+field('Primary contact person','contactPerson',p.primary_contact,'required maxlength="100" autocomplete="name"')+`<div class="form-row">${field('Business email','email',c.business_email,'required maxlength="254"','email')}${field('Business phone','phone',c.phone,'required maxlength="24"','tel')}</div>`+field('Business address','address',p.address,'required maxlength="300" autocomplete="street-address"')+CompanyLocation.fields(p)+field('PIN code','pin',p.pin_code,'required pattern="[1-9][0-9]{5}" maxlength="6" inputmode="numeric" autocomplete="postal-code"')+select('Operating language','language',[['en','English'],['ml','മലയാളം'],['ta','தமிழ்']],p.language)+'<details class="workspace-optional"><summary>Website · optional</summary>'+field('Website · optional HTTPS URL','website',p.website,'maxlength="500" placeholder="https://your-company.example"','url')+'</details>','Save and continue')}</section>`;}
   function brandPreview(b){return `<section id="brand-live-preview" class="brand-live-preview ${b.appearance==='clean'?'clean':''}" style="--preview-primary:${e(b.primary_color)};--preview-secondary:${e(b.secondary_color)};--preview-accent:${e(b.accent_color)}"><span class="pill">PRIVATE THEME PREVIEW</span><div id="preview-logo">${logo(b.logo_url)}</div><p class="eyebrow">YOUR COMPANY STOREFRONT</p><h2 id="preview-name">${e(b.public_name)}</h2><p id="preview-welcome">${e(b.welcome_text)}</p><p id="preview-description">${e(b.description)}</p><span class="preview-cta">Your company. A brighter outlook. ${icon('arrow')}</span><div class="preview-contact"><span id="preview-email">${e(b.public_email)}</span><span id="preview-phone">${e(b.public_phone)}</span></div><p id="preview-map-pin" ${b.public_latitude!=null && b.public_longitude!=null?'':'hidden'}>Public map pin · <span>${e(b.public_latitude??'')}, ${e(b.public_longitude??'')}</span></p><small>Visual preview only · Not a live offer or publication</small></section>`;}
-  function publicMapPinFields(brand) {
-    return `<fieldset><legend>Public map pin · optional</legend>
-      <p class="fine-print" id="map-pin-help">Use the latitude and longitude of your customer entrance. Google Maps will route visitors to this point once your listing is published. Leave both fields blank to remove the pin.</p>
-      <div class="form-row" data-public-map-pin-fields>
-        ${field('Latitude','publicLatitude',brand.public_latitude??'','min="-90" max="90" step="any" aria-describedby="map-pin-help"','number')}
-        ${field('Longitude','publicLongitude',brand.public_longitude??'','min="-180" max="180" step="any" aria-describedby="map-pin-help"','number')}
-      </div></fieldset>`;
-  }
-  function brandStep(d){logoHosts=d.logoHosts;defaults=d.defaults;const c=d.company,b=d.brand;return `<div class="org-brand-grid"><section class="panel settings-panel"><p class="eyebrow">PUBLIC PROFILE</p><h2>Make it feel like your company.</h2><p class="muted">Preview before saving. Changes to published information remove publication until renewed platform review.</p>${orgForm('org-brand',revision(c)+`<input type="hidden" name="defaultName" value="${e(c.name)}">`+field('Public-facing company name','publicName',b.public_name,'required maxlength="100"')+'<details class="workspace-optional"><summary>Logo and colours · optional</summary>'+field('Logo URL · optional HTTPS PNG, JPEG or WebP','logoUrl',b.logo_url,'maxlength="500"','url')+`<p class="fine-print">${logoHosts.length?'Allowed hosts: '+e(logoHosts.join(', ')):'No external logo hosts configured. Leave blank for the sun mark.'} No file upload or image storage is configured.</p><div class="form-row">${field('Primary colour','primary',b.primary_color,'required','color')}${field('Secondary colour','secondary',b.secondary_color,'required','color')}${field('Accent colour','accent',b.accent_color,'','color')}</div><p class="fine-print">Use dark primary and secondary colours for readable white text. Accent is optional; the default is solar gold.</p>`+'</details>'+field('Storefront welcome text','welcome',b.welcome_text,'maxlength="200"')+`<div class="form-row">${field('Public contact email · optional','email',b.public_email,'maxlength="254"','email')}${field('Public contact phone · optional','phone',b.public_phone,'maxlength="24"','tel')}</div>`+publicMapPinFields(b)+textarea('Basic company description','description',b.description,'required maxlength="500"')+select('Storefront appearance','appearance',[['warm','Warm neutral'],['clean','Clean white']],b.appearance)+field('Future custom domain · optional','requestedDomain',b.requested_domain,'maxlength="253" placeholder="solar.your-company.example"')+`<p class="fine-print">Domain status: not connected. This stores your preference only; it does not provision or verify DNS.</p><button type="button" class="btn secondary" data-org-action="reset-brand">Reset to defaults</button>`,'Save brand')}<p class="fine-print">Reset changes the preview first. Save to persist it for this company.</p></section><aside class="brand-preview-column">${brandPreview(b)}</aside></div>`;}
-  function businessStep(d){const c=d.company,b=Workspace.businessDefaults(d);return `<section class="panel settings-panel step-panel"><p class="eyebrow">SERVICES & COVERAGE</p><h2>Choose your services and coverage.</h2><p class="muted">Your business type suggests a starting point. Check the services and areas before saving.</p>${orgForm('org-business',revision(c)+`<fieldset class="service-options"><legend>Products and services offered</legend>${Object.entries(serviceLabels).map(([value,label])=>`<label class="checkbox-label"><input type="checkbox" name="services" value="${value}" ${b.services.includes(value)?'checked':''}>${label}</label>`).join('')}</fieldset>`+checkbox('Rooftop solar installation available','rooftop',b.rooftop_available)+textarea('Service areas · one district or locality per line','areas',b.service_areas.join('\n'),'required maxlength="2020"')+select('Preferred customer contact method','contactMethod',[['email','Email'],['phone','Phone']],b.preferred_contact)+checkbox('Request inclusion in the common MY SOLAR marketplace','marketplaceRequested',b.marketplace_requested)+`<p class="fine-print">This records your interest. Activation, marketplace approval and publication require separate platform decisions.</p>`,'Save and continue')}</section>`;}
   function reviewStep(d){const c=d.company;const complete=d.onboarding.profile_saved_at&&d.onboarding.brand_saved_at&&d.onboarding.business_saved_at;
     return `<section class="panel review-summary"><p class="eyebrow">ACTIVATION REVIEW</p><h2>A clear picture before your next step.</h2><div class="org-status-strip"><div><small>Company</small>${chip(c.lifecycle)}</div><div><small>Marketplace</small>${chip(c.marketplace_status)}</div></div><div class="review-sections"><section><h3>Company profile ${link('/distributor/setup?step=profile','Edit','text-link')}</h3><dl><dt>Legal name</dt><dd>${e(d.profile.legal_name)}</dd><dt>Display name</dt><dd>${e(c.name)}</dd><dt>Business contact</dt><dd>${e(c.business_email)} · ${e(c.phone)}</dd><dt>Location</dt><dd>${e(d.profile.address)}, ${e(d.profile.district)}, ${e(d.profile.state)} ${e(d.profile.pin_code)}</dd></dl></section><section><h3>Brand identity ${link('/distributor/branding','Edit','text-link')}</h3><p>${e(d.brand.public_name)}</p><p class="muted">${e(d.brand.description)||'No description saved.'}</p><p class="muted">Public contact: ${e(d.brand.public_email||d.brand.public_phone)||'Not configured'}</p></section><section><h3>Business profile ${link('/distributor/setup?step=business','Edit','text-link')}</h3><p>${d.business.services.map(value=>e(serviceLabels[value]||value)).join(', ')||'No services saved.'}</p><p class="muted">${e(d.business.service_areas.join(', '))||'No service areas saved.'}</p><p class="muted">Marketplace interest: ${d.business.marketplace_requested?'Requested':'Not requested'}</p></section></div>${A().feedback()}<p class="org-feedback account-feedback" role="status"></p>${c.lifecycle==='pending_review'?`<p class="muted">A platform operator will review your company. Withdraw the submission if you need to edit.</p><button class="btn secondary" data-org-action="withdraw" data-revision="${c.revision}">Withdraw to edit</button>`:c.lifecycle==='active'?`<p class="muted">Your company is active. Marketplace inclusion remains a separate decision.</p><div class="account-actions">${!['pending','approved'].includes(c.marketplace_status)?`<button class="btn primary" data-org-action="market-request" data-revision="${c.revision}">Request marketplace review</button>`:`<button class="btn secondary" data-org-action="market-withdraw" data-revision="${c.revision}">Withdraw marketplace inclusion</button>`}${c.storefront_published?link(`/storefront?company=${c.id}`,'Open public storefront','btn secondary'):''}</div>`:c.lifecycle==='suspended'?'<p class="muted">This company is suspended. Contact a platform operator; self-reactivation is unavailable.</p>':`<button class="btn primary" data-org-action="submit" data-revision="${c.revision}" ${complete?'':'disabled'}>Submit for activation review ${icon('arrow')}</button><p class="fine-print">Save all three setup steps first. Submission does not verify, activate or publish the company.</p>`}</section>${history(d.history)}`;
   }
@@ -49,7 +37,20 @@ window.Organization=(()=>{
    const destination=(url,label)=>A().navAllowed(url.split('?')[0])?link(url,label+' '+icon('arrow'),'btn secondary'):'<p class="fine-print">Available after company activation and with the required access.</p>';
    return heading('PRACTICAL COMPANY SETUP','Get your business ready.','Work through these steps at your pace. Saved progress stays with your company.')+ownerNav()+A().feedback()+'<section class="panel setup-guide-status"><h2>'+g.completed+' of '+g.total+' setup steps reviewed</h2><p>'+e(g.notice)+'</p><div class="org-status-strip"><div><small>Company</small>'+chip(c.lifecycle)+'</div><div><small>Marketplace review</small>'+chip(c.marketplace_status)+'</div><div><small>Public profile</small><strong>'+(c.storefront_published?'Published':'Unpublished')+'</strong></div></div>'+destination('/distributor/setup?step=review','Review activation & publication')+'</section><ol class="practical-setup-steps">'+g.steps.map(step=>'<li class="panel"><div><h2>'+e(step.title)+'</h2><strong class="setup-guide-state">'+e(states[step.state]||step.state)+'</strong><p>'+e(step.detail)+'</p></div>'+(step.id==='opening'||step.id==='communications'?'':destination(step.url,'Open '+step.title))+'</li>').join('')+'</ol><section class="panel settings-panel"><h2>Bring your existing records</h2><p>Import customers first, then leads for those customers. Review every row before confirming. Existing customers are not overwritten and no login accounts or invitations are created.</p>'+destination('/distributor/import','Review a CSV import')+'<div class="account-actions">'+destination('/distributor/inventory','Review stock records')+destination('/distributor/accounts','Review financial records')+'</div><p class="fine-print">Bulk stock and financial opening-balance import are not available. Use the existing authorized workflows and reconcile source records; the checklist does not post entries.</p></section><section class="panel settings-panel"><h2>Review communications</h2><p>Email configuration: '+(g.communications.emailConfigured?'Available in configuration; delivery not verified here.':'Unavailable. Ask the platform operator to configure email before relying on invitations or recovery.')+'</p><p>Invitation mode: '+e(g.communications.invitationMode)+'. In-app reminders need approved rules and a running worker. Automated WhatsApp and SMS are unavailable.</p><div class="account-actions">'+destination('/distributor/branding','Review public contacts')+destination('/distributor/automation','Review reminder approvals')+'</div><p>Invitations and security emails are separate from optional customer reminders. No message is sent by saving this guide.</p></section><section class="panel settings-panel"><h2>Save your setup decisions</h2><p>These are reviewed choices, not proof of publication, delivery, financial reconciliation or payment.</p><fieldset '+(!g.canManage?'disabled':'')+'>'+orgForm('org-setup-decisions',revision(c)+select('Product offers','offers',[['undecided','Not decided'],['use_offers','I will add product offers'],['not_needed','No product offers needed'],['later','Decide later']],g.choices.offers_mode)+select('Team','team',[['undecided','Not decided'],['invite_team','I will invite employees'],['solo','I am working alone'],['later','Decide later']],g.choices.team_mode)+select('Opening records','opening',[['undecided','Not decided'],['start_fresh','Start with new records'],['reviewed','I reviewed my existing records'],['later','Review later']],g.choices.opening_mode)+checkbox('I reviewed contact and communication settings. This does not enable messaging.','communicationsReviewed',g.choices.communications_reviewed)+field('Reason for these choices','reason','','required minlength="10" maxlength="300"')+'<p class="fine-print">Your choices are recorded in the company audit trail.</p>','Save reviewed choices')+'</fieldset></section>';
   });}
-  function setupPage(p){if(params().get('step')==='sia')return A().resource(p,'/companies/current/setup/sia-plan',d=>SiaCompanySetup.page(d,A().user));if(params().get('step')==='delivery')return deliveryPage(p);if(params().get('step')==='guide')return practicalSetup(p);return A().resource(p,'/companies/current/setup',d=>{if(!A().session.permissions.includes('company.onboarding.manage'))return readOnlyCompany(d);if(p==='/distributor/dashboard'||p==='/distributor/settings')return summary(d);const step=p==='/distributor/branding'?'brand':params().get('step')||(!d.onboarding.profile_saved_at?'profile':!d.onboarding.brand_saved_at?'brand':!d.onboarding.business_saved_at?'business':'review');const readOnly=['pending_review','suspended'].includes(d.company.lifecycle);return `${heading('SET UP YOUR COMPANY','One clear step at a time.','Your saved progress stays with your company after sign-out and refresh.')}${ownerNav()}${setupProgress(d)}${A().feedback()}${readOnly&&step!=='review'?`<div class="info-callout">${d.company.lifecycle==='suspended'?'This company is suspended.':'Your submission is under review.'} Editing is currently unavailable. ${link('/distributor/setup?step=review','View review status','text-link')}</div>`:''}<div ${readOnly&&step!=='review'?'class="read-only-step"':''}>${readOnly&&step!=='review'?'<fieldset disabled>':''}${step==='brand'?brandStep(d):step==='business'?businessStep(d):step==='review'?reviewStep(d):profileStep(d)}${readOnly&&step!=='review'?'</fieldset>':''}</div>`;});}
+  function setupPage(p){
+    const requested=params().get('step');
+    if(requested==='sia')return A().resource(p,'/companies/current/setup/sia-plan',d=>SiaCompanySetup.page(d,A().user));
+    if(requested==='delivery')return deliveryPage(p);
+    if(requested==='guide')return practicalSetup(p);
+    return A().resource(p,'/companies/current/setup',d=>{
+      if(!A().session.permissions.includes('company.onboarding.manage'))return readOnlyCompany(d);
+      if(p==='/distributor/dashboard'||p==='/distributor/settings')return summary(d);
+      const steps=['profile','brand','business'];
+      const step=p==='/distributor/branding'?'brand':requested==='review'||steps.includes(requested)?requested:
+        steps.find(key=>!d.onboarding[key+'_saved_at'])||'review';
+      return '<div data-company-setup="'+step+'"></div>';
+    });
+  }
   function readOnlyTeam(d){return heading('YOUR PEOPLE, CONNECTED','Company team','Read-only access. Only an authorised company owner can change roles or employee access.')+A().feedback()+'<section class="panel settings-panel"><h2>Company memberships</h2>'+d.members.map(m=>'<article class="purchase-note"><strong>'+e(m.name)+'</strong><p>'+e(A().roleLabel(m.role))+' - '+e(m.status)+'</p><small>'+e(m.email)+'</small></article>').join('')+(A().session.permissions.includes('audit.read')?link('/distributor/audit','View company audit trail','btn secondary'):'')+'</section>';}
   function readOnlyCompany(d){return heading('COMPANY DETAILS',e(d.company.name),'Read-only company profile. Changes require the existing owner permissions.')+Workspace.osOverview(d)+'<section class="panel settings-panel"><h2>Saved company details</h2><p>'+e(d.profile.legal_name||'Legal name not recorded')+'</p><p>'+e(d.profile.address||'Address not recorded')+'</p><p>'+e(d.profile.district||'')+' '+e(d.profile.state||'')+' '+e(d.profile.pin_code||'')+'</p><p>Operating type: '+e(Workspace.presets[d.profile.business_type]?.label||'Not recorded')+'</p><p>Activation: '+e(d.company.lifecycle)+'</p></section>';}
   function companyAudit(){return A().resource('/distributor/audit','/companies/current/audit',d=>heading('COMPANY RECORDS','Audit trail','Read-only history of recorded changes in this company. This screen does not approve or sign off an audit.')+'<section class="panel settings-panel">'+(d.events.length?d.events.map(event=>'<details class="purchase-note"><summary>'+e(event.action)+' - '+e(new Date(event.created_at).toLocaleString())+'</summary><p>Record: '+e(event.target_id||'Not recorded')+'</p><p>Reason: '+e(event.metadata?.reason||'No reason recorded')+'</p><pre class="solar-os-audit-values">'+e(JSON.stringify({previous:event.metadata?.previous??null,next:event.metadata?.next??null},null,2))+'</pre></details>').join(''):'<p>No company changes are recorded yet.</p>')+'</section>');}
@@ -138,57 +139,83 @@ window.Organization=(()=>{
       return allowed.length ? `<div class="platform-nav-group"><p>${label}</p>${allowed.map(([,url,title,glyph])=>link(url,icon(glyph)+'<span>'+title+'</span>','platform-nav-link')).join('')}</div>` : '';
     }).join('')+'<button type="button" class="btn secondary" data-account-action="logout">'+icon('logout')+'Sign out</button></nav>';
   }
-  function platformDirectory(){
-    const q=params(),query=new URLSearchParams();for(const key of ['search','lifecycle','marketplace','queue','page'])if(q.get(key))query.set(key,q.get(key));
-    return A().resource('/platform','/platform/companies?'+query,d=>`<header class="company-review-header"><div>
-      <h1>${e(reviewQueueLabels[q.get('queue')]||'Company reviews')}</h1>
-      <p>Review company applications, listing approvals and storefront publication.</p>
-      </div><div class="company-review-total"><strong>${e(Number(d.total).toLocaleString())}</strong><span>Matching companies</span></div>
-      </header>`+platformNav()+A().feedback()+
-      '<section class="panel admin-directory"><div class="platform-table-title"><h2>Company directory</h2></div><form id="org-directory" class="admin-search">'+field('Search company, public name or city','search',q.get('search')||'','maxlength="100"')+select('Lifecycle','lifecycle',[['','All states'],...['draft','onboarding','pending_review','active','suspended'].map(value=>[value,labels[value]])],q.get('lifecycle')||'')+select('Marketplace','marketplace',[['','All states'],...['not_requested','pending','approved','rejected','withdrawn'].map(value=>[value,labels[value]])],q.get('marketplace')||'')+'<input type="hidden" name="queue" value="'+e(q.get('queue')||'')+'"><button class="btn primary">Search</button></form>'+A().pagedRegion(d,'<div data-company-review-table="'+e(JSON.stringify({companies:d.companies.map(c=>({id:c.id,name:c.name,city:c.city,activation:labels[c.lifecycle]||c.lifecycle,listing:labels[c.marketplace_status]||c.marketplace_status,published:c.storefront_published})),page:d.page,pageSize:d.pageSize,total:d.total,query:params().toString()}))+'"></div>')+'</section>');
+  function reviewFilters(){
+    const q=params(),query=new URLSearchParams();
+    for(const key of ['search','lifecycle','marketplace','queue','page'])if(q.get(key))query.set(key,q.get(key));
+    return query;
   }
-  function platformCompany(){const id=params().get('id')||'';return A().resource('/platform/company',`/platform/companies/${encodeURIComponent(id)}`,d=>{const c=d.company;const allowed=[];const p=A().session.platformPermissions||[];
-    if(c.lifecycle==='pending_review'&&p.includes('platform.onboarding.review'))allowed.push(['approve','Approve activation'],['reject','Reject application'],['request_changes','Request company corrections']);
-    if(p.includes('platform.lifecycle.manage'))allowed.push(c.lifecycle==='suspended'?['reactivate','Reactivate to previous state']:['suspend','Suspend company']);
-    if(p.includes('platform.marketplace.review')){if(c.marketplace_status==='pending'){if(c.lifecycle==='active')allowed.push(['approve_marketplace','Approve marketplace application']);allowed.push(['reject_marketplace','Reject marketplace application'],['return_marketplace','Return listing for corrections']);}if(c.lifecycle==='active'&&c.marketplace_status==='approved'&&!c.storefront_published)allowed.push(['publish','Publish approved storefront']);if(c.storefront_published)allowed.push(['unpublish','Unpublish storefront']);}
-    const filters=params();
-    filters.delete('id');
-    const listUrl='/platform'+(filters.size?'?'+filters:'');
-    const queueTitle=reviewQueueLabels[filters.get('queue')]||'Companies';
-    const businessType=Workspace.presets[d.profile.business_preset||d.profile.business_type]?.label||d.profile.business_type;
-    const facts=rows=>'<dl class="review-facts">'+rows.map(([name,value])=>`<div><dt>${e(name)}</dt><dd>${e(value||'Not provided')}</dd></div>`).join('')+'</dl>';
-    const companyFacts=facts([
-      ['Legal name',d.profile.legal_name],['Business type',businessType],['Public name',d.brand.public_name],
-      ['Primary contact',d.profile.primary_contact],['Business email',c.business_email],['Phone',c.phone],
-      ['Business address',[d.profile.address,d.profile.district,d.profile.state,d.profile.pin_code].filter(Boolean).join(', ')],['Website',d.profile.website]
-    ]);
-    const coverage=(d.areas||[]).map(area=>[area.label,area.state,area.district,area.pin].filter(Boolean).join(', '));
-    const steps=[d.onboarding.profile_saved_at,d.onboarding.brand_saved_at,d.onboarding.business_saved_at].filter(Boolean).length;
-    return platformNav()+A().feedback()+`<article class="company-review-detail">
-      <header class="panel review-identity">
-        ${link(listUrl,icon('chevron')+' Back to '+e(queueTitle),'review-back')}
-        <h1>${e(c.name)}</h1>
-        <p>${e([businessType,c.city].filter(Boolean).join(' · '))}</p>
-        <dl class="review-states">
-          <div><dt>Activation</dt><dd>${chip(c.lifecycle)}</dd></div>
-          <div><dt>Marketplace</dt><dd>${chip(c.marketplace_status)}</dd></div>
-          <div><dt>Storefront</dt><dd>${status(c.storefront_published?'Published':'Unpublished')}</dd></div>
-        </dl>
-      </header>
-      <div class="review-detail-columns">
-        <section class="panel"><h2>Company details</h2>${companyFacts}</section>
-        <section class="panel review-decision"><h2>Record a review decision</h2>
-          ${allowed.length?`<div data-company-decision="${e(JSON.stringify({actions:allowed,companyId:c.id,revision:c.revision}))}"></div>`:'<p>No review actions are available with your current permissions.</p>'}
-        </section>
-        <section class="panel"><h2>Application &amp; coverage</h2>
-          ${facts([['Submitted',d.onboarding.submitted_at?when(d.onboarding.submitted_at):'Not submitted'],['Setup steps saved',steps+' of 3'],['Active team memberships',String(d.members.active)],['Services',d.business.services.map(value=>serviceLabels[value]||value).join(', ')],['Service areas',d.business.service_areas.join(', ')]])}
-          <h3>Recorded marketplace coverage</h3>${coverage.length?`<ul class="review-coverage">${coverage.map(area=>'<li>'+e(area)+'</li>').join('')}</ul>`:'<p>No recorded coverage areas. Customers may not match this listing.</p>'}
-        </section>
-        <section class="panel"><h2>Storefront preview</h2>${brandPreview(d.brand)}</section>
-      </div>
-      ${history(d.history,'Review history','No review decisions recorded.')}${history(d.activity,'Company activity','No company activity recorded.')}
-    </article>`;
-  });}
+  function platformDirectory(){
+    const query=reviewFilters();
+    return A().resource('/platform','/platform/companies?'+query,d=>{
+      const filters=new URLSearchParams(query);
+      if(d.page>1)filters.set('page',String(d.page));else filters.delete('page');
+      const queue=filters.get('queue');
+      const directory={title:reviewQueueLabels[queue]||'Company reviews',query:filters.toString(),total:d.total};
+      const companies=d.companies.map(c=>({
+        id:c.id,name:c.name,publicName:c.public_name,city:c.city,activation:c.lifecycle,
+        listing:c.marketplace_status,published:c.storefront_published
+      }));
+      const table={companies,page:d.page,pageSize:d.pageSize,total:d.total,query:filters.toString()};
+      return platformNav()+'<div data-review-directory="'+e(JSON.stringify(directory))+'">'+
+        A().pagedRegion(d,'<div data-company-review-table="'+e(JSON.stringify(table))+'"></div>')+'</div>';
+    });
+  }
+  const decisionLabels={
+    approve:'Approve activation',request_changes:'Request company corrections',reject:'Reject application',
+    approve_marketplace:'Approve marketplace listing',return_marketplace:'Return listing for corrections',
+    reject_marketplace:'Reject marketplace listing',publish:'Publish storefront',unpublish:'Unpublish storefront',
+    suspend:'Suspend company',reactivate:'Reactivate company'
+  };
+  let reviewReceipt=null;
+  async function saveCompanyReview(id,body){
+    const actor=A().user.id;
+    const result=await A().api('/platform/companies/'+encodeURIComponent(id)+'/actions','POST',body);
+    if(actor!==A().user?.id)return;
+    A().invalidate();
+    if(path()==='/platform/company'&&params().get('id')===id){
+      reviewReceipt={id,revision:result.revision,action:body.action};
+      render();
+    }
+  }
+  function platformCompany(){
+    const id=params().get('id')||'';
+    return A().resource('/platform/company','/platform/companies/'+encodeURIComponent(id),d=>{
+      const filters=reviewFilters(),c=d.company,profile=d.profile||{},brand=d.brand||{},business=d.business||{};
+      const businessType=Workspace.presets[profile.business_preset||profile.business_type]?.label||profile.business_type;
+      const available=new Map((d.review?.available||[]).map(item=>[item.action,item.reasonRequired]));
+      const decisions=new Map((d.activity||[]).filter(row=>row.action==='company.review_decision')
+        .map(row=>[row.metadata?.revision,decisionLabels[row.metadata?.decision]]));
+      const detail={
+        receipt:reviewReceipt?.id===id&&reviewReceipt.revision===c.revision?decisionLabels[reviewReceipt.action]:'',
+        company:c,brand,businessType,queueTitle:reviewQueueLabels[filters.get('queue')]||'Companies',
+        listUrl:'/platform'+(filters.size?'?'+filters:''),
+        actions:Object.entries(decisionLabels).filter(([key])=>available.has(key)).map(([key,title])=>[key,title,available.get(key)]),
+        blocked:d.review?.blocked||[],
+        facts:[
+          ['Legal name',profile.legal_name],['Public name',brand.public_name],
+          ['Primary contact',profile.primary_contact],['Business email',c.business_email],['Phone',c.phone],
+          ['Business address',[profile.address,profile.district,profile.state,profile.pin_code].filter(Boolean).join(', ')],
+          ['Website',profile.website],['Active team memberships',d.members?.active]
+        ],
+        application:[
+          ['Submitted',d.onboarding?.submitted_at?when(d.onboarding.submitted_at):'Not submitted'],
+          ['Setup steps saved',[d.onboarding?.profile_saved_at,d.onboarding?.brand_saved_at,d.onboarding?.business_saved_at].filter(Boolean).length+' of 3'],
+          ['Marketplace requested',business.marketplace_requested?'Yes':'No'],
+          ['Preferred contact',business.preferred_contact],['Rooftop installation',business.rooftop_available?'Available':'Not offered']
+        ],
+        services:(business.services||[]).map(value=>serviceLabels[value]||value),
+        areas:business.service_areas||[],
+        coverage:(d.areas||[]).map(area=>[...new Set([area.label,area.locality,area.district,area.state,area.pin].filter(Boolean))].join(', ')),
+        history:(d.history||[]).map(item=>({...item,date:when(item.created_at),decision:decisions.get(item.revision)})),
+        activity:(d.activity||[]).filter(item=>!['company.review_decision','company.lifecycle_changed','company.marketplace_changed','company.submission_changed'].includes(item.action)).map(item=>({
+          id:item.id,operator:item.operator,date:when(item.created_at),action:item.metadata?.decision||item.action,
+          reason:item.metadata?.reason
+        }))
+      };
+      reviewReceipt=null;
+      return platformNav()+'<div data-company-decision="'+e(JSON.stringify(detail))+'"></div>';
+    });
+  }
   function platformSettings(){return A().resource('/platform/settings','/platform/settings',({settings:s})=>`${heading('PLATFORM COMMERCIAL FOUNDATION','Proposed settings. No charges.','These settings do not activate billing, trials or feature enforcement.')}${platformNav()}<section class="panel settings-panel"><h2>White-label reference settings</h2><p class="info-callout">Billing is disabled. The initial setup reference is ₹35,000 plus GST.</p><fieldset ${(A().session.platformPermissions||[]).includes('platform.settings.manage')?'':'disabled'}>${orgForm('org-commercial',revision(s)+field('Proposed one-time setup fee · INR','setupFee',Number(s.proposed_setup_fee_paise)/100,'required min="0" max="10000000" step="0.01"','number')+field('GST / reference note','gstNote',s.gst_note,'required maxlength="300"')+field('Proposed monthly subscription · optional INR','subscription',s.proposed_subscription_paise===null?'':Number(s.proposed_subscription_paise)/100,'min="0" max="10000000" step="0.01"','number')+field('Proposed trial days · optional','trial',s.proposed_trial_days??'','min="0" max="365" step="1"','number')+field('Future team limit · optional','team',s.future_limits.team??'','min="1" max="1000000"','number')+field('Future product limit · optional','products',s.future_limits.products??'','min="1" max="1000000"','number')+field('Future project limit · optional','projects',s.future_limits.projects??'','min="1" max="1000000"','number'),'Save proposed settings')}</fieldset></section>`);}
   function publicStorefront(){const id=params().get('company')||'';return A().resource('/storefront',`/public/vendors/${encodeURIComponent(id)}`,({vendor:b})=>`${heading('ON THE MY SOLAR PLATFORM',e(b.name),'Published distributor information. No products, price offers or availability are listed.')}<div class="public-storefront" style="--preview-primary:${e(b.primary_color)};--preview-secondary:${e(b.secondary_color)};--preview-accent:${e(b.accent_color)}">${brandPreview({...b,public_name:b.name})}<section class="panel review-summary"><h2>Solutions and service areas</h2><p>${b.services.map(value=>e(serviceLabels[value]||value)).join(', ')}</p><p class="muted">${e(b.service_areas.join(', '))}</p><h3>Contact this company</h3>${b.public_email?`<p>${e(b.public_email)}</p>`:''}${b.public_phone?`<p>${e(b.public_phone)}</p>`:''}<p class="fine-print">Publication approval is not a business-verification claim. MY SOLAR’s marketplace identity remains separate from this company.</p><button class="btn secondary" disabled>Quotation enquiries · Later phase</button></section></div>`);}
   function page(p){
@@ -210,47 +237,37 @@ window.Organization=(()=>{
     if(['/distributor/setup','/distributor/branding','/distributor/settings'].includes(p)||(p==='/distributor/dashboard'&&A().session.permissions.includes('company.setup.read')))return setupPage(p);
     return null;
   }
-  function updatePreview(form){const preview=document.getElementById('brand-live-preview');if(!preview)return;const d=Object.fromEntries(new FormData(form));
-    const pin=document.getElementById('preview-map-pin');
-    const validPin=[form.elements.publicLatitude,form.elements.publicLongitude].every(input=>input.value!=='' && input.validity.valid);
-    pin.hidden=!validPin;
-    if(validPin)pin.querySelector('span').textContent=d.publicLatitude+', '+d.publicLongitude;
-    for(const [key,selector] of [['publicName','preview-name'],['welcome','preview-welcome'],['description','preview-description'],['email','preview-email'],['phone','preview-phone']])document.getElementById(selector).textContent=d[key]||'';for(const key of ['primary','secondary','accent'])if(/^#[0-9a-f]{6}$/i.test(d[key]))preview.style.setProperty(`--preview-${key}`,d[key]);preview.classList.toggle('clean',d.appearance==='clean');let safe='';try{const u=new URL(d.logoUrl);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&logoHosts.includes(u.hostname)&&/\.(png|jpe?g|webp)$/i.test(u.pathname)&&!u.search&&!u.hash)safe=u.href;}catch{}document.getElementById('preview-logo').innerHTML=logo(safe);}
   async function changed(result,next){await A().refresh();A().setMessage(result.message||'Saved.');if(next)A().navigate(next);else render();}
   document.addEventListener('error',event=>{if(event.target instanceof HTMLImageElement&&event.target.classList.contains('tenant-logo'))event.target.remove();},true);
-  document.addEventListener('input',event=>{const f=event.target.closest('#org-brand');if(f)updatePreview(f);});
-  document.addEventListener('change',event=>{const f=event.target.closest('#org-brand');if(f)updatePreview(f);});
   function perform(action,form){void A().run(async()=>{try{await action();}catch(error){form?.querySelectorAll('details').forEach(item=>item.open=true);const target=form?.querySelector('.org-feedback')||document.querySelector('.org-feedback');if(target)target.textContent=error.message;else{A().setMessage(error.message);render();}throw error;}},form);}
   document.addEventListener('submit',event=>{
-    const f=event.target;if(!f.matches('.org-form,.org-member-form,#org-directory'))return;event.preventDefault();const d=Object.fromEntries(new FormData(f));
+    const f=event.target;if(!f.matches('.org-form,.org-member-form'))return;event.preventDefault();const d=Object.fromEntries(new FormData(f));
     perform(async()=>{
-      if(f.id==='org-directory'){const q=new URLSearchParams();for(const [key,value] of Object.entries(d))if(value && !(['lifecycle','marketplace'].includes(key) && value==='all'))q.set(key,value);A().navigate(`/platform?${q}`);return;}
       if(d.revision)d.revision=Number(d.revision);
       if(f.classList.contains('people-control')){if(f.dataset.company!==A().activeCompany?.id)throw new Error('Your active company changed. Refresh before saving.');const endpoint=f.dataset.control;delete d.reason;const payload={...Object.fromEntries(new FormData(f)),revision:Number(f.elements.revision?.value||1)};if(endpoint==='teams')payload.active=f.elements.active.checked;if(endpoint==='profiles'||endpoint==='policy'){const value=f.elements.discountPercent.value;if(value!==''&&!/^\d{1,3}(?:\.\d{1,2})?$/.test(value))throw new Error('Enter a percentage from 0 to 100 with up to two decimal places.');payload.discountLimitBps=value===''?null:Math.round(Number(value)*100);delete payload.discountPercent;}if(endpoint==='profiles'){payload.permissions=new FormData(f).getAll('permissions');payload.active=f.elements.active.checked;}if(endpoint==='policy'){payload.requireReview=f.elements.requireReview.checked;payload.qualificationRequired=f.elements.qualificationRequired.checked;payload.pipeline=[...f.querySelectorAll('.sales-stage')].map(row=>({code:row.querySelector('[name=code]').value,label:row.querySelector('[name=stageLabel]').value,category:row.querySelector('[name=category]').value,next:[...row.querySelector('[name=next]').selectedOptions].map(o=>o.value)}));for(const key of ['code','stageLabel','category','next'])delete payload[key];}if(endpoint.startsWith('people/')){delete payload.id;}await changed(await A().api('/companies/current/controls/'+endpoint,'POST',payload));}
       else if(f.id==='org-setup-decisions'){d.communicationsReviewed=f.elements.communicationsReviewed.checked;await changed(await A().api('/companies/current/setup/decisions','PUT',d),'/distributor/setup?step=guide');}
-      else if(f.id==='org-profile'){Object.assign(d,CompanyLocation.values(f));delete d.districtOther;d.businessPreset=Workspace.selectedPreset(f);d.businessType=Workspace.selectedBusinessType(f);delete d.businessTypes;await changed(await A().api('/companies/current/onboarding/profile','PUT',d),'/distributor/setup?step=brand');}
-      else if(f.id==='org-brand'){
-        if ((d.publicLatitude==='') !== (d.publicLongitude==='')) {
-          throw new Error('Enter both coordinates for your public map pin, or leave both blank.');
-        }
-        d.publicLatitude=d.publicLatitude===''?null:Number(d.publicLatitude);
-        d.publicLongitude=d.publicLongitude===''?null:Number(d.publicLongitude);
-        delete d.defaultName;
-        await changed(await A().api('/companies/current/branding','PUT',d),'/distributor/setup?step=business');
-      }
-      else if(f.id==='org-business'){d.services=new FormData(f).getAll('services');d.rooftop=f.elements.rooftop.checked;d.marketplaceRequested=f.elements.marketplaceRequested.checked;d.areas=d.areas.split(/\r?\n/).map(value=>value.trim()).filter(Boolean);await changed(await A().api('/companies/current/onboarding/business','PUT',d),'/distributor/setup?step=review');}
       else if(f.id==='org-invite'){const result=await A().api('/companies/current/invitations','POST',d);setInvitationReceipt(result);await changed(result);}
       else if(f.id==='org-accept-invite'){const result=await A().api(invitationKind==='partner'?'/companies/current/partners/accept':invitationKind==='customer'?'/invitations/customer/accept':'/invitations/accept','POST',{token:invitationToken,...(['customer','partner'].includes(invitationKind)?{confirmAccess:f.elements.confirmAccess.checked}:{})});const next=invitationKind==='customer'?'/customer/home':'/distributor/dashboard';invitationToken='';await changed(result,next);}
       else if(f.classList.contains('org-member-form'))await changed(await A().api(`/companies/current/members/${encodeURIComponent(f.dataset.member)}`,'PATCH',d));
-      else if(f.id==='org-review'){if(['reject','request_changes','suspend','reject_marketplace','return_marketplace','unpublish'].includes(d.action)&&d.reason.trim().length<10)throw new Error('Enter a reason of at least 10 characters.');const id=d.companyId;delete d.companyId;await changed(await A().api(`/platform/companies/${encodeURIComponent(id)}/actions`,'POST',d));}
       else if(f.id==='org-commercial'){const limits={};for(const key of ['team','products','projects'])if(d[key]!=='')limits[key]=Number(d[key]);await changed(await A().api('/platform/settings','PATCH',{revision:d.revision,setupFeePaise:Math.round(Number(d.setupFee)*100),gstNote:d.gstNote,subscriptionPaise:d.subscription===''?null:Math.round(Number(d.subscription)*100),trialDays:d.trial===''?null:Number(d.trial),limits}));}
     },f);
   });
   document.addEventListener('click',event=>{
     const target=event.target.closest('[data-org-action]');if(!target)return;
-    if(target.dataset.orgAction==='reset-brand'){const f=document.getElementById('org-brand');const values={publicName:f.elements.defaultName.value,logoUrl:'',primary:defaults.primary,secondary:defaults.secondary,accent:defaults.accent,welcome:defaults.welcome,email:'',phone:'',description:defaults.description,appearance:defaults.appearance,requestedDomain:''};for(const [key,value] of Object.entries(values))f.elements[key].value=value;updatePreview(f);f.querySelector('.org-feedback').textContent='Defaults previewed. Save to apply them to this company.';return;}
     perform(async()=>{const rev=Number(target.dataset.revision);switch(target.dataset.orgAction){case 'submit':await changed(await A().api('/companies/current/onboarding/submit','POST',{revision:rev}));break;case 'withdraw':await changed(await A().api('/companies/current/onboarding/withdraw','POST',{revision:rev}));break;case 'market-request':case 'market-withdraw':await changed(await A().api('/companies/current/marketplace-request','POST',{revision:rev,requested:target.dataset.orgAction==='market-request'}));break;case 'revoke-invite':await changed(await A().api(`/companies/current/invitations/${encodeURIComponent(target.dataset.id)}/revoke`,'POST',{}));break;case 'retry-invitation':previewScope='';render();break;case 'hide-invite':invitationReceipt=null;render();break;case 'copy-invite':if(invitationReceipt){try{await navigator.clipboard.writeText(invitationReceipt.shareUrl);announce('Private link copied. Share only with the named recipient.');}catch{const input=document.getElementById('private-invite-link');input?.focus();input?.select();announce('Select and copy the private link.');}}break;case 'page':{const q=params();q.set('page',target.dataset.page);A().navigate(`/platform?${q}`);break;}}});
   });
-  return {page,platformNav,recordsTable,logo,inviteReceipt,setInvitationReceipt,deliveryFields,registrationAccountType:()=>invitationKind==='employee'?'business':'customer',registrationToken:()=>['employee','customer'].includes(invitationKind)?invitationToken:'',hasInvitation:()=>Boolean(invitationToken),clearSensitive(){invitationReceipt=null;invitationToken='';invitationPreview=null;previewScope='';},
+  async function saveProfile(data){
+    await changed(await A().api('/companies/current/onboarding/profile','PUT',data),'/distributor/setup?step=brand');
+  }
+  async function saveBrand(data){
+    await changed(await A().api('/companies/current/branding','PUT',data),'/distributor/setup?step=business');
+  }
+  async function saveBusiness(data){
+    await changed(await A().api('/companies/current/onboarding/business','PUT',data),'/distributor/setup?step=review');
+  }
+  async function saveWorkspacePlan(data){
+    await changed(await A().api('/companies/current/setup/sia-plan','PUT',data));
+  }
+  return {page,platformNav,recordsTable,logo,saveCompanyReview,saveWorkspacePlan,saveProfile,saveBrand,saveBusiness,inviteReceipt,setInvitationReceipt,deliveryFields,registrationAccountType:()=>invitationKind==='employee'?'business':'customer',registrationToken:()=>['employee','customer'].includes(invitationKind)?invitationToken:'',hasInvitation:()=>Boolean(invitationToken),clearSensitive(){invitationReceipt=null;invitationToken='';invitationPreview=null;previewScope='';},
     sessionChanged(previous,next){if(previous.user?.id!==next.user?.id||previous.activeCompany?.id!==next.activeCompany?.id)invitationReceipt=null;if(previous.user?.id!==next.user?.id){invitationPreview=null;previewScope='';}if(previous.user&&!next.user)invitationToken='';}};
 })();

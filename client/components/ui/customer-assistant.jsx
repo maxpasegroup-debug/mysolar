@@ -4,6 +4,7 @@ import {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import {Button, Card, Form, Input, Spinner} from '@heroui/react';
 import {ArrowUp, ArrowUpRight, ChevronRight, FileText, GripVertical, Headphones, MapPin, MessageCircle, Package, PanelsTopLeft, Plus, ReceiptText, Sun, X} from 'lucide-react';
 import {UmmukulsuAvatar} from './ummukulsu-avatar.jsx';
+import {WebProgress,WebSources} from './vceo-web.jsx';
 import {useInterfaceLanguage} from './interface-language.js';
 import {customerReply, suggestions, visitorReply, visitorSuggestions, welcomeMessage} from './customer-assistant.js';
 
@@ -127,6 +128,7 @@ export function CustomerAssistant({userId,path,ui=translate,landing=false,Mascot
   const [turns,setTurns]=useState([]);
   const [draft,setDraft]=useState('');
   const [pending,setPending]=useState(false);
+  const [progress,setProgress]=useState(null);
   const launcher=useRef(null),input=useRef(null),log=useRef(null);
   const request=useRef(null);
   const [welcome,setWelcome]=useState(null);
@@ -172,8 +174,15 @@ export function CustomerAssistant({userId,path,ui=translate,landing=false,Mascot
     return ()=>controller.abort();
   },[state,landing,locale,started,introVersion]);
   useLayoutEffect(()=>{
-    if(open && log.current) log.current.scrollTop=log.current.scrollHeight;
-  },[open,turns,pending]);
+    const panel=log.current;
+    if(!open || !panel)return;
+    panel.scrollTop=panel.scrollHeight;
+    // A long sourced answer should open at its first sentence.
+    if(turns.at(-1)?.answer?.web){
+      const reply=panel.querySelector('.ca-turn:last-child .ca-reply');
+      if(reply)panel.scrollTop+=Math.min(0,reply.getBoundingClientRect().top-panel.getBoundingClientRect().top-10);
+    }
+  },[open,turns,pending,Boolean(progress)]);
   useEffect(()=>{
     if(open && state==='ready' && window.matchMedia('(pointer:fine)').matches) input.current?.focus({preventScroll:true});
   },[open,state]);
@@ -185,7 +194,7 @@ export function CustomerAssistant({userId,path,ui=translate,landing=false,Mascot
   function reset() {
     request.current?.abort();
     request.current=null;
-    setTurns([]);setDraft('');setPending(false);
+    setTurns([]);setDraft('');setPending(false);setProgress(null);
     input.current?.focus();
   }
   async function send(prompt,option,retry=false) {
@@ -198,20 +207,27 @@ export function CustomerAssistant({userId,path,ui=translate,landing=false,Mascot
     if(!retry)setDraft('');
     setPending(true);
     setTurns([...history.slice(-39),{text}]);
-    const api=(url,method='GET',body)=>window.Account.api(url,method,body,{signal:controller.signal,timeout:32000});
+    const api=(url,method='GET',body,options)=>window.Account.api(url,method,body,{
+      signal:controller.signal,timeout:32000,onProgress:options?.onProgress
+    });
+    const onProgress=event=>{
+      if(!controller.signal.aborted && request.current===controller)setProgress(event);
+    };
     let answer,failure;
     try {
-      const question={prompt:text,option,previous,api,locale};
+      const question={prompt:text,option,previous,api,locale,onProgress};
       answer=landing
         ? await visitorReply({...question,signedIn:window.Account.user?.accountType==='customer'})
         : await customerReply(question);
     } catch (error) {
       if(controller.signal.aborted) return;
-      failure=error.retryAfter?'Please wait a moment before asking again.':'Reply unavailable. Please try again.';
+      failure=error.retryAfter?'Please wait a moment before asking again.':
+        ['WEB_NO_MATCH','WEB_UNAVAILABLE'].includes(error.code)?error.message:'Reply unavailable. Please try again.';
     }
     if(controller.signal.aborted) return;
     request.current=null;
     setPending(false);
+    setProgress(null);
     if(!landing && window.Account.user?.id!==userId) {
       setTurns([]);setState('disabled');return;
     }
@@ -293,13 +309,15 @@ export function CustomerAssistant({userId,path,ui=translate,landing=false,Mascot
         {turns.map(({text,answer,option,failure},index)=><div key={index} className="ca-turn">
           <p className="ca-question" dir="auto">{text}</p>
           {answer?.text && <p className="ca-reply" dir="auto">{answer.text}</p>}
+          {answer?.web && <WebSources web={answer.web}/>}
           {answer?.empty && <small role="status">{ui('No results found.')}</small>}
           {answer?.options && options(answer.options)}
           {failure && <small role="alert">{ui(failure)}</small>}
           {failure && index===turns.length-1 && <Button variant="flat" size="sm"
             onPress={()=>send(text,option,true)}>{translate('Try again')}</Button>}
         </div>)}
-        {pending && <div className="ca-reply ca-pending" role="status" aria-label={ui('Ummukulsu is replying…')}><i/><i/><i/></div>}
+        {pending && (progress ? <WebProgress {...progress}/> :
+          <div className="ca-reply ca-pending" role="status" aria-label={ui('Ummukulsu is replying…')}><i/><i/><i/></div>)}
       </>}
     </div>
     <Form className="ca-composer" onSubmit={event=>{event.preventDefault();void send(draft);}}>

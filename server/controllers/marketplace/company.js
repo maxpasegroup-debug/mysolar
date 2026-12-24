@@ -33,17 +33,32 @@ export async function getOfferTemplate(req, res) {
 }
 
 export async function getOffers(req, res) {
-  v.body(req.query, ['search', 'page'], []);
-  const q = input.query(req.query);
+  const filters = ['status', 'productIds'];
+  v.body(req.query, ['search', 'page', ...filters], []);
+  const q = input.query(req.query, filters);
+  const status = req.query.status === undefined ? null :
+    v.choice(req.query.status, ['draft', 'pending', 'approved', 'rejected', 'inactive', 'live'], 'offer status');
+  // Match one catalogue page to this company's offers without a request per item.
+  let productIds;
+  if (req.query.productIds !== undefined) {
+    const ids = req.query.productIds;
+    if (typeof ids !== 'string' || ids.length > 739 || ids.split(',').length > 20)
+      throw new HttpError(400, 'INVALID_INPUT', 'Choose up to 20 product IDs.');
+    productIds = ids.split(',').map(id => v.uuid(id));
+  }
   res.json(
     await withCompany(req, 'offers.read', async (db, ctx) => {
       const bind = new Bindings(),
         conditions = [`o.company_id=${bind.add(ctx.companyId)}`];
+      const live = 'EXISTS (SELECT 1 FROM marketplace_offers m WHERE m.id=o.id AND m.company_id=o.company_id)';
+      if (productIds) conditions.push(`o.product_id=ANY(${bind.add(productIds)}::uuid[])`);
+      if (status === 'live') conditions.push(live);
+      else if (status) conditions.push(`o.status=${bind.add(status)}`);
       if (q.search)
         conditions.push(`p.search_document @@ websearch_to_tsquery('simple',${bind.add(q.search)})`);
       const result = await paged(
         db,
-        'o.id,o.product_id,o.distributor_sku,o.price_mode,o.price_paise,o.currency,o.price_unit,o.availability,o.status,o.published,o.revision,o.approved_product_revision,p.name AS product_name,p.brand,p.model,p.revision AS product_revision,p.status AS product_status',
+        `o.id,o.product_id,o.distributor_sku,o.price_mode,o.price_paise,o.currency,o.price_unit,o.estimated,o.availability,o.status,o.published,o.revision,o.approved_product_revision,p.name AS product_name,p.brand,p.model,p.revision AS product_revision,p.status AS product_status,${live} AS live`,
         'FROM distributor_offers o JOIN catalogue_products p ON p.id=o.product_id',
         conditions.join(' AND '),
         bind,

@@ -5,7 +5,8 @@ import {brainModel} from './ummukulsu.js';
 
 const root = fileURLToPath(new URL('../../',import.meta.url));
 const runtime = fileURLToPath(new URL('../../.brain-cache/python',import.meta.url));
-const maxOutput = 32768;
+// A translation may contain 12,000 three-byte Malayalam characters plus JSON.
+const maxOutput = 40 * 1024;
 
 export class Brain {
   #child;
@@ -16,11 +17,13 @@ export class Brain {
   #ready = false;
   #writerReady = false;
   #solarAdapterReady = false;
+  #solarKnowledgeReady = false;
   #closed = false;
 
   get ready() { return this.#ready; }
   get writerReady() { return this.#writerReady; }
   get solarAdapterReady() { return this.#solarAdapterReady; }
+  get solarKnowledgeReady() { return this.#solarKnowledgeReady; }
   get pid() { return this.#child?.pid; }
 
   start() {
@@ -60,6 +63,8 @@ export class Brain {
         if (msg?.writer==='ready' || msg?.writer==='unavailable'){
           this.#writerReady=msg.writer==='ready';
           this.#solarAdapterReady=this.#writerReady && msg.solarAdapter===true;
+          this.#solarKnowledgeReady=this.#writerReady && msg.solarKnowledge===true;
+          if(this.#solarKnowledgeReady)console.info('Ummukulsu solar library loaded.');
           if(this.#solarAdapterReady)console.info('Ummukulsu solar adapter loaded.');
           if(!this.#writerReady)console.warn('Local language model unavailable. Chat generation is disabled.');
           continue;
@@ -107,6 +112,7 @@ export class Brain {
     this.#ready=false;
     this.#writerReady=false;
     this.#solarAdapterReady=false;
+    this.#solarKnowledgeReady=false;
     this.#retryAfter=Date.now()+this.#backoff;
     this.#backoff=Math.min(30000,this.#backoff*2);
     if(!this.#closed)console.warn('Ummukulsu helper stopped. The next request can restart it.');

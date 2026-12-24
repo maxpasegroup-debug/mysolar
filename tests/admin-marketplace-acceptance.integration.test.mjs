@@ -399,7 +399,7 @@ test(
       },
     );
     await t.test(
-      "03 owner submission enters activation/marketplace queues without automatic publication",
+      "03 submission queues activation and records marketplace interest without listing review or publication",
       async () => {
         for (const client of [owner, otherOwner]) {
           await expect(
@@ -418,6 +418,21 @@ test(
           200,
         );
         assert.ok(queue.companies.some((c) => c.id === companyA));
+        const listings = await expect(
+          operator.request("/platform/companies?queue=marketplace"),
+          200,
+        );
+        assert.ok(!listings.companies.some((c) => c.id === companyA));
+        const revision = (await setup(owner)).company.revision;
+        for (const action of ["approve_marketplace", "return_marketplace", "reject_marketplace"]) {
+          await expect(
+            operator.request("/platform/companies/" + companyA + "/actions", "POST", {
+              action, revision, reason: "[TEST] Listing decision before activation",
+            }),
+            409,
+          );
+        }
+        assert.equal((await setup(owner)).company.revision, revision);
       },
     );
     await t.test(
@@ -538,6 +553,10 @@ test(
           (await setup(otherOwner)).company.marketplace_status,
           "withdrawn",
         );
+        const returned = async () =>
+          (await expect(operator.request("/platform/companies?queue=returned"), 200))
+            .companies.some((c) => c.id === companyB);
+        assert.equal(await returned(), true);
         await expect(
           otherOwner.request("/companies/current/marketplace-request", "POST", {
             revision: (await setup(otherOwner)).company.revision,
@@ -549,6 +568,7 @@ test(
           (await setup(otherOwner)).company.marketplace_status,
           "pending",
         );
+        assert.equal(await returned(), false);
       },
     );
     await t.test(
@@ -565,20 +585,17 @@ test(
         if (browser) {
           await browser.as(operator);
           await browser.go("/platform/company?id=" + companyA);
-          await browser.find(
-            "#org-review select[name=action] option[value=publish]",
-          );
-          await browser.js(
-            "const select=document.querySelector('#org-review select[name=action]');select.value='publish';select.dispatchEvent(new Event('change',{bubbles:true}));",
-          );
+          await browser.click('#org-review button[aria-haspopup="listbox"]');
+          await browser.option("Publish storefront");
           await browser.type(
             "#org-review [name=reason]",
             "[TEST] Independent publication",
           );
           await browser.shot("platform-review");
-          await browser.click(
-            "#org-review button[type=submit],#org-review button:not([type])",
-          );
+          await browser.click("#org-review button[type=submit]");
+          await browser.find('[data-confirm-decision="publish"]');
+          assert.equal((await setup(owner)).company.storefront_published, false);
+          await browser.click('[data-confirm-decision="publish"]');
           await waitFor(
             async () => (await setup(owner)).company.storefront_published,
             "publication from platform review form",
@@ -728,8 +745,9 @@ test(
               companyA +
               "&state=Kerala&district=Ernakulam&guided=home",
           );
-          await browser.find("#purchase-enquiry [data-operation=match]");
-          await browser.click("#purchase-enquiry [data-operation=match]");
+          await browser.click(".quote-overview .quote-start");
+          await browser.click(".quote-dialog .quote-find");
+          await browser.find('.quote-dialog-body[data-view="ready"]');
           const recipient = 'input[name=recipient][value="' + companyA + '"]';
           await browser.find(recipient);
           if (
@@ -740,9 +758,7 @@ test(
           )
             await browser.click(recipient);
           await browser.shot("customer-eligible-company");
-          await browser.click(
-            "#purchase-enquiry [data-operation=send]:enabled",
-          );
+          await browser.click(".quote-dialog .quote-confirm:enabled");
           enquiryId = await waitFor(
             () =>
               browser.js(

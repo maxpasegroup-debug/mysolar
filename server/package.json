@@ -16,6 +16,7 @@
     "db:migrate": "node --env-file-if-exists=../.env --env-file-if-exists=.env db/migrate.js",
     "db:cleanup": "node --env-file-if-exists=../.env --env-file-if-exists=.env db/cleanup.js",
     "admin:setup": "node --env-file-if-exists=../.env --env-file-if-exists=.env admin.js setup",
+    "admin:reset-local": "node --env-file-if-exists=../.env --env-file-if-exists=.env admin.js reset-local",
     "admin:grant": "node --env-file-if-exists=../.env --env-file-if-exists=.env admin.js grant",
     "admin:revoke": "node --env-file-if-exists=../.env --env-file-if-exists=.env admin.js revoke",
     "worker:reminders": "node --env-file-if-exists=../.env --env-file-if-exists=.env automation/worker.js",

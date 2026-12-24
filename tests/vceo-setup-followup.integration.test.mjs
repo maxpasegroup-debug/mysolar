@@ -17,7 +17,9 @@ test('owner chat follows setup decisions, explains outstanding work and rechecks
     const run=duringGeneration;
     duringGeneration=undefined;
     if (run) await run();
-    return JSON.parse(request.evidence).goal==='question' ? 'Generated setup question?' : 'Generated setup response.';
+    const data=JSON.parse(request.evidence);
+    if (request.intent==='navigation') return [String(data.total),...data.tabs.map(tab=>'• '+tab)].join('\n');
+    return data.goal==='question' ? 'Generated setup question?' : 'Generated setup response.';
   });
   await app.start();
   const owner=app.client(),other=app.client();
@@ -58,6 +60,10 @@ test('owner chat follows setup decisions, explains outstanding work and rechecks
     assert.ok(!JSON.stringify(request).includes(company));
     const evidence=JSON.parse(request.evidence);
     assert.equal(evidence.goal,goal);
+    if (['profile','priority','identity'].includes(goal)) {
+      assert.equal(reply.review,undefined);
+      return evidence;
+    }
     assert.equal(evidence.total,7);
     assert.equal(evidence.pending,7-evidence.completed);
     if (goal==='guide') {
@@ -107,6 +113,21 @@ test('owner chat follows setup decisions, explains outstanding work and rechecks
   const status=await ask('okay analays my accout setup and list what are the unformations are pending','status',thread);
   assert.equal(status.completed,3);
   assert.deepEqual(status.remaining,outstanding);
+  assert.equal(status.nextTitle,outstanding[0]);
+  assert.deepEqual(await ask('what is my profile setup status','profile'),{goal:'profile',profileSaved:true});
+  const priority=await ask('which one need to complete first','priority');
+  assert.deepEqual(priority,{goal:'priority',profileSaved:true,nextTitle:outstanding[0],nextState:'todo'});
+  assert.deepEqual(await ask('I mean the profile setup or company setup','priority'),priority);
+  const tabs=await send(owner,'how many tabs have this dashboard, and list its names');
+  assert.equal(tabs.status,200,JSON.stringify(tabs.data));
+  assert.equal(tabs.data.reply.review,undefined);
+  assert.deepEqual(tabs.data.reply.actions,[]);
+  assert.equal(calls.at(-1).intent,'navigation');
+  const menu=JSON.parse(calls.at(-1).evidence);
+  assert.deepEqual(Object.keys(menu).sort(),['scope','tabs','total']);
+  assert.equal(menu.total,menu.tabs.length);
+  assert.deepEqual(menu.tabs,['Talk to Ummukulsu','My Solar Marketplace','Autopilot','Virtual CEO','Sales Booster']);
+  await ask('what is my company setup status?', 'status');
   await ask('without a modal gather information from me','guide');
   await ask('hey please complete my account setup','guide');
   assert.equal(await reviews(),0);

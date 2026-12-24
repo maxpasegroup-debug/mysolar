@@ -92,6 +92,9 @@ test('Setup chat saves text and voice turns for the verified owner and isolates 
   assert.equal(restricted.status,200,JSON.stringify(restricted.data));
   assert.equal(evidence().lifecycle,'pending_review');
   assert.equal(evidence().matches,undefined);
+  assert.equal(evidence().remaining,undefined);
+  assert.equal(evidence().counts,undefined);
+  assert.equal(restricted.data.reply.review,undefined);
   assert.deepEqual(last().facts,[]);
   assert.equal(restricted.data.reply.match,undefined);
   for(const prompt of ['Plan my first sales week','How do I set up my dashboard?','Write me a Python script','Hello']){

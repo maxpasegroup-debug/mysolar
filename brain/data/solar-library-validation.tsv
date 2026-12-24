@@ -1,0 +1,145 @@
+origins	Who first discovered electricity from sunlight?
+cell-history	Who built the original photovoltaic panel?
+bell	Which scientists developed a usable silicon photovoltaic cell?
+timeline	Walk me through the early history of PV
+vanguard	Which satellite pioneered solar electricity in orbit?
+sun	What is the source of the Sun’s heat and light?
+photoelectric	How did Einstein explain light knocking electrons out of metal?
+solar	Can you introduce me to solar energy in simple terms?
+photovoltaic	Explain how a PV cell turns light into current
+bandgap	What does bandgap mean for PV efficiency?
+efficiency	Why can’t a solar panel convert all the sunlight?
+recombination	How does surface passivation help a photovoltaic cell?
+silicon	What makes silicon a good material for a solar cell?
+thin-film	How are thin-film PV cells different from silicon panels?
+organic	How do organic PV materials differ from silicon?
+perovskite	What challenges hold back perovskite photovoltaics?
+tandem	What is the point of a two-junction tandem PV device?
+topcon	Explain the contacts used in a TOPCon module
+ibc	Why move solar cell contacts to the back?
+manufacture	How does a factory turn silicon ingots into panels?
+components	How do modules and strings fit into a solar array?
+architecture	What makes HJT different from PERC cells?
+curve	Where on the I-V graph is maximum power?
+limits	Explain the Voc and Isc ratings on a PV datasheet
+fillfactor	What does a higher fill factor mean for a PV cell?
+diode	Why does the PV equivalent circuit have two resistances?
+bypass	What does a module bypass diode do in partial shade?
+mismatch	Why is total array power below the sum of individual maximum powers?
+units	Why is my panel rated in watts but my bill in kWh?
+stc	Under which conditions are solar modules rated?
+heat	How does panel temperature affect power output?
+clouds	Can a rooftop produce electricity under an overcast sky?
+irradiation	How do irradiance and daily solar energy differ?
+radiation	How are DNI, GHI and diffuse sunlight different?
+poa	Why calculate irradiance in the panel plane?
+orientation	Which way to point a rooftop array in the southern hemisphere?
+tracking	Why would a tracker turn away from the Sun?
+spacing	What does high ground coverage mean for self shading?
+yield	What does annual specific production tell me?
+pr	What makes a photovoltaic performance ratio fall?
+capacity	How do you define capacity factor for photovoltaics?
+atlas	Which tools estimate site solar potential around the world?
+nsrdb	Where does NSRDB fit into solar modelling?
+hours	Why are peak sun hours shorter than daylight?
+bifacial	How does a solar module generate power from its rear side?
+inverter	Why does a rooftop system need an inverter?
+micro	How does string conversion differ from panel-level inversion?
+clipping	What causes a flat top on a solar generation graph?
+controller	Compare the two types of battery charge controller for PV
+systems	Compare grid-connected and independent PV installations
+backup	Can I get electricity from rooftop solar if the mains fails?
+microgrid	How can a community microgrid operate without the main network?
+gridservices	How do grid-forming inverters differ from conventional grid following ones?
+forecast	How do grid operators plan for variable solar generation?
+storage	How can I use daytime solar energy after sunset?
+power	Why do storage systems have both a power and energy rating?
+soc	Explain depth of discharge versus state of charge
+roundtrip	Why do I get less electricity out of storage than I put in?
+age	Does a battery wear out while sitting unused?
+chemistry	Explain how LFP and NMC batteries differ
+coupling	How can a battery connect on the DC side of a PV system?
+dispatch	What does peak shaving with a battery do?
+hydrogen	Can PV electricity be used to produce hydrogen?
+thermal	What distinguishes a solar thermal plant from a PV farm?
+tower	How do concentrating solar mirrors focus sunlight?
+salt	How can a thermal power plant keep producing at night?
+hotwater	Can a solar water heating system work without a pump?
+passive	How can a building use sunlight for warmth without panels?
+industry	Can solar collectors supply heat to a manufacturing plant?
+metering	How do net metering and net billing treat excess generation?
+selfuse	Why does solar self-consumption differ from energy independence?
+quotes	What should I look for in competing solar bids?
+ownership	How does leasing solar differ from purchasing its energy?
+warranty	What is the distinction between module and installation warranties?
+softcost	Which parts of a solar project count as soft costs?
+lcoe	What does the levelized cost metric measure?
+community	How can several households use one solar project?
+rec	What does a REC represent in US solar?
+site	What makes a house a good candidate for rooftop PV?
+maintenance	How do I tell if my solar installation is underperforming?
+soiling	Can dirt explain reduced solar output?
+degrade	What is the difference between potential and light induced degradation?
+winter	What do snow loads and hail mean for rooftop PV?
+recycling	How are used photovoltaic panels handled?
+lifecycle	How does manufacturing affect the environmental impact of PV?
+agrivoltaics	Can a farmer use the same land for panels and food?
+floating	How do floating arrays work at hydropower dams?
+bipv	How does a solar roof tile differ from a mounted module?
+pumps	How does a farm run irrigation from sunlight?
+world	Who led the world in new PV capacity during 2025?
+surya	Who is the PM Surya Ghar scheme intended to help?
+kusum	Which farm energy uses does PM-KUSUM cover?
+dcr	Why does a module’s cell origin matter for DCR?
+australia	What are small-scale certificates for rooftop PV in Australia?
+britain	How does Great Britain’s SEG work for exported electricity?
+sahel	What is Africa’s Desert to Power programme about?
+morocco	What kind of solar plant is Morocco’s Noor I?
+chile	What attracts solar developers to the Atacama Desert?
+bangladesh	How did small PV systems reach rural homes in Bangladesh?
+dubai	How does Dubai’s Noor Energy project supply power after dark?
+almm	Does ALMM listing mean the same thing as domestic content?
+mono	Which silicon cells use multiple crystal grains?
+ev	Can a rooftop array supply a home car charger?
+permits	How does inspection differ from solar grid connection approval?
+pvwatts	What parameters matter for a PVWatts estimate?
+-	Who was APJ Abdul Kalam
+-	Who is the father of India
+-	Who was the father of the solar system theory
+-	Who is my father
+-	Which planet is closest to the Sun
+-	When is the solar eclipse in India
+-	Who invented algebra
+-	Who is the father of electricity
+-	What is a solar flare
+-	Which zodiac sign is ruled by the sun
+-	What is a solar return in astrology
+-	Tell me the names of all planets in our solar system
+-	What is artificial intelligence
+-	Does the Sun orbit the Earth
+-	What time is sunset in Kerala
+-	Why is the sky blue
+-	hello who are you
+-	Tell me more in a table
+-	What is the best battery for an iPhone
+-	How to check a car battery
+-	Who founded SolarCity
+-	How many batteries did our team sell last month
+-	Tell me about our sales leads for solar
+-	What is the cheapest panel available today
+-	Give me the current PM Surya Ghar rebate amount
+-	I forgot my password
+-	Who owns Solar Industries India
+-	How is a solar panel taxed in Tamil Nadu
+-	Find solar installation companies near me
+-	Quote me for a 4 kW on grid PV system
+-	Which company invented the solar calculator
+-	What solar panels were used in Apollo 11
+-	List the tallest buildings in the world
+-	When was the solar system formed
+-	What was the Sun newspaper headline
+-	What's the latest Tesla vehicle
+-	How to trade solar energy stocks
+-	Show photos of solar farms
+-	Tell me about a lunar eclipse
+-	What is the father of computer science

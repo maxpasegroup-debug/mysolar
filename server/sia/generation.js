@@ -9,7 +9,10 @@ import {socialIntent} from '../../shared/social.js';
 import {requestedLanguage} from '../../shared/voice-language.js';
 import {assistantTopic} from '../../shared/vceo-scope.js';
 import {selectEvidence} from './provider.js';
-import {providerAvailable} from './config.js';
+import {providerAvailable,settings} from './config.js';
+import {webIntent} from '../../shared/web-search.js';
+import {searchWeb} from './web-search.js';
+import {searchStream} from './web-stream.js';
 
 export function languageCode(code){
   if(code===undefined)return undefined;
@@ -18,11 +21,16 @@ export function languageCode(code){
   return language.code;
 }
 
+export function chatQuestion(value){
+  const question=paragraph(value,'question',1200);
+  if(!question)throw badInput('Write a question of up to 1200 characters.');
+  return question;
+}
+
 // The public route has no company, stored history, record selectors or tools.
 // Optional previous text is an untrusted user utterance, never a source.
 export function publicContext({prompt,previous,language}){
-  const history=previous===undefined?[]:[{question:paragraph(previous,'previous question')}];
-  if(history.length && (!history[0].question || history[0].question.length>1200))throw badInput();
+  const history=previous===undefined?[]:[{question:chatQuestion(previous)}];
   const target=requestedLanguage(prompt);
   const subject=assistantTopic(prompt,history.length ? assistantTopic(history[0].question) : undefined);
   return {customer:true,voiceLanguage:target || languageCode(language),history,
@@ -53,9 +61,20 @@ export async function publicAssistant(req,res){
   if(!providerAvailable() || (await policy(pool,null)).customerAssistantEnabled!==true)
     throw new HttpError(503,'CHAT_UNAVAILABLE','The assistant is unavailable.');
   if(welcome)return res.json({answer:await generateGreeting(req,'customer',language)});
-  const prompt=paragraph(req.body.prompt,'question');
-  if(!prompt || prompt.length>1200)throw badInput();
+  const prompt=chatQuestion(req.body.prompt);
   const chat=publicContext({prompt,language,previous:req.body.previous});
+  const search=settings.webSearch && webIntent(prompt,{marketplace:true});
+  if(search){
+    const stream=searchStream(req,res);
+    try{
+      const {answer,web}=await searchWeb(search.query,stream,{language:chat.voiceLanguage});
+      if(!(await policy(pool,null)).customerAssistantEnabled)throw unavailable();
+      return stream.finish({answer,web});
+    }catch(error){
+      if(!res.headersSent)throw error;
+      return stream.fail(error);
+    }
+  }
   const result=await selectEvidence({prompt,chat,facts:[],questions:[]},true);
-  res.json({answer:requireAnswer(result,req)});
+  res.json({answer:requireAnswer(result,req),...(result.web && {web:result.web})});
 }

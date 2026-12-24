@@ -18,11 +18,19 @@ import { findChatLanguage } from '../../../shared/chat-languages.js';
 import { speechInput } from '../../sia/whisper.js';
 import { voiceCommand, voiceLanguage } from '../../../shared/voice-language.js';
 import { speechLanguage } from '../../../shared/speech-languages.js';
-import {generateGreeting,languageCode,publicContext,requireAnswer} from '../../sia/generation.js';
+import {chatQuestion,generateGreeting,languageCode,publicContext,requireAnswer} from '../../sia/generation.js';
 import { socialIntent } from '../../../shared/social.js';
 import { ownerResources } from '../../../shared/vceo-owner.js';
 import { companySetupReply, loadSetupGuide, setupEvidence } from '../../sia/owner-records.js';
+import { conversationalTurn, resultRequest, solarPriceQuery, solarTopic, webContext, webIntent } from '../../../shared/web-search.js';
+import { presentWebAnswer } from '../../../shared/web-presentation.js';
+import { solarDesign } from '../../sia/solar-design.js';
+import { solarProblem } from '../../sia/solar-math.js';
+import { searchWeb } from '../../sia/web-search.js';
+import { searchStream } from '../../sia/web-stream.js';
+import { dashboardTabs } from '../../sia/dashboard-tabs.js';
 import { directIntent, providerHistory } from '../../sia/dialogue.js';
+import {workspaceEvidence,workspaceReadout} from '../../sia/workspace-evidence.js';
 import { autopilotGuide } from '../../sia/autopilot-guide.js';
 import { ownerBrief } from '../../automation/memory.js';
 import { recordReply } from '../../sia/chat-records.js';
@@ -248,6 +256,7 @@ export function siaControllers(company) {
         return {
           enabled: true,
           providerAvailable: canUseProvider,
+          webSearchAvailable: (!company || savedChats) && canUseProvider && settings.webSearch,
           provider: canUseProvider ? settings.adapter : null,
           voiceReplies: savedChats && (setup || commercialAllowed) && speechAvailable(),
           voiceTranscriber: savedChats && (setup || commercialAllowed) && speechInput.available()
@@ -568,8 +577,12 @@ export function siaControllers(company) {
     postMessages: async (req, res) => {
       const required = ['requestId', 'prompt', 'tool', 'input', 'useProvider'];
       v.body(req.body, [...required, 'expectedProvider', 'conversationId', 'voiceMode', 'voiceLanguage', 'pageRecord',
+        ...(company?['webSearch']:[]),
         ...(!company && req.body?.tool==='categories'?['language','previous']:[])], required);
       const conversationId = req.body.conversationId === undefined ? null : v.uuid(req.body.conversationId);
+      if(req.body.webSearch!==undefined && (typeof req.body.webSearch!=='boolean'||!conversationId))throw badInput();
+      if(req.body.webSearch && !settings.webSearch)
+        throw new HttpError(403,'WEB_DISABLED','Web search is disabled.');
       const pageRecord=req.body.pageRecord;
       if (pageRecord!==undefined) {
         if (company!==true || !conversationId) throw badInput();
@@ -588,7 +601,7 @@ export function siaControllers(company) {
       const language=findChatLanguage(req.body.voiceLanguage)?.code;
       if (req.body.voiceLanguage!==undefined && (!voiceMode || !language)) throw badInput();
       if(conversationId && !req.body.useProvider)throw badInput('Enable the assistant to start a chat.');
-      const question=paragraph(req.body.prompt, 'question');
+      const question=chatQuestion(req.body.prompt);
       const switchLanguage=voiceMode && question && voiceCommand(question);
       const id = v.uuid(req.body.requestId),
         prompt = switchLanguage?.text || question,
@@ -610,6 +623,7 @@ export function siaControllers(company) {
         throw error;
       }
       const fingerprint = hash({ prompt, tool, input, pageRecord, language:req.body.language,previous:req.body.previous,useProvider: req.body.useProvider, ...(voiceMode ? {voiceMode} : {}), ...(language ? {voiceLanguage:language} : {}), ...(conversationId ? {conversationId} : {}),
+        ...(req.body.webSearch && {webSearch:true}),
         ...(req.body.expectedProvider === undefined ? {} : {expectedProvider:req.body.expectedProvider}) });
       const chat=Boolean(conversationId);
       const customerGuide=!company && req.body.useProvider && req.body.expectedProvider==='ummukulsu';
@@ -623,7 +637,14 @@ export function siaControllers(company) {
         return {...result,evidence};
       };
       const project=async(db,ctx,intent,lastTopic)=>{
+        if(intent?.kind==='workspace')return workspaceEvidence(db,ctx,intent);
         if (!intent || ['assistant','conversation','voiceLanguage','coding'].includes(intent.kind))return {};
+        if (intent.kind==='web')return {actions:[]};
+        if (intent.kind==='navigation') {
+          const tabs=await dashboardTabs(db,ctx,intent.scope);
+          if (!tabs.length) return {actions:[],evidence:{navigationAvailable:false}};
+          return {actions:[],evidence:{scope:intent.scope,tabs,total:tabs.length}};
+        }
         if (intent.kind==='autopilot') return autopilotGuide(db,ctx,intent);
         if (intent.kind==='guidance') {
           const fresh=await ownerBrief(db,ctx,prompt,lastTopic);
@@ -631,7 +652,7 @@ export function siaControllers(company) {
           return {evidence:fresh.evidence,source:'Company records',
             actions:[{label:'Automation Centre',path:'/distributor/vceo?view=automation'}]};
         }
-        return companySetup ? companySetupReply(db,ctx,prompt,intent) : recordReply(db,ctx,intent);
+        return companySetup ? companySetupReply(db,ctx,intent) : recordReply(db,ctx,intent);
       };
       const prepared = await authorize(req, company, async (db, ctx) => {
         // Tool reads check module permissions/ownership before a request can be claimed.
@@ -642,11 +663,34 @@ export function siaControllers(company) {
         const preference=turns.findLast(turn=>turn.topic?.textLanguage)?.topic.textLanguage;
         const replyLanguage=voiceMode ? switchLanguage?.language || language : preference;
         const social = conversationId && !switchLanguage && socialIntent(prompt,replyLanguage);
-        const intent = switchLanguage ? {kind:'voiceLanguage'} : social ? null :
+        const local=switchLanguage ? {kind:'voiceLanguage'} : social ? null :
           conversationId && directIntent(prompt,turns,pageRecord,replyLanguage);
+        const sourceTurn=webContext(prompt,turns);
+        const view=resultRequest(prompt,sourceTurn)?.view;
+        const conversational=social || conversationalTurn(prompt,sourceTurn) ||
+          ['voiceLanguage','assistant','conversation','coding','autopilot','person','navigation','capabilities','workspace'].includes(local?.kind);
+        // A generic reference to products can match the catalogue shortcut
+        // even when the owner is asking a public market question.
+        const workspace=local && local.kind!=='lookup' &&
+          !(local.kind==='section' && local.path==='/distributor/catalogue' && (solarTopic(prompt) || view));
+        const modelQuestion=req.body.webSearch && !view && !conversational && !workspace &&
+          !/\b(?:search|browse|sources?|look up)\b/i.test(prompt);
+        const calculation=modelQuestion && solarProblem(prompt,replyLanguage);
+        // A missing unit should elicit clarification locally. A panel rating
+        // supplied to filter retail prices is not an incomplete calculation.
+        const technical=modelQuestion && (solarDesign(prompt) || calculation &&
+          (calculation.problems || !solarPriceQuery(prompt) || /(?:₹|\b(?:inr|rs\.?))\s*\d/i.test(prompt)));
+        const web=(chat || customer) && settings.webSearch && !conversational && !technical && !workspace &&
+          webIntent(prompt,{requested:req.body.webSearch,last:sourceTurn,marketplace:!company});
+        if(req.body.webSearch && !web && !view && !conversational && !technical &&
+           (!local || /^search\b/i.test(prompt)))
+          throw badInput('Enter a public topic for DeepSearch. Leave out private details, links and account information.');
+        const intent = web || (view && !workspace ? null : local);
         const lastTopic=turns.at(-1)?.topic?.subject;
         const guidance=chat && !setup && !social && !intent ? await ownerBrief(db,ctx,prompt,lastTopic) : null;
-        const direct = guidance || (chat && !setup && isBrainReport(prompt,intent) ? null : intent);
+        const direct = chat && !setup && intent?.subject==='abilities' && ctx.role==='owner' && ctx.lifecycle==='active'
+          ? {kind:'workspace',goal:'help',subject:'abilities'}
+          : guidance || (chat && !setup && isBrainReport(prompt,intent) ? null : intent);
         const projection=await project(db,ctx,direct,lastTopic);
         const context = direct ? {facts:[],questions:[]} : await contextFor(db,ctx,social),
           access = key(ctx);
@@ -678,9 +722,10 @@ export function siaControllers(company) {
         // Only a consecutive, opted-in social turn can inform a greeting.
         // A previous setup review, record lookup or calculation stays private.
         const prior=social ? (last && socialIntent(last.question) ? [last] : []) : turns;
-        const history = allowed && chat && !projection.evidence ? providerHistory(prior,settings.adapter) : [];
+        const history = allowed && chat && !web && !projection.evidence ? providerHistory(prior,settings.adapter) : [];
         const continuous=Boolean(last && last.reply.provider===settings.adapter && history.at(-1)?.question===last.question);
         return { context, access, allowed, scope, history, direct, projection, continuous,
+          sourceWeb:web?.view ? sourceTurn.reply.web : undefined,
           replyLanguage:direct?.language || replyLanguage, social, lastTopic,
           textLanguage:!voiceMode && direct?.kind==='conversation' && direct.language ? direct.language : preference };
       });
@@ -697,18 +742,27 @@ export function siaControllers(company) {
         });
       if(generates&&!prepared.allowed)throw unavailable();
       const {direct,projection}=prepared;
-      const intent=direct?.language || switchLanguage ? 'language' : direct?.subject || direct?.kind;
+      const intent=direct?.language || switchLanguage ? 'language'
+        : direct?.kind==='workspace' ? 'workspace' : direct?.subject || direct?.kind;
       const assistant=chat ? {setup,voiceMode,voiceLanguage:prepared.replyLanguage,history:prepared.history,
         continuous:prepared.continuous,social:prepared.social,intent,evidence:projection.evidence}
         : customer || (customerGuide ? {customer:true,evidence:prepared.context.evidence}:null);
       // Keep names, addresses, record text, draft fields and IDs out of generation.
       const privateIntent=projection.evidence && direct.kind!=='guidance';
       const message=privateIntent ? direct.kind : customerGuide && !customer ? tool : prompt;
-      const selection=await selectEvidence({prompt:message,...prepared.context,...(assistant&&{chat:assistant})},
-        req.body.useProvider && prepared.allowed);
+      if (direct?.kind==='web' && !direct.view)req.webStream=searchStream(req,res);
+      const presentation=prepared.sourceWeb && presentWebAnswer(prepared.sourceWeb,direct.view,direct.kinds);
+      const readout=direct?.kind==='workspace' && workspaceReadout(projection);
+      const selection=readout
+        ? {mode:'ai_selection',factIds:[],questionIds:[],usage:null,answer:readout}
+        : presentation
+        ? {mode:'ai_selection',factIds:[],questionIds:[],usage:null,event:'web_sources_returned',...presentation}
+        : req.webStream
+        ? await searchWeb(direct.query,req.webStream,{allowGoogle:company===true,deep:direct.deep,language:prepared.replyLanguage})
+        : await selectEvidence({prompt:message,...prepared.context,...(assistant&&{chat:assistant})},
+          req.body.useProvider && prepared.allowed);
       if(generates)requireAnswer(selection,req);
-      res.json(
-        await authorize(req, company, async (db, ctx) => {
+      const result=await authorize(req, company, async (db, ctx) => {
           if (key(ctx) !== prepared.access || (conversationId && conversationScope(ctx) !== prepared.scope)) throw unavailable();
           if (customerGuide && selection.mode==='ai_selection' && (await policy(db,null)).customerAssistantEnabled!==true)
             throw unavailable();
@@ -732,12 +786,18 @@ export function siaControllers(company) {
           }
           let reply;
           if (conversationId) {
+            if(prepared.sourceWeb){
+              const latest=webContext(prompt,await recentTurns(db,ctx,conversationId));
+              if(!latest?.reply?.web || hash(latest.reply.web)!==hash(prepared.sourceWeb))
+                throw new HttpError(409,'CHAT_CONTEXT_CHANGED','The conversation changed. Please ask again.');
+            }
             const fresh=await project(db,ctx,direct,prepared.lastTopic);
             if(hash(fresh)!==hash(projection))
               throw new HttpError(409,'CHAT_CONTEXT_CHANGED','Records changed. Please ask again.');
             const {evidence,...controls}=fresh;
             const facts=selection.factIds.map(id=>current.facts.find(fact=>fact.id===id));
             reply={provider:settings.adapter,text:selection.answer,facts,...controls};
+            if(selection.web)reply.web=selection.web;
             if (reply.review?.operation==='decisions' && prepared.replyLanguage)
               reply.review={...reply.review,language:prepared.replyLanguage};
             if(selection.followUp)reply.followUp=selection.followUp;
@@ -745,7 +805,11 @@ export function siaControllers(company) {
               reply.actions=[{label:'Set up company',path:'/distributor/setup'}];
           }
           const topic=selection.missing ? {kind:'calculation',missing:selection.missing}
-            : direct ? {kind:direct.kind,subject:direct.subject,...(direct.kind==='autopilot'&&{request:direct.request})}
+            : !direct && selection.web?.mode==='library' ? {kind:'web',query:prompt}
+            : direct ? {kind:direct.kind,subject:direct.subject,...(direct.kind==='autopilot'&&{request:direct.request}),
+              ...(direct.kind==='workspace' && {goal:direct.goal,resource:direct.resource,operation:direct.operation}),
+              ...(direct.kind==='web' && {query:direct.query,...(direct.deep && {deep:true})}),
+              ...(direct.kind==='setup'&&{goal:direct.goal}),...(direct.kind==='navigation'&&{scope:direct.scope})}
             : prepared.social ? {kind:'social'} : undefined;
           const updated = await db.query(
             "UPDATE sia_requests SET status='completed',mode=$1,input_tokens=$2,output_tokens=$3,completed_at=now(),reply_sealed=$7 WHERE id=$4 AND user_id=$5 AND access_key=$6 RETURNING id,created_at",
@@ -773,6 +837,7 @@ export function siaControllers(company) {
           return {
             ...responseContext,evidence:undefined,
             ...(customerGuide && selection.mode==='ai_selection' ? {answer:selection.answer} : {}),
+            ...(selection.web && {web:selection.web}),
             mode: selection.mode,
             provider: selection.mode === 'ai_selection' ? settings.adapter : null,
             reason: selection.reason,
@@ -781,8 +846,9 @@ export function siaControllers(company) {
             selectedQuestionIds: selection.questionIds || [],
             requestId: id
           };
-        })
-      );
+        });
+      if(req.webStream)return req.webStream.finish(result);
+      res.json(result);
     },
 
     postProposals: async (req, res) => {
@@ -918,6 +984,7 @@ export function siaControllers(company) {
           }
         }
       } catch {}
+      if(req.webStream && res.headersSent)return req.webStream.fail(error);
       next(error);
     }
   };

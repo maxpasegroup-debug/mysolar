@@ -363,7 +363,6 @@ body.solar-dashboard-screen .platform-workspace-layout #main .page-heading {min-
 .platform-workspace-main td summary {cursor:pointer; white-space:normal; font-weight:600}
 .platform-workspace-main td details[open] {min-width:0}
 .platform-workspace-main .platform-records {margin-top:16px}
-.platform-workspace-main .admin-directory table {width:100%; min-width:0; table-layout:fixed}
 .platform-workspace-main .platform-records table {min-width:0}
 .platform-workspace-main :is(.commercial-cards,.admin-review-grid,.market-editor-grid)>* {min-width:0}
 .platform-workspace-main pre {white-space:pre-wrap; overflow-wrap:anywhere}
@@ -401,24 +400,6 @@ body.solar-dashboard-screen.business-workspace-screen .platform-workspace-naviga
 .platform-workspace-layout #main :is(small,.fine-print,.status,.chip,[data-slot=chip] [data-slot=content],.status [data-slot=content]) {font-size: .92rem}
 .platform-workspace-layout #main .page-heading h1 {font-size:1.5rem; line-height:1.2}
 .platform-workspace-layout #main .panel h2 {font-size: 1.125rem}
-.platform-workspace-layout #main .company-review-header {
-  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
-  gap:8px 16px; padding:clamp(10px,1vw,16px) var(--admin-space); margin-bottom:8px;
-  background:var(--dashboard-ink); color:var(--dashboard-paper); border-radius:22px;
-}
-.company-review-header > div:first-child {flex:1 1 22rem; min-width:0}
-.platform-workspace-main .company-review-header h1 {
-  margin:0; color:inherit; font:600 1.5rem/1.2 var(--dashboard-font); letter-spacing:-.045em;
-}
-.platform-workspace-main .company-review-header p {max-width:75ch; margin:4px 0 0; color:#e6e3de}
-.company-review-total {display:grid; gap:2px; padding:8px 14px; background:var(--dashboard-accent); color:var(--dashboard-ink); border-radius:16px}
-.company-review-total strong {font-size:1.5rem; line-height:1.05; font-variant-numeric:tabular-nums}
-.company-review-total span {font-size:1rem; font-weight:550}
-@media(max-width:600px) {
-  .company-review-total {display:flex; align-items:center; gap:10px; padding:10px 14px}
-  .company-review-total strong {font-size:1.5rem}
-}
-
 .platform-workspace-layout #main td .platform-company-name {
   display: block;
   min-inline-size: 12ch;
@@ -426,85 +407,6 @@ body.solar-dashboard-screen.business-workspace-screen .platform-workspace-naviga
   font-size: 1rem;
   line-height: 1.4;
   font-weight: 600;
-}
-
-.platform-workspace-main .admin-directory .admin-search {margin:0; padding:0}
-.company-review-grid {min-width:0; margin-block-start:6px}
-.company-review-grid .company-review-column:first-child {width:30%}
-.company-review-grid thead::after {content:none}
-.platform-workspace-layout #main .company-review-grid :is(thead,.company-review-column) {
-  border: 0;
-  border-radius: 0;
-}
-.company-review-grid .company-review-column {
-  padding: .5rem .75rem .875rem;
-  color: var(--dashboard-muted);
-  font-weight: 600;
-  text-transform: none;
-  letter-spacing: normal;
-  white-space: normal;
-}
-.company-review-grid .company-review-cell {border:0; padding:.875rem .75rem; vertical-align:middle}
-.company-review-grid .company-review-avatar,.company-review-grid .company-review-status {background:var(--dashboard-tile); color:var(--dashboard-ink)}
-.company-review-grid .company-review-avatar {flex-shrink:0}
-.company-review-grid .company-review-status {border:0; max-width:100%; height:auto; min-height:1.5rem; white-space:normal}
-.company-review-grid .company-review-status [data-slot=content] {min-width:0; white-space:normal; overflow-wrap:anywhere}
-.company-review-grid .company-review-city {color:var(--dashboard-muted)}
-.company-review-grid .company-review-action,.company-review-pages .company-review-current {background:var(--dashboard-ink); color:white}
-.company-review-pages {align-self:flex-start; max-width:100%; margin:0; padding:.25rem 0}
-.company-review-mobile-pages {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; padding-block:.25rem; font-variant-numeric:tabular-nums}
-.company-review-mobile-pages button {background:var(--dashboard-tile); color:var(--dashboard-ink)}
-.company-review-grid .company-review-name {color:var(--dashboard-ink); font-size:1rem; font-weight:600; line-height:1.4; white-space:normal}
-.company-review-grid .company-review-name:hover {text-decoration:underline}
-.company-review-grid .company-review-identity {max-width:100%; justify-content:flex-start; text-align:start}
-.company-review-grid .company-review-identity [data-slot=wrapper] {min-width:0; overflow-wrap:anywhere}
-.company-review-grid .company-review-dot {background:var(--dashboard-ink)}
-.company-review-grid tr:nth-child(odd) .company-review-cell {background:color-mix(in srgb,var(--dashboard-tile) 34%,var(--dashboard-paper))}
-.company-review-grid tbody tr:is(:hover,:focus-within) .company-review-cell {background:var(--dashboard-tile)}
-.company-review-grid :is(:focus-visible,[data-focus-visible=true]) {outline:2px solid var(--dashboard-ink); outline-offset:-2px}
-.company-review-grid .company-review-action:is(:focus-visible,[data-focus-visible=true]) {outline-color:var(--dashboard-paper); outline-offset:-4px}
-@media(max-width:650px) {
-  .company-review-grid .company-review-column:first-child {width:46%}
-  .company-review-grid .company-review-column {padding-inline:.4rem}
-  .company-review-grid .company-review-cell {padding:.8rem .4rem}
-  .company-review-grid .company-review-avatar {display:none}
-  .company-review-grid .company-review-status {display:flex; width:fit-content; max-width:100%; height:auto; margin-block:.2rem; white-space:normal}
-}
-
-.company-review-detail {display:grid; gap:16px; min-width:0}
-.company-review-detail :is(.panel,.account-space) {margin:0}
-.company-review-detail .review-back {display:inline-flex; gap:5px; align-items:center; align-self:flex-start; min-height:40px; color:var(--dashboard-muted)}
-.review-back .icon {width:16px; transform:rotate(180deg)}
-.company-review-detail h1 {font-size:clamp(1.4rem,2vw,1.85rem); line-height:1.2; margin:.35rem 0}
-.company-review-detail .review-identity > p {margin:0; color:var(--dashboard-muted)}
-.company-review-detail :is(.review-states,.review-facts) {display:grid; gap:16px; margin:16px 0 0}
-.company-review-detail .review-states {grid-template-columns:repeat(3,minmax(0,1fr))}
-.review-states > div {padding:14px 16px; background:var(--dashboard-tile); border-radius:12px}
-.company-review-detail dt {color:var(--dashboard-muted)}
-.company-review-detail dd {margin:.25rem 0 0; overflow-wrap:anywhere}
-.review-states dd .status {padding-inline:0; white-space:normal}
-.review-detail-columns {display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); align-items:start; gap:16px}
-.company-review-detail .review-facts {grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 24px}
-.company-review-detail h2 {margin:0 0 16px}
-.company-review-detail h3 {margin:20px 0 8px; font-size:1rem}
-.review-coverage {padding-inline-start:1.2rem}
-.review-decision .review-decision-form {display:flex; flex-direction:column; align-items:stretch; gap:18px}
-.review-decision .review-decision-input {background:var(--dashboard-tile); box-shadow:none; border:0}
-.review-decision-form .review-decision-input textarea {border:0; padding:0; background:transparent; box-shadow:none}
-.review-decision-form .review-decision-input:has(textarea:focus-visible) {outline:2px solid var(--dashboard-ink)}
-.review-decision-form .review-decision-input textarea:focus-visible {outline:none}
-.review-decision-form [data-slot=label] {font-size:.9375rem}
-.review-decision .review-save {align-self:flex-start; background:var(--dashboard-ink); color:white}
-.review-decision .org-feedback:empty {display:none}
-.review-decision-note {margin:0; padding:12px 14px; border-radius:12px; background:var(--dashboard-tile); color:var(--dashboard-muted)}
-.company-review-detail .review-list {margin-bottom:0}
-@media(max-width:1050px) {
-  .review-detail-columns {grid-template-columns:minmax(0,1fr)}
-}
-@media(max-width:600px) {
-  .company-review-detail .review-states,.company-review-detail .review-facts {grid-template-columns:minmax(0,1fr)}
-  .review-states > div {display:flex; align-items:baseline; justify-content:space-between; gap:12px}
-  .review-states dd {text-align:end}
 }
 
 .admin-definitions {display:grid; gap:8px; min-width:0}
@@ -591,7 +493,7 @@ body.solar-dashboard-screen.business-workspace-screen .platform-workspace-naviga
   #app > .platform-workspace-layout {grid-template-rows:auto minmax(0,1fr)}
 }
 
-.platform-workspace-layout #main :is(.admin-directory, .definition-heading, .definition-results, [data-admin-page-view] .panel:has(.table-scroll)) {padding-block:10px}
+.platform-workspace-layout #main :is(.definition-heading, .definition-results, [data-admin-page-view] .panel:has(.table-scroll)) {padding-block:10px}
 .platform-workspace-layout #main :is(.commercial-search,.market-search):has(+ [data-admin-page-view]) {
   display:grid;
   grid-template-columns:minmax(0,1fr) auto;
@@ -602,23 +504,7 @@ body.solar-dashboard-screen.business-workspace-screen .platform-workspace-naviga
 .platform-workspace-main [data-admin-page-view] :is(.market-pagination,.commercial-pagination) {margin:4px 0 8px}
 .platform-workspace-main [data-admin-page-view] .platform-records {margin-top:0}
 
-@media(max-width:900px) {
-  .admin-directory .admin-search {gap:6px 8px}
-  .platform-workspace-main .admin-directory .admin-search > :first-child {grid-column:1; grid-row:1}
-  .platform-workspace-main .admin-directory .admin-search > button {grid-column:2; grid-row:1; justify-self:end}
-}
-.admin-directory .company-filter-toggle {display:none}
 @media(max-width:650px) {
-  .platform-workspace-layout #main:has([data-admin-page-view] table) .admin-directory {
-    display:grid;
-    grid-template-columns:minmax(0,1fr) auto;
-    grid-template-rows:auto auto auto;
-    align-items:center;
-    margin-bottom:0;
-  }
-  .admin-directory .platform-table-title {margin:0}
-  .admin-directory #org-directory {grid-column:1/-1; grid-row:2}
-  .admin-directory [data-admin-page-view] {grid-column:1/-1; grid-row:3; align-self:stretch; min-height:0}
   .platform-workspace-layout #main .definition-heading {
     display:grid;
     grid-template-columns:minmax(0,1fr) auto;
@@ -628,16 +514,8 @@ body.solar-dashboard-screen.business-workspace-screen .platform-workspace-naviga
   .definition-heading > div {display:contents}
   .definition-heading p {grid-column:1/-1; margin:0}
   .definition-heading .definition-primary {grid-column:2; grid-row:1}
-  .platform-workspace-layout #main:has([data-admin-page-view]) :is(.company-review-header p,.definition-heading p,.page-heading .muted) {line-height:1.35}
+  .platform-workspace-layout #main:has([data-admin-page-view]) :is(.definition-heading p,.page-heading .muted) {line-height:1.35}
   .platform-workspace-layout #main [data-admin-page-view] table :is(th,td) {padding-block:8px}
-  .admin-directory .company-filter-toggle {display:inline-flex; align-self:flex-start; min-height:40px; padding-inline:12px}
-  .platform-workspace-main .admin-directory #org-directory[data-expanded=false] {display:none}
-  .platform-workspace-main .admin-directory #org-directory[data-expanded=true] {margin-block:6px}
-  .platform-workspace-layout #main .company-review-header {display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 8px}
-  .company-review-header > div:first-child {display:contents}
-  .company-review-header p {grid-column:1/-1}
-  .company-review-header .company-review-total {grid-column:2; grid-row:1; gap:4px; padding:4px 8px; flex-direction:column}
-  .company-review-total span {font-size:.8rem}
 }
 
 .platform-workspace-main [data-admin-page-view] { min-width: 0; }

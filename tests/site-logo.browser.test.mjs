@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {mockChatModel} from './helpers/vceo-model.mjs';
 import {isolatedApp} from './helpers/isolated-app.mjs';
 import {freePort,waitFor,workspaceBrowser} from './helpers/workspace-browser.mjs';
 
@@ -9,6 +10,7 @@ test('MY SOLAR branding is visible on desktop and mobile, including the compact 
   const webPort=await freePort();
   const app=await isolatedApp(t,{origin:'http://127.0.0.1:'+webPort});
   await app.applyMigrations(app.db);
+  mockChatModel(t);
   const {go,click,as,js,wd,shot}=await workspaceBrowser(t,{webPort,api:await app.start(),artifactDirectory:'.verification/site-logo'});
   const resize=width=>wd('POST','/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{
     width,height:width<800?840:900,deviceScaleFactor:1,mobile:width<800
@@ -108,13 +110,15 @@ test('MY SOLAR branding is visible on desktop and mobile, including the compact 
     await as(owner);
     await resize(1440);
     await go('/distributor/dashboard');
-    await waitFor(()=>js("return document.querySelector('.vceo-sidebar .vc-nav-divider')?.getBoundingClientRect().height===1"),'owner sidebar divider');
     await waitFor(()=>js(`
+      const menu=document.querySelector('.vceo-sidebar .owner-nav');
       const brand=document.querySelector('.vceo-sidebar .vc-brand');
-      const mark=brand?.querySelector('img');
-      return mark?.naturalWidth>0 && mark.alt==='MY SOLAR' && mark.src.endsWith('/assets/my-solar-mark.svg')
-        && !brand.querySelector('.vc-ummukulsu-avatar');
-    `),'owner sidebar MY SOLAR mark');
+      const logo=brand?.querySelector('img.vc-solar-mark');
+      return menu && getComputedStyle(menu).borderTopWidth==='1px' &&
+        brand?.getAttribute('aria-label')?.includes('MY SOLAR') &&
+        logo?.naturalWidth>0 && logo.alt==='MY SOLAR' && logo.src.endsWith('/assets/my-solar-mark.svg')
+        && !brand.querySelector('.vc-ummukulsu-avatar') && brand.innerText.includes('Powered by Ummukulsu');
+    `),'owner MY SOLAR mark and sidebar divider');
     await shot('owner');
     await notifications('distributor');
     const admin=app.client();

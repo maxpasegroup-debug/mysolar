@@ -2,13 +2,14 @@
 
 import {Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {Button, Drawer, DrawerBody, DrawerContent, DrawerHeader, Dropdown, DropdownItem,
+import {Button, Chip, Drawer, DrawerBody, DrawerContent, DrawerHeader, Dropdown, DropdownItem,
   DropdownMenu, DropdownSection, DropdownTrigger, Input, Listbox, ListboxItem, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader, Skeleton, Textarea} from '@heroui/react';
 import {ArrowDown, ArrowUp, ArrowUpRight, AudioLines, Boxes, Building2, Check, ChevronDown, ClipboardCheck,
-  Copy, History, Languages, LibraryBig, LoaderCircle, MessageSquare, Mic, PanelRightClose, Plus, Radar, Search, SearchX, SlidersHorizontal, Square,
+  Copy, Globe, History, Languages, LibraryBig, LoaderCircle, MessageSquare, Mic, PanelRightClose, Plus, Radar, Search, SearchX, SlidersHorizontal, Square,
   Trash2, TrendingUp, Users, Volume2, Wallet, X} from 'lucide-react';
 import {searchChatLanguages} from '../../../shared/chat-languages.js';
 import {ui} from './vceo-copy.js';
+import {copyWebReply,WebProgress,WebSources} from './vceo-web.jsx';
 import {UmmukulsuAvatar} from './ummukulsu-avatar.jsx';
 import {useVoice} from './vceo-voice.js';
 import {spokenText} from './vceo-playback.js';
@@ -19,6 +20,7 @@ import {MascotJourney} from './vceo-mascot.jsx';
 import {reviewDefaults,reviewLabel} from './vceo-owner-forms.js';
 import {dashboardCommand,workspaceReply} from './vceo-workspace.js';
 import {OwnerAction,OwnerReceipt} from './vceo-owner-action.jsx';
+import {PlanDrawer} from './vceo-autopilot.jsx';
 import {SetupChoices} from './vceo-setup-choices.jsx';
 import {guideReply,registrationReply,setupIntent,teamIntent,employeeReview,ownerIntent,ownerResources} from '../../../shared/vceo-owner.js';
 import {WorkflowLink} from './vceo-views.jsx';
@@ -428,13 +430,22 @@ function Message({account,base,onComplete,message,allowedPath,voice,followUp,arr
     </div>}
     {message.text && <p className={message.setupSummary?'vc-setup-summary':undefined}
       lang={displayedLanguage || message.review?.language} dir="auto">{displayedText}</p>}
+    {generated && message.web && <WebSources web={message.web}/>}
+    {message.companyName && <div className="vc-setup-row"><strong dir="auto">{message.companyName}</strong></div>}
     {message.setupStatus && <div className="vc-setup-row">
       <strong>{message.setupStatus.name}</strong>
       {message.setupStatus.lifecycle && <span>{message.setupStatus.lifecycle}</span>}
       {message.setupStatus.total && <span>{message.setupStatus.current} / {message.setupStatus.total}</span>}
     </div>}
     {translationError && <small className="vc-translate-error" role="alert">{translationError}</small>}
-    {message.facts?.length>0 && <>
+    {message.summary && message.facts?.length>0 ? <>
+      <div className="vc-links" aria-label="Dashboard counts">
+        {message.facts.slice(0,expanded?undefined:4).map(fact=>
+          <Chip key={fact.id} variant="flat" className="vc-count">{fact.label} <strong>{fact.text}</strong></Chip>)}
+      </div>
+      {message.facts.length>4 && <Button size="sm" variant="light" className="vc-link" aria-expanded={expanded}
+        onPress={()=>setExpanded(value=>!value)}>{expanded?'Show fewer':'Show all metrics'}<ChevronDown size={14}/></Button>}
+    </> : message.facts?.length>0 && <>
       {message.text && <Button size="sm" variant="light" className="vc-link vc-sources" aria-expanded={expanded}
         onPress={()=>setExpanded(value=>!value)}>{message.facts.length===1?'View source':'Sources ('+message.facts.length+')'}<ChevronDown size={14}/></Button>}
       {(!message.text || expanded) && <ul className="vc-evidence">{message.facts.map(fact=>
@@ -448,7 +459,9 @@ function Message({account,base,onComplete,message,allowedPath,voice,followUp,arr
         autoOpen={message.autoOpen} onComplete={(receipt,actions,summary)=>onComplete(message.id,receipt,actions,summary || '')}/>
       : <OwnerAction account={account} review={message.review}
         autoOpen={message.autoOpen} requestId={message.fresh} onComplete={text=>onComplete(message.id,text)}/>)}
-    {message.actions?.length>0 && <div className="vc-links">{message.actions.filter(action=>allowedPath(action.path))
+    {message.pilot && message.fresh && message.pilotCompany===account.activeCompany?.id
+      ? <PlanDrawer company={message.pilotCompany}/>
+      : message.actions?.length>0 && <div className="vc-links">{message.actions.filter(action=>allowedPath(action.path))
       .map(action=><WorkflowLink key={action.path} {...action}/>)}</div>}
     {generated && message.text && <div className="vc-answer-tools">
       {voice.canSpeak && spokenText(displayedText) && <Button isIconOnly radius="full" size="sm" variant="light" data-active={speaking}
@@ -463,7 +476,7 @@ function Message({account,base,onComplete,message,allowedPath,voice,followUp,arr
       </Button>}
       {navigator.clipboard && <Button isIconOnly radius="full" size="sm" variant="light" data-active={copied==='Copied'}
         aria-label={ui('Copy reply')} title={ui('Copy reply')}
-        onPress={async()=>{try {await navigator.clipboard.writeText(displayedText);setCopied('Copied');} catch {setCopied('Copy unavailable');}}}>
+        onPress={async()=>{try {await navigator.clipboard.writeText(copyWebReply(displayedText,message.web));setCopied('Copied');} catch {setCopied('Copy unavailable');}}}>
         {copied==='Copied'?<Check size={17}/>:<Copy size={16}/>}</Button>}
       {copied && <small role="status" className={copied==='Copied'?'sr-only':undefined}>{ui(copied)}</small>}
       {followUp && message.followUp && <Button className="vc-link vc-follow" radius="full" size="sm" variant="light"
@@ -473,7 +486,7 @@ function Message({account,base,onComplete,message,allowedPath,voice,followUp,arr
   </article>;
 }
 
-function Conversation({account,base,onComplete,messages,asking,liveTurn,allowedPath,more,loadEarlier,loading,voice,prepareQuestion,canTranslate,onTranslate,setupRef}) {
+function Conversation({account,base,onComplete,messages,asking,progress,liveTurn,allowedPath,more,loadEarlier,loading,voice,prepareQuestion,canTranslate,onTranslate,setupRef}) {
   const log = useRef(null);
   const follow = useRef(true);
   const [away,setAway] = useState(false);
@@ -527,7 +540,7 @@ function Conversation({account,base,onComplete,messages,asking,liveTurn,allowedP
         arriving={live && message===latest} canTranslate={canTranslate} onTranslate={onTranslate}
         setupRef={message===latest ? setupRef : null}
         voice={voice} followUp={latest===message && !voice.listening && !loading ? prepareQuestion : null}/>)}
-      {asking==='model' && <PendingReply/>}
+      {asking==='model' && (progress ? <WebProgress {...progress}/> : <PendingReply/>)}
     </div>
     {away && <Button isIconOnly size="sm" aria-label={ui('Jump to latest')} className="vc-latest" radius="full"
       onPress={()=>log.current.scrollTo({top:log.current.scrollHeight,
@@ -542,7 +555,28 @@ function toMessages(turn) {
   ];
 }
 
-export function VceoChat({active, account, canRead, allowedPath, headingHost, preset, selectView, onReturn}) {
+// The switch belongs to the signed-in workspace, independent of the open
+// thread. Only the preference is stored here, never questions or results.
+function useDeepSearch(chatKey) {
+  const key=chatKey+'.deepSearch';
+  const [enabled,setEnabled]=useState(false);
+  useLayoutEffect(()=>{
+    try {setEnabled(localStorage.getItem(key)==='on');} catch {setEnabled(false);}
+    const sync=event=>{if(event.key===key)setEnabled(event.newValue==='on');};
+    window.addEventListener('storage',sync);
+    return ()=>window.removeEventListener('storage',sync);
+  },[key]);
+  function toggle() {
+    setEnabled(!enabled);
+    try {
+      if(enabled)localStorage.removeItem(key);
+      else localStorage.setItem(key,'on');
+    } catch { /* Storage is optional. Keep the switch for this visit. */ }
+  }
+  return [enabled,toggle];
+}
+
+export function VceoChat({active, account, canRead, allowedPath, headingHost, preset, historyRequest=0, selectView, onReturn}) {
   const inPage=Boolean(onReturn);
   const company = account.activeCompany;
   const chatKey = 'mysolar.vceo.chat.'+account.user.id+'.'+company?.id;
@@ -564,6 +598,8 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
   const [resumeFailed,setResumeFailed] = useState(false);
   const loading = loadMode!==null;
   const [asking,setAsking] = useState(false);
+  const [webSearch,toggleWebSearch] = useDeepSearch(chatKey);
+  const [progress,setProgress] = useState(null);
   const [liveTurn,setLiveTurn] = useState(null);
   const [deleting,setDeleting] = useState(false);
   const [error,setError] = useState('');
@@ -573,6 +609,17 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
   const [drawer,setDrawer] = useState(false);
   const [rail,setRail] = useState(true);
   const historyTrigger=useRef(null);
+  const handledHistory=useRef(0);
+  useEffect(()=>{
+    if(!active || !historyRequest || historyRequest===handledHistory.current)return;
+    handledHistory.current=historyRequest;
+    if(compact)setDrawer(true);
+    else {
+      setRail(true);
+      const frame=requestAnimationFrame(()=>document.querySelector('.vc-archive input, .vc-history-search input')?.focus());
+      return ()=>cancelAnimationFrame(frame);
+    }
+  },[active,historyRequest,compact]);
   const historyId=useId();
   const field = useRef(null);
   const landing = useRef(null);
@@ -591,6 +638,7 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
   const checking = canAsk && !status;
   const history = Boolean(canAsk && status?.savedChats);
   const modelChat = Boolean(history && status.enabled && status.providerAvailable && status.provider==='ummukulsu');
+  const canSearch = modelChat && status.webSearchAvailable;
   const voice = useVoice(active && !voiceMode,setDraft,setError,account,base,status,
     chatKey+'.'+(thread?.id || ''));
   const recordingMode = voice.language==='whisper';
@@ -605,6 +653,7 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
     setupChat ? SETUP_PROMPTS : QUICK_PROMPTS).map(item=>({...item,prompt:ui(item.prompt)}));
   const suggestions = prompts.slice(0,4);
   const available = modelChat || setupOnly || localWorkspace;
+  const searching = canSearch && webSearch && !voice.listening;
   const ready = Boolean(available && draft.trim() && !busy);
   const atInput = Boolean((available || checking) && !voice.listening &&
     (voice.speaking || (writing && draft.trim())));
@@ -735,7 +784,7 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
   function answer(reply,requestId,text,at,turn) {
     const review=reply.review && {...reply.review,userId:account.user.id,defaults:reviewDefaults(reply.review,text)};
     setMessages(prev=>[...prev,{...reply,id:requestId+'-reply',from:reply.tool?'workspace':'vceo',at,
-      ...(review && {fresh:requestId,review})}]);
+      ...(reply.pilot && {fresh:requestId,pilotCompany:company?.id}),...(review && {fresh:requestId,review})}]);
     if (!turn || !review || !reviewLabel(review)) return reply;
     return {...reply,pageAction:{label:reviewLabel(review),apply:()=>{
       setMessages(prev=>prev.map(m=>m.fresh===requestId?{...m,autoOpen:true}:m));
@@ -746,6 +795,7 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
     if (turn && (!available || loading || deleting || (pending.current && !pending.current.signal.aborted))) throw new Error('Chat is busy. Try again.');
     if (!turn && (!ready || pending.current)) return;
     const text=(turn ? spoken : draft).trim();
+    const useSearch = !turn && canSearch && webSearch;
     if (!turn && setupRef.current?.(text)) {
       setError('');setDraft('');voice.silence();
       return;
@@ -807,10 +857,13 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
       setAsking('model');
       const result = await account.api(base+'/messages','POST',{
         requestId,prompt:text,tool:setupChat?'setup':'business',input:{},useProvider:true,expectedProvider:'ummukulsu',
+        ...(useSearch && {webSearch:true}),
         ...(pageRecord && !setupChat && {pageRecord}),
         ...(turn ? {voiceMode:true,voiceLanguage} : {}),
         conversationId:thread?.id || requestId
-      },{signal:controller.signal});
+      },{signal:controller.signal,onProgress:event=>{
+        if (!controller.signal.aborted && pending.current===controller) setProgress({...event,deep:useSearch});
+      }});
       if (controller.signal.aborted) return;
       if (result.reply?.provider!=='ummukulsu' || !result.reply.text?.trim() || !result.conversationId)
         throw new Error('Missing generated reply');
@@ -841,7 +894,7 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
       setDraft(current=>current || text);
     } finally {
       if (turn?.signal.aborted) setMessages(prev=>prev.filter(m=>m.id!==requestId));
-      if (pending.current===controller) {pending.current=null;setAsking(false);}
+      if (pending.current===controller) {pending.current=null;setAsking(false);setProgress(null);}
     }
   }
 
@@ -880,7 +933,7 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
           <span className="sr-only">{ui('Opening chat…')}</span>
         </div> :
           messages.length ? <Conversation account={account} base={base} messages={messages} setupRef={setupRef}
-            onComplete={completed} asking={asking} liveTurn={liveTurn} allowedPath={allowedPath}
+            onComplete={completed} asking={asking} progress={progress} liveTurn={liveTurn} allowedPath={allowedPath}
             voice={voice} prepareQuestion={prepareQuestion} canTranslate={Boolean(status?.translationAvailable)}
             onTranslate={(text,language,signal)=>account.api(translateBase+'/translate','POST',{text,language},{signal})}
             more={thread?.more} loading={loading} loadEarlier={()=>openChat(thread.id,messages[0].id)}/> :
@@ -931,7 +984,7 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
             <div className="vc-write-bar">
               {!voice.listening && <ChatTools prompts={prompts} prepareQuestion={prepareQuestion} voice={voice}/>}
               <Textarea ref={field} aria-label={ui(modelChat?'Message Ummukulsu…':'Workspace tools')} onFocusChange={setWriting}
-                isReadOnly={Boolean(voice.listening)} placeholder={ui(voice.listening?'Speak now…':modelChat?'Message Ummukulsu…':'Workspace tools')}
+                isReadOnly={Boolean(voice.listening)} placeholder={ui(voice.listening?'Speak now…':searching?'Search the public web…':modelChat?'Message Ummukulsu…':'Workspace tools')}
                 minRows={1} maxRows={4} maxLength={1200}
                 value={draft} onValueChange={setDraft} classNames={{base:'vc-editor',inputWrapper:'vc-field',input:'!outline-none'}}
                 onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();submit();}}}/>
@@ -948,6 +1001,11 @@ export function VceoChat({active, account, canRead, allowedPath, headingHost, pr
                     isDisabled={['Starting…','Transcribing…','Finishing…'].includes(voice.listening)}
                     onPress={voice.finish}><Check size={19}/></Button>
                 </> : <>
+                  {canSearch && <Button type="button" size="sm" radius="full" variant="flat" className="vc-search-toggle"
+                    aria-pressed={webSearch} title={ui(webSearch?'Turn off DeepSearch':'Search the public web')}
+                    isDisabled={busy} onPress={()=>{toggleWebSearch();setError('');field.current?.focus();}}>
+                    <Globe size={17} aria-hidden="true"/>DeepSearch
+                  </Button>}
                   <Button type="button" isIconOnly size="sm" variant="light" className="vc-round vc-mic"
                     aria-label={ui('Start voice input')} title={ui('Start voice input')+' · '+(voice.language==='ml-IN'?'മലയാളം':'English')} isDisabled={busy || !available}
                     onPress={()=>voice.start(draft)}><Mic size={20}/></Button>

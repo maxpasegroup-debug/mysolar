@@ -8,8 +8,8 @@ export const revision=value=>{if(!Number.isSafeInteger(value)||value<1)throw bad
 const optionalId=value=>value===''||value===null?null:v.uuid(value);
 export function enquiry(value,preview=false){
  const fields=['title','requestedItem','categoryId','productId','offerId','quantity','unit','projectType','state','district','pin','locality','address','requirements','contactMethod','timeframe','mode','service','helpMeChoose'];
- const requestFields=preview?fields:[...fields,'companyIds','submissionKey'];
- v.body(value,requestFields,requestFields.filter(field=>!['helpMeChoose','pin','locality'].includes(field)));
+ const requestFields=preview?fields:[...fields,'companyIds','submissionKey','growthLinkId'];
+ v.body(value,requestFields,requestFields.filter(field=>!['helpMeChoose','pin','locality','growthLinkId'].includes(field)));
  const result={title:plain(value.title,'title',120,1),requestedItem:plain(value.requestedItem,'requested product or service',200,1),categoryId:optionalId(value.categoryId),productId:optionalId(value.productId),offerId:optionalId(value.offerId),quantity:value.quantity===''?null:value.quantity,unit:value.unit===''?'':v.choice(value.unit,units,'unit'),projectType:v.choice(value.projectType,['rooftop_home','commercial','product_only','service','advice','other'],'project type'),state:plain(value.state,'state',100,1),district:plain(value.district,'district',100,1),pin:v.text(value.pin??'','PIN',6,0),locality:plain(value.locality??'','locality',100),address:plain(value.address,'address',300),requirements:paragraph(value.requirements,'requirements'),contactMethod:v.choice(value.contactMethod,['in_app','email','phone'],'contact method'),timeframe:plain(value.timeframe,'timeframe',150),mode:v.choice(value.mode,['direct','multiple','matching'],'distribution mode'),service:value.service===''?'':v.choice(value.service,services,'service'),helpMeChoose:value.helpMeChoose===true||value.helpMeChoose==='true'};
  if(result.pin&&!/^[1-9]\d{5}$/.test(result.pin))throw badInput('Enter a six-digit Indian PIN, or leave it blank.');
  const state=Object.keys(globalThis.IndiaGeography).find(name=>normalize(name)===normalize(result.state));
@@ -21,6 +21,10 @@ export function enquiry(value,preview=false){
  if(result.quantity===null&&result.unit)throw badInput('Leave the unit blank when quantity is unknown.');
  if(!result.productId&&!result.categoryId&&!result.service&&!result.helpMeChoose)throw badInput('Choose a category or service, or select Help me choose, so distributors can be matched.');
  if(!preview){if(!Array.isArray(value.companyIds)||value.companyIds.length>10)throw badInput('Choose up to ten distributors.');result.companyIds=[...new Set(value.companyIds.map(v.uuid))];if(result.companyIds.length!==value.companyIds.length)throw badInput('Remove duplicate distributors.');if(result.mode==='direct'&&result.companyIds.length>1)throw badInput('A direct enquiry can go to only one distributor.');result.submissionKey=v.uuid(value.submissionKey);}
+ if(!preview && value.growthLinkId!==undefined){
+   if(result.mode!=='direct'||result.companyIds.length!==1)throw badInput('A campaign link requires a single eligible company.');
+   result.growthLinkId=v.uuid(value.growthLinkId);
+ }
  result.location={state:normalize(result.state),district:normalize(result.district),pin:result.pin,locality:normalize(result.locality),area:''};return result;
 }
 export function quote(value){

@@ -24,6 +24,10 @@ npm run brain:prepare
 
 The preparation command downloads [Qwen3-1.7B Q8_0](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF) to the ignored `.brain-cache/` directory and verifies its SHA-256 digest. An existing file is verified without downloading it again. The API never downloads models in response to requests. The model, optional runtime and local classifier weights stay out of Git. Keep the cache writable only by trusted operators. The helper can also load the runtime from `.brain-cache/python`.
 
+The same command prepares [HPLT MT v2.0 English to Malayalam](https://huggingface.co/HPLT/translate-en-ml-v2.0-hplt_opus/tree/0bb916b2f78a27109fe3627be237838c8493e57c) by the HPLT project, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It verifies the Marian checkpoint and SentencePiece model, then converts and quantizes the weights to int8 with CTranslate2. The image keeps the converted model, tokenizer and attribution in `.brain-cache/en-ml/`. Existing local installations should update `brain/requirements.txt` dependencies, rerun `npm run brain:prepare` and restart the API. The Docker build does this automatically.
+
+After preparing Qwen, run `npm run brain:train:knowledge` once for [reviewed solar answers](#reviewed-solar-knowledge). Docker handles this during the image build.
+
 Set the following in the server's private development environment. Set `UMMUKULSU_PYTHON` to the absolute path of the virtual environment's Python executable if launching the API outside the activated environment.
 
 ```dotenv
@@ -42,9 +46,111 @@ When `UMMUKULSU_LOCAL_LLM=false` the helper can still select evidence and verify
 1. `POST /api/public/assistant` accepts a visitor question, an optional previous question and language, or a welcome request. It requires a session and CSRF token and has a rate limit. It has no company access.
 2. Authenticated chat uses `POST /welcome` and `POST /messages` under the existing SIA base. Welcome calls contain only the language and workspace type. They never create chat history. A conversation requires explicit provider opt-in.
 3. The API checks permissions, company and commercial policy and builds an evidence projection. The classifier selects relevant fields. History can supply recent user questions. Records, server-approved action controls and source links stay separate from generated prose.
-4. `server/sia/brain.js` communicates over private pipes with `brain/__main__.py`. `brain/language.py` uses the prepared Qwen weights to generate every new conversational reply, including greetings, language changes, refusals and voice responses. Prompts define the role and constraints. Live facts, verified calculations, owner guidance and retrieved documents can ground answers. Training utterances are used for routing only.
+4. `server/sia/brain.js` communicates over private pipes with `brain/__main__.py`. `brain/language.py` uses the prepared Qwen weights for conversational replies, greetings, language changes, refusals and voice responses. Reviewed solar explanations come directly from the public library described below. Live facts, verified calculations, owner guidance and retrieved documents can ground other answers. Training utterances are used for routing only.
 5. The API checks returned IDs, figures and action claims and rechecks relevant data and permissions before displaying replies. If generation fails or times out the UI can show a status without saving or speaking a substitute reply. Workspace tools, navigation, controls and notices remain application UI. Historical chats are preserved.
 6. Model wording can repeat. Generated facts, translations and technical statements may be inaccurate. Native script checks cannot guarantee fluency. Review source material before acting.
+
+## Business workspace knowledge
+
+The dashboard assistant runs Qwen3 locally. MY SOLAR supplies the menu and workflow catalogue, permission checks, record tools, solar library and Autopilot. Questions about the model use the pinned checkpoint name. Questions about solar sources use publishers from the installed library.
+
+At API startup, `server/sia/workspace-model.js` trains a small linear classifier on the names of record types, menu entries, review operations and example requests. These are labelled inputs for routing. The writer generates the reply from current facts. The classifier uses words, word pairs and character trigrams to tolerate changes in phrasing. With the current catalogue it fits 429 examples across 17 labels, including a rejection class. Exact navigation also looks up other screens in `shared/owner-workspace.js`. Restart the API after changing a catalogue definition. This does not fine-tune Qwen or learn from customer chats.
+
+`server/sia/workspace-evidence.js` resolves the selected topic against the current company. The overview displays counts from the same queries as Business overview. The writer receives a priority and destination for advice. Exact menu paths, signed-in company names and planner states are displayed directly from the application. Company names, counts on these cards, routes and record identifiers stay outside the workspace writing prompt. The API repeats access and evidence checks before delivery. If the underlying records change, the owner can ask again for a fresh result.
+
+Ask “Can you help manage my dashboard?” and then “Analyse it”. Try “Where can I record an invoice payment?” or “Prepare an assignment plan”. The last request opens access to the authenticated planner. Opening the drawer never starts a run. The owner can prepare a plan, inspect its assignments and approve or reject it. Scheduling uses the existing explicit Autopilot policy. A generated message cannot enable that policy or approve a task. Automation covers the existing lead assignment, follow-up, project, service and invoice review tools.
+
+Verify the router and permission handling with `node --test tests/workspace-model.test.mjs`. For browser acceptance, build the app and run the following command with local PostgreSQL binaries, Chromium and the prepared model available.
+
+```sh
+VCEO_CHAT_BROWSER=1 UMMUKULSU_WRITER_TEST=1 node scripts/verify-postgres.mjs workspace-knowledge.integration.test.mjs
+```
+
+Omit `UMMUKULSU_WRITER_TEST` to exercise the database, stale-record check, actions and drawer with a test writer.
+
+## Reviewed solar knowledge
+
+Try “Who is the father of solar?”, “Who built the first selenium solar cell?” and “Who invented the first practical silicon cell?” in a new conversation. These refer to different milestones. The [Open University](https://www.open.edu/openlearn/science-maths-technology/introducing-engineering/content-section-5.5) and [American Physical Society](https://www.aps.org/apsnews/2009/04/bell-labs-silicon-solar-cell) document the distinction.
+
+The [library](../brain/data/solar-library.json) contains 105 original explanations linked to 98 public references reviewed on 24 December 2026. Topics include PV history, cell materials, irradiance, generation, system design, storage, solar heat, ownership, reliability, the environment and selected regional projects and programmes. Most entries are in English. The origins entry also has Hindi and Malayalam text. The global capacity example is explicitly dated to 2025. Coverage is selective and reference links can change.
+
+[Training](../brain/train_knowledge.py) fits a class-weighted ridge regression on 866 unique, authored examples. Each input is a 2,048-dimensional final hidden state from the frozen local Qwen model. The 106 outputs cover the articles plus a class for unrelated prompts. [Inference](../brain/knowledge.py) combines the learned scores with weighted word overlap and defers weak or ambiguous matches. Training reads no private data. The source digest and model format are checked when loading the ignored `brain/solar-knowledge.npz` file.
+
+The [server](../server/sia/solar-knowledge.js) passes only the current question to this model. A returned article ID has to match the local library revision. Node supplies the text and validated HTTPS references. The same route serves guest, customer and owner chat, including DeepSearch. The library label shows the review date. The server does not need a web request for these matches. Explicit web searches, changing prices and time-sensitive questions retain their existing routes. A miss leaves other chat features available. Table and summary requests can reuse the saved explanation in an owner conversation.
+
+### Update and verify
+
+Edit the JSON references, reviewed text and example questions together. Update the review date after verifying the relevant sources. Add difficult unrelated questions to [the negative examples](../brain/data/solar-library-outside.txt) and independent paraphrases to [validation](../brain/data/solar-library-validation.tsv). Keep application records, messages and secrets out of all training files. Run from the project root with the existing Python environment and prepared checkpoint.
+
+```sh
+OPENBLAS_NUM_THREADS=1 npm run brain:train:knowledge -- --threads 5
+npm run brain:evaluate:knowledge -- --verbose
+npm run brain:test:knowledge
+npm run brain:test:knowledge -- --audit
+node --test tests/solar-knowledge.test.mjs
+UMMUKULSU_WRITER_TEST=1 VCEO_CHAT_BROWSER=1 node scripts/verify-postgres.mjs solar-knowledge.integration.test.mjs
+```
+
+Validation checks every topic and requires both short history prompts to work before replacing weights. The 115 regression prompts include cases used while improving the implementation. The separate 50-question audit measures routing through the private Qwen worker and the API guards. These checks measure article selection and deferrals. They cannot certify the accuracy of all source material or the behaviour of a different provider on a miss.
+
+Restart the API after retraining so the worker and Node load the same edition. Docker runs the trainer in the solar stage, copies the artifact and verifies a real lookup before completing the build. The existing local model configuration still applies. No additional keys or migrations are needed. To roll back, restore the previous code and model edition together or rebuild the previous image. Saved conversations retain their original answers.
+
+## Solar modelling questions
+
+Questions and previous questions can contain up to 1,200 characters. The API accepts a single-line or multiline prompt and retains the existing validation of control characters, unsafe markup and record inputs.
+
+`server/sia/solar-design.js` identifies engineering studies and keeps their supplied ratings separate from record evidence. The local writer receives the study inputs and missing parameters. A rating must match both the supplied number and its unit. For a requested study the server adds the applicable equations, constraints and inputs still needed. Translation preserves the original equations. Malayalam also translates section titles. Other languages translate the explanatory paragraph.
+
+This is a preliminary model. Numerical optimization, site-specific protection coordination and safety certification require engineering data and review. The existing solar calculator continues to handle supported numerical questions.
+
+## DeepSearch and automatic solar lookups
+
+Select **DeepSearch** beside the owner or setup chat input to enable public research for text questions. The light green double ring marks the active button. Select it again to switch it off. The preference stays on across messages, new chats, opening history and reloading the page. It is scoped to this account and workspace in this browser. If browser storage is disabled the selection lasts for the mounted chat. Other tabs in the same workspace follow preference changes.
+
+Greetings like “hii”, short acknowledgements, supported calculations and workspace commands stay local. Try “What is the James Webb Space Telescope?” for a public search. An immediate “check again” repeats the lookup in that chat. Open a citation to read the original site or expand the source details to inspect excerpts. Saved chats retain cited links.
+
+The local classifier in `shared/chat-intent.js` separates conversational turns such as “Halo who are you” from questions about a topic. “Show those results in a table”, “give more details” and similar follow-ups reuse the public answer from this conversation. The API checks access again and reads the saved sources. The formatter preserves the original check time and links. On a general search it can show an excerpt for each source. For retail results it can filter categories and compare prices or price per watt within the sample. A new topic, private turn or greeting ends the chain. A fresh lookup needs a new question or an explicit retry.
+
+Explicit searches send up to ten topic words (128 characters) to the [Mwmbl web index](https://mwmbl.org/). No key is required. Use only public information. The API rejects common private-record requests, contact details, credentials and links. It never includes dashboard data, cookies, company IDs or conversation history in the index request. The API reads search excerpts from a fixed HTTPS endpoint and never follows result links. Results depend on index coverage and can be incomplete or outdated. The API distinguishes an unavailable index from an empty search. For solar topics, official pages can still supply citations if the index is down.
+
+For brief English questions such as “Who is APJ Abdul Kalam?” or “What is a black hole?”, DeepSearch looks for a complete sentence introducing the subject and filters promotional text and namesakes. If an exact English Wikipedia result ends mid-sentence, the server may request its public article title from the [Wikipedia summary API](https://www.mediawiki.org/wiki/Wikimedia_REST_API). It checks the returned article title, namespace and type and rejects redirects. This optional request has a four-second timeout and sends no chat text. The answer cites up to three relevant sources. If the local writer misses the definition, a checked sentence can appear directly with its citation. If no relevant evidence remains, try a more specific name or check again.
+
+Automatic lookups in owner, setup, visitor and customer chats stay on the solar and retail sources below. Try “What is the latest solar subsidy in Kerala?” Ordinary marketplace searches still use the product catalogue. Private record requests, setup status and document questions retain their existing access checks.
+
+The API enables both lookup modes by default. Set `SIA_WEB_SEARCH_ENABLED=false` and restart the API to disable both. No new database schema or Python packages are required. The Python worker remains offline.
+
+1. `shared/web-search.js` identifies public topics. `server/sia/web-sources.js` chooses up to ten fixed HTTPS pages covering Indian solar programmes, Kerala electricity information and equipment basics. Requests carry no original question, previous messages, cookies, company identifiers or record fields. The API refuses redirects and limits response sizes, concurrent requests and elapsed time. The list needs maintenance as agencies issue new notices. A successful retrieval shows what the selected pages published and cannot establish that the search covered every subsequent amendment.
+2. Public pages can be reused for three minutes within one process. The retrieval timestamp belongs to the page. The check timestamp belongs to the search. A missing publication date remains unknown. A failed retrieval is never presented as confirmation of a fact.
+3. `server/sia/web-ranking.js` scores passages with BM25 and weighs authority, freshness, relevance, agreement and completeness at 35%, 25%, 20%, 15% and 5%. The comparison applies to matching subsidy amounts, capacities and jurisdictions from distinct publishers. Agreement on an amount does not establish that applications are open. Conflicts show both passages. Other topics can have limited corroboration.
+4. The existing document worker reads up to four ranked excerpts within its token budget. The API checks citations, quantities, wording and application restrictions. Unverified output is discarded. The user sees labelled excerpts when evidence is available and generation cannot be verified. With no usable evidence, the UI shows a retryable error. No page content can trigger record actions. Chat retrieval does not update model weights.
+5. Clients can request `Accept: application/x-ndjson` on the existing POST endpoints. Only web lookups stream progress. Each event has a type of `progress`, `result` or `error`. A final result follows the access recheck. Normal JSON clients still work. Source metadata is saved with the owner's encrypted reply under the existing visibility and retention rules.
+
+### Retail prices
+
+Try “What is the current market rate for solar products?”, “per watt?” and “what about 550 W?” in the same owner chat. “Give individual solar panel rates per watt as a table” works as a standalone question. Short refinements can use only the previous public topic in that chat.
+
+`server/sia/web-prices.js` reads fixed public Indian retail collection pages at [Waaree](https://shop.waaree.com/solar-module/), [Loom Solar](https://shop.loomsolar.com/collections/solar-panels) and [UTL](https://www.upsinverter.com/utl/product-category/solar-pcu/on-grid-pcu/). No user text goes to those pages or the wider index for these lookups. The parser checks the currency, product title, seller link and available purchase action or stock status on the same product card. It skips bundles and ambiguous prices. A panel must have one unambiguous wattage. The server divides the price in paise by rated watts and rounds to the nearest paise per watt. The table links each row to the original listing. Portable and flexible panels are excluded when matching fixed panels are available. Ratings below 400 W are summarized separately from larger panels.
+
+These are online listing samples in INR. Prices are cached for up to two minutes and can vary by seller, location, date, delivery and installation. A saved reply retains the prices from that check. Missing categories and failed lookups are reported. Never substitute a guessed price or a general web excerpt. Sellers can change their markup, so retest the parsers when live coverage drops.
+
+### Optional Google website index
+
+For active owner chats, an administrator can also configure a [Google public website search engine](https://docs.cloud.google.com/generative-ai-app-builder/docs/reference/rest/v1/projects.locations.collections.engines.servingConfigs/searchLite). Use a global website engine covering the approved official domains in `server/sia/web-google.js`. Supply `SIA_GOOGLE_SEARCH_PROJECT`, `SIA_GOOGLE_SEARCH_ENGINE` and `SIA_GOOGLE_SEARCH_KEY` in the server secret store and set `SIA_GOOGLE_SEARCH_ENABLED=true` after reviewing billing and quotas. Never put the key in the browser. Leave this switch off to avoid Google requests. No Google credentials are required for the direct sources.
+
+Only approved topic keywords and a recognized state name may be sent to Google. Eligible results are labelled as search excerpts. Indexed links are never fetched automatically. A missing key or an unavailable index leaves direct retrieval available. Guest, customer and setup chats do not use the Google connector.
+
+### Verification
+
+Run these from the repository root. The browser checks need a built client, Chromium and its driver. The last three commands require the local model. The two live web checks contact external sites using synthetic test questions and an isolated test company.
+
+```sh
+node --test tests/vceo-web-*.test.mjs tests/solar-design.test.mjs
+node scripts/verify-postgres.mjs vceo-web.integration.test.mjs
+VCEO_CHAT_BROWSER=1 node scripts/verify-postgres.mjs vceo-web.browser.test.mjs customer-web.browser.test.mjs vceo-prices.browser.test.mjs
+VCEO_CHAT_BROWSER=1 UMMUKULSU_WRITER_TEST=1 node scripts/verify-postgres.mjs solar-design.integration.test.mjs
+VCEO_CHAT_BROWSER=1 UMMUKULSU_WEB_LIVE_TEST=1 node scripts/verify-postgres.mjs vceo-web.browser.test.mjs
+VCEO_CHAT_BROWSER=1 UMMUKULSU_WEB_LIVE_TEST=1 node scripts/verify-postgres.mjs vceo-prices.browser.test.mjs
+```
 
 ## Train the solar model
 
@@ -114,7 +220,7 @@ The reward stage improved the sampled result on this seed. It did not increase v
 
 ## Document intelligence
 
-The active company owner can open **V-CEO → Document library** at `/distributor/vceo?view=documents` or use the library icon in chat. Choose a file, choose a category and upload it. The uploaded source becomes the selected document. Clear its selection to search the library. Ask a specific question, such as “What is the maximum input voltage of the KX-100 inverter?” Open a citation to inspect the text and its original location. With one file selected, “Summarize this document” retrieves up to four sampled locations for highlights. It can miss other sections.
+**Talk to Ummukulsu** opens chat directly. Use the history icon in the chat header to revisit a conversation. Active company owners with access can select the **Document library** icon in the same header or open `/distributor/vceo?view=documents`. Choose a file, choose a category and upload it. The uploaded source becomes the selected document. Clear its selection to search the library. Ask a specific question, such as “What is the maximum input voltage of the KX-100 inverter?” Open a citation to inspect the text and its original location. With one file selected, “Summarize this document” retrieves up to four sampled locations for highlights. It can miss other sections.
 
 | Format | Citation | Extraction limits |
 | --- | --- | --- |
@@ -160,8 +266,8 @@ VCEO_CHAT_BROWSER=1 UMMUKULSU_WRITER_TEST=1 node scripts/verify-postgres.mjs doc
 ### Owner setup
 
 1. Apply `066_ummukulsu_autopilot.sql` through the normal migration runner in the intended development database. Prepare the local writer as described above. Keep the existing data encryption key available.
-2. Open **V-CEO → Automation Centre → Set up** at `/distributor/vceo?view=automation`. All companies start paused. The active owner needs the existing Virtual CEO, team, CRM and projects features, role permissions and commercial access. No new billing product is provisioned by this migration.
-3. Pick a priority, eligible sales team and limits. Start with **Review first**. **Prepare plan** always requires an owner decision before execution. The same proposals appear in **Boss Approvals**. An empty sales list allows only owner review tasks.
+2. Open **Autopilot → Automations → Set up** at `/distributor/vceo?view=automation`. All companies start paused. The active owner needs the existing Virtual CEO, team, CRM and projects features, role permissions and commercial access. No new billing product is provisioned by this migration.
+3. Pick a priority, eligible sales team and limits. Start with **Review first**. **Prepare plan** always requires an owner decision before execution. The same proposals appear in **Virtual CEO → Decisions & approvals**. An empty sales list allows only owner review tasks.
 4. **Automatic assignments** authorizes scheduled lead assignments, due follow-up dates and internal tasks within that policy. Any plan containing a service, project or invoice case waits for the owner. Approval on such a case only creates an internal review task for the owner. No payments, outbound customer messages, hiring decisions, safety certifications or changes to service coverage are available.
 5. **Pause** cancels pending and in-progress proposals. Existing assignments and tasks remain in the business records. Editing a policy also invalidates outstanding proposals. After access is lost the scheduler pauses the policy when it observes the restriction. Re-approval is required to restart a paused policy.
 
@@ -206,7 +312,7 @@ Public landing-page guidance stays in the browser. Signed-in customers can ask s
 ## Local tools
 
 - Company listing drafts use approved fields. Review generated text before publication. The service no longer adds filler wording to reach a fixed length.
-- Explicit translation sends only selected text and target language. Even familiar phrases require generation.
+- Explicit translation sends only the selected message and target language to the local worker. English to Malayalam uses a separate CPU translation model loaded on first use. It preserves list markers and source references, checks numbers and retries with amounts held fixed if necessary. The original reply stays in history. Other language pairs use the existing chat model. Translation can still be inaccurate, particularly for names, technical terms and mixed languages.
 - Server voice input requires the local Whisper installation in the [voice setup](UMMUKULSU_AI_MASTER_BLUEPRINT.md#conversation-and-voice). Browser recognition requires on-device processing, and playback uses the server voice or a local browser voice. Prepare playback files separately with `npm run voice:download`. See [voice models](VOICE_MODELS.md).
 - The API has no hosted inference fallback. Model files and runtime dependencies are downloaded only during setup. No hosted inference bill is required. Server memory, CPU, storage and hosting still cost money.
 
@@ -229,6 +335,8 @@ OPENBLAS_NUM_THREADS=1 npm run brain:scaling -- --attention
 UMMUKULSU_BRAIN_TEST=1 UMMUKULSU_ADAPTER_TEST=1 node --test tests/ummukulsu-brain.test.mjs
 UMMUKULSU_BRAIN_TEST=1 node --test tests/ummukulsu-brain.test.mjs
 UMMUKULSU_WRITER_TEST=1 node --test tests/ummukulsu-brain.test.mjs
+UMMUKULSU_WRITER_TEST=1 node --test tests/sia-translate.test.mjs
+UMMUKULSU_WRITER_TEST=1 VCEO_CHAT_BROWSER=1 npm run test:localdb -- vceo-malayalam.browser.test.mjs
 UMMUKULSU_WRITER_TEST=1 npm run test:localdb -- sia-setup-chat.integration.test.mjs
 UMMUKULSU_BRAIN_TEST=1 npm run test:localdb -- ummukulsu-brain.integration.test.mjs
 UMMUKULSU_WRITER_TEST=1 npm run test:localdb -- ummukulsu-brain.integration.test.mjs

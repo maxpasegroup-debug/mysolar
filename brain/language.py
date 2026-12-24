@@ -4,7 +4,10 @@ import secrets
 import re
 
 from .adapter import ARTIFACT, SolarAdapter, needs_adapter
-from .conversation import about_assistant, automation_request, related_questions, setup_request
+from .knowledge import SolarKnowledge
+from .conversation import service_question
+from .conversation import (about_assistant, automation_request, dashboard_labels,
+                           dashboard_request, related_questions, setup_request)
 from .dialogue import (Turn, CREDENTIALS, FOLLOW, UNRELATED, UNSAFE, choose_topic,
                        context, language, projection)
 from .skills import SKILLS
@@ -65,8 +68,9 @@ def instructions(turn, topic, data):
     if SKILLS[topic].sources:
         return ("Ask one short question to clarify the missing business details. "
                 "One sentence, no lists, no numbering and no invented figures.")
-    return ("Respond directly in at most two short sentences. Discuss everyday conversation, "
-            "solar or MY SOLAR. No lists or numbering. No invented account details.")
+    return ("Help with solar energy and the MY SOLAR workspace in at most two sentences. "
+            "For unrelated topics, briefly redirect to solar or the current workspace. "
+            "No invented features, account details or actions.")
 
 
 class SolarWriter:
@@ -76,6 +80,7 @@ class SolarWriter:
             verify(source)
         self.llm = Llama(model_path=str(WEIGHTS), n_ctx=1024, n_threads=4,
                          n_threads_batch=4, n_batch=128, verbose=False)
+        self.knowledge = SolarKnowledge.optional()
         self.adapter = None
         if ARTIFACT.exists():
             try:
@@ -94,7 +99,7 @@ class SolarWriter:
             return public
         return None
 
-    def generate(self, system, payload, limit, temperature):
+    def generate(self, system, payload, limit, temperature, *, sentence_subject=""):
         llm = self.llm
         llm.reset()
         try:
@@ -108,16 +113,20 @@ class SolarWriter:
                     content += encode(payload["message"])[1:-1]
                 prompt = ("<|im_start|>system\n" + system + "<|im_end|>\n<|im_start|>user\n"
                           + content + " /no_think<|im_end|>\n"
-                          "<|im_start|>assistant\n<think>\n\n</think>\n\n")
+                          "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+                          + encode(sentence_subject)[1:-1])
                 if len(llm.tokenize(prompt.encode(), special=True)) + limit < llm.n_ctx():
                     break
                 if payload.get("previous"):
                     payload["previous"].pop(0)
                 else:
                     return None
+            stops = ["<|im_end|>", "<|im_start|>"]
+            if sentence_subject:
+                stops.extend([".", "\n"])
             choice = llm(prompt, max_tokens=limit, temperature=temperature, top_p=0.9,
                          seed=secrets.randbits(31) if temperature > 0.4 else 42,
-                         repeat_penalty=1.05, stop=["<|im_end|>", "<|im_start|>"])["choices"][0]
+                         repeat_penalty=1.05, stop=stops)["choices"][0]
             text = choice["text"].strip()
             if choice["finish_reason"] == "length":
                 # Retain only complete sentences from the model, never a cut-off word.
@@ -168,29 +177,84 @@ class SolarWriter:
             if turn.intent in ("team", "customers", "lookup", "person", "draft", "add", "section", "records",
                                "setup", "tracking", "enquiry", "catalogue", "quotations", "products"):
                 payload["message"] = "Summarize the " + turn.intent + " information in plain language."
-        focused = None
+        focused = dashboard = None
+        service = service_question(turn, self) if turn.intent else None
         if not turn.welcome and not turn.social and not UNSAFE.search(turn.prompt) and not CREDENTIALS.search(turn.prompt):
-            if turn.intent == "autopilot" and data:
+            if service:
+                focused = service
+            elif turn.intent in ("setup", "navigation") and data:
+                dashboard = dashboard_request(turn.intent, data)
+                focused = dashboard
+                if not focused and turn.intent == "setup":
+                    focused = setup_request(data)
+            elif data and isinstance(data, dict) and "operationalRecords" in data:
+                focused = {"facts": data, "message": "Explain when these workspace records become available. "
+                           "Do not infer a count or report checklist progress."}
+            elif turn.intent == "autopilot" and data:
                 focused = automation_request(data)
-            elif turn.intent == "setup" and data:
-                focused = setup_request(data)
             elif turn.intent and not data:
                 focused = about_assistant(turn)
         interview = bool(focused and turn.intent == "setup" and data.get("goal") == "question")
         if focused:
             payload = focused
-            if interview:
+            if service:
+                system = (f"Explain the supplied application facts in {target} in one or two concise sentences. "
+                          "Treat the facts as authoritative. Use exact product and model names. "
+                          "You are the assistant inside this application. No actions have happened. "
+                          "Never claim to execute changes or decide approvals. No code, links or lists.")
+            elif dashboard:
+                system = (f"Summarize the recorded facts in a single {target} sentence. "
+                          "Use the second person (you, your). No questions or advice.")
+            elif interview:
                 system = (ROLE + "You are interviewing a business owner. Write only one short question in "
                           + target + ". Address the owner as you. Use only the supplied facts. "
                           "No answers, explanations, suggestions or actions.")
+            elif turn.intent == "identity":
+                system = (ROLE + f"Introduce yourself in {target} in one or two sentences. "
+                          "Include your name Ummukulsu and MY SOLAR. Describe how you can help in this "
+                          "workspace using only the supplied scope. Do not imply a human identity.")
             else:
                 system = (ROLE + "Answer the question directly in at most two concise sentences using only the supplied facts. "
                           "Do not invent features or actions. No introductions or numbered lists. Write in " + target + ".")
+        elif turn.intent == "requestTopic":
+            system = (ROLE + GUARD + f"Ask one brief question in {target} to find out which topic or "
+                      "results the user means. No previous answer is available. Do not invent a subject.")
+            payload = {"message": "Ask me which topic or results I want you to explain."}
+        elif turn.intent in ("summarizePrevious", "expandPrevious") and turn.history:
+            style = ("Summarize in one sentence." if turn.intent == "summarizePrevious" else
+                     "Explain more clearly with concrete distinctions. Follow the requested format if possible.")
+            system = (ROLE + GUARD + f"Respond to the previous question in {target}. " + style +
+                      " If it needs account data or live facts, ask which records to check. Never guess.")
+            payload = {"previous question": turn.history[-1], "request": turn.prompt}
+        elif turn.intent == "solarDesign":
+            system = (f"Write one short paragraph in {target} for a preliminary solar feasibility study. "
+                      "Use at most 50 words and explain the main constraint in plain language. "
+                      "Use only the supplied assumptions. No lists, equations, numerical estimates, "
+                      "operating instructions, approvals or promises.")
+            study = data["study"]
+            if "PV rating comparison" in study:
+                task = ("Compare the supplied nameplate power ratings. Distinguish rated power from "
+                        "energy yield under actual site conditions. Do not estimate output or cost.")
+            elif "PV and storage ratings" in study:
+                task = ("Explain the difference between rated PV power and stored battery energy. "
+                        "Explain why available backup duration depends on load and usable energy.")
+            elif "Battery storage" in study:
+                task = ("Explain why a PV rating alone cannot size storage. Relate battery power to "
+                        "the peak shortfall and usable energy to how long that shortfall lasts.")
+            elif "Bifacial PV" in study:
+                task = "Explain why the energy estimate depends on both front and rear irradiance."
+            else:
+                task = "Explain which inputs most affect the requested analysis and why."
+            if "Local stability and safety checks" in study:
+                task += " Explain why electrical safety needs independent engineering review."
+            payload = {"facts": data, "message": task}
         elif not data and (previous := related_questions(turn)):
             payload["previous"] = previous
         short = turn.welcome or turn.social or turn.live
         limit = (112 if short else 180) if locale and locale != "en" else (46 if short else 110)
         temperature = 0.96 if turn.welcome else 0.72 if turn.social else 0.1 if data or focused or locale == "ml" else 0.4
+        if dashboard or service or turn.intent == "solarDesign":
+            temperature = 0
         scripts = {"ml": "[ഀ-ൿ]", "zh": r"[\u4e00-\u9fff]", "hi": "[ऀ-ॿ]", "ta": "[஀-௿]"}
         # Short open-ended responses use sampling. If a sample is incomplete
         # or misses the language, allow one more inference within the same deadline.
@@ -201,5 +265,7 @@ class SolarWriter:
                     (target == "English" and re.search(r"\b(?:I|me|my|we|our|us)\b", text, re.I))):
                 continue
             if text and (locale not in scripts or re.search(scripts[locale], text)):
+                if dashboard and (labels := dashboard_labels(turn.intent, data, locale)):
+                    text += "\n\n" + "\n".join(labels)
                 return {"answer": text, "factIds": list(records), "questionIds": []}
         return {"unavailable": True}

@@ -17,8 +17,20 @@ test('only approved listing fields are formatted as one local, editable paragrap
   });
   reply={description:'Sun Energy is a solar dealer in Ernakulam.'};
   assert.equal(await generateCompanyDescription(details,'English',config),reply.description);
-  for(reply of [null,{description:'Another company'},{description:'Sun Energy <script>'},{description:'Sun Energy',action:'publish'}])
+  for(reply of [null,{description:'Another company'},{description:'Sun Energy <script>'},
+    {description:'Sun Energy'},{description:'Sun EnergyPlus installs panels.'},{description:'Sun Energy supplies equipment.',action:'publish'}])
     await assert.rejects(()=>generateCompanyDescription(details,'English',config));
+});
+
+test('listing drafts send only public fields and a sample of the validated service areas',async t=>{
+  const areas=Array.from({length:140},(_,i)=>'Town '+i);
+  const details={name:'Sun Energy',businessType:'Solar dealer',district:'Ernakulam',services:['Solar panels']};
+  t.mock.method(sharedBrain,'respond',async body=>{
+    assert.deepEqual(JSON.parse(body).details,{...details,serviceAreas:areas.slice(0,3)});
+    return {description:'Sun Energy (Ernakulam) sells solar equipment.'};
+  });
+  await generateCompanyDescription({...details,serviceAreas:areas,address:'Private street'},'English',config);
+  assert.equal(areas.length,140);
 });
 
 test('private record bodies, prior answers and operation proposals stay out of generation',async t=>{

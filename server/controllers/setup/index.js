@@ -39,7 +39,7 @@ export async function getSetupSiaPlan(req, res) {
       const plan =
         (await db.query('SELECT plan FROM company_workspace_plans WHERE company_id=$1', [ctx.companyId]))
           .rows[0]?.plan || null;
-      return { catalogue: setupCatalogue, company: data.company, profile: data.profile, plan };
+      return { catalogue: setupCatalogue, company: data.company, profile: data.profile, onboarding: data.onboarding, plan };
     })
   );
 }

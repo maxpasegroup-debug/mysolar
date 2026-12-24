@@ -1,0 +1,125 @@
+.cs-workspace .cv-layout {
+  display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:stretch;
+  gap:var(--cs-gap);margin:0;padding:0;min-width:0;width:100%;
+}
+.cv-layout .og-heading h2 {margin:0}
+.cv-layout .cs-chip {gap:4px;line-height:1.4}
+.cv-layout .cv-side {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto;gap:var(--cs-gap)}
+.cv-layout .cv-offerings {align-content:start;gap:19px}
+.cv-layout ul {margin:0;padding:0;list-style:none}
+.cv-layout .cv-grid {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:10px;min-width:0;
+}
+.cv-layout .cv-service,.cv-layout .cv-name,.cv-icon,.cv-mark,.cv-row,.cv-method-label,.cv-save,.cv-dialog header {
+  display:flex;align-items:center;gap:10px;min-width:0;
+}
+.cv-layout .cv-service {
+  width:100%;max-width:none;margin:0;border-radius:16px;padding:14px;min-height:78px;
+  background:var(--dashboard-tile);transition:background-color .18s ease;
+}
+.cv-layout .cv-service,.cv-layout .cv-name {
+  font:550 .88rem/1.4 var(--dashboard-font);color:var(--dashboard-ink);white-space:normal;overflow-wrap:anywhere;
+}
+.cv-layout .cv-name {width:100%}
+.cv-icon,.cv-mark {
+  flex:none;justify-content:center;width:36px;height:36px;
+  color:var(--dashboard-action);background:var(--dashboard-accent);border-radius:12px;
+}
+.cv-options .cv-icon,.cv-mark {background:var(--dashboard-paper);color:var(--dashboard-muted)}
+.cv-mark {width:18px;height:18px;border-radius:50%;margin-inline-start:auto}
+.cv-layout .cv-box {display:none}
+.cv-options .cv-service,.cv-methods .cv-method,.cv-row .cv-switch {position:relative;cursor:pointer}
+/* Keep the HeroUI input hit area inside its own padded tile. */
+.cv-layout :is(.cv-service,.cv-method,.cv-switch) input {
+  position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;min-height:0;box-sizing:border-box;
+}
+.cv-options .cv-service[data-selected=true] {
+  background:color-mix(in srgb,var(--dashboard-accent) 19%,var(--dashboard-tile));
+}
+.cv-options [data-selected=true] .cv-icon {background:var(--dashboard-accent);color:var(--dashboard-action)}
+.cv-options [data-selected=true] .cv-mark {background:var(--dashboard-action);color:var(--dashboard-paper)}
+.cv-options .cv-service[data-hover=true],.cv-methods .cv-method[data-hover=true] {
+  background:color-mix(in srgb,var(--dashboard-accent) 40%,var(--dashboard-tile));
+}
+.cv-layout :is(.cv-service,.cv-switch,.cv-method)[data-focus-visible=true] {
+  outline:2px solid var(--dashboard-action);outline-offset:2px;
+}
+.cv-row {justify-content:space-between;flex-wrap:wrap}
+.cv-offerings .cv-row {min-height:38px}
+.cv-offerings :is(ul,.cv-options,p)+.cv-row {border-top:1px solid var(--dashboard-line);padding-top:18px}
+.cv-layout .cv-row h3 {font-size:.9rem;font-weight:550}
+.cv-layout .cv-notice {
+  display:flex;align-items:flex-start;gap:9px;background:var(--dashboard-tile);
+  color:var(--dashboard-action);padding:12px 14px;border-radius:14px;font-size:.84rem;
+}
+.cv-notice svg {flex:none;margin-top:2px}
+.cv-layout .cv-state[data-enabled=true] {background:var(--dashboard-accent);color:var(--dashboard-action)}
+.cv-row .cv-switch {display:inline-flex;align-items:center;min-height:40px;margin:0;padding:0}
+.cv-switch .cv-track {
+  display:flex;align-items:center;margin:0;width:44px;height:26px;padding:3px;
+  background:var(--dashboard-muted);border-radius:20px;transition:background-color .18s ease;
+}
+.cv-switch .cv-thumb {
+  width:20px;height:20px;border-radius:50%;background:var(--dashboard-paper);
+  transform:translateX(0);transition:transform .18s ease;
+}
+.cv-switch[data-selected=true] .cv-track {background:var(--dashboard-action)}
+.cv-switch[data-selected=true] .cv-thumb {background:var(--dashboard-accent);transform:translateX(18px)}
+.cv-row .cv-methods {display:flex;align-items:center;gap:3px;background:var(--dashboard-tile);padding:4px;border-radius:24px}
+.cv-methods .cv-method {padding:9px 13px;margin:0;border-radius:22px;transition:background-color .18s ease}
+.cv-methods .cv-method-wrap {margin:0}
+.cv-methods .cv-method-label {gap:6px;font-size:.83rem;font-weight:550;color:var(--dashboard-ink)}
+.cv-methods .cv-method[data-selected=true] {background:var(--dashboard-accent)}
+.cv-areas .cv-search .og-field {min-height:44px;padding:9px 13px}
+.cv-areas .cv-search [data-slot=inner-wrapper] {gap:8px}
+.cv-areas .cv-search svg {flex:none;color:var(--dashboard-muted)}
+.cv-areas .cv-clear {height:26px;min-width:26px;width:26px;border-radius:50%;background:var(--dashboard-paper)}
+.cv-layout .cv-locations {
+  display:flex;align-content:start;flex-wrap:wrap;gap:7px;max-height:274px;
+  overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--dashboard-accent) transparent;
+}
+.cv-locations li {display:flex;min-width:0;max-width:100%}
+.cv-locations .cs-chip {font-size:.84rem;min-height:33px;padding:6px 10px}
+.cv-locations .cs-chip>span {white-space:normal;overflow-wrap:anywhere}
+.cv-layout .cv-market {gap:8px}
+.cv-market .cv-row h3 {font-size:1rem;font-weight:600}
+.cv-market p {font-size:.85rem}
+.cv-layout .cv-save {grid-column:1/-1;justify-content:end;flex-wrap:wrap}
+.cv-save [role=alert] {color:var(--dashboard-danger,#9b332e)}
+.cv-save .og-primary {min-height:44px;padding-inline:20px;font-size:.88rem}
+.cv-dialog header {font-size:1.08rem;padding-inline-end:34px}
+.cv-dialog .og-field {padding:12px 14px}
+.cv-dialog .og-field textarea {scrollbar-width:thin;scrollbar-color:var(--dashboard-accent) transparent}
+.cv-dialog .cv-label {font-size:.9rem;font-weight:550;color:var(--dashboard-ink)}
+.cv-dialog p {font-size:.84rem;color:var(--dashboard-muted);line-height:1.45;margin:0}
+.cv-dialog footer {gap:8px}
+@container owner-sales (max-width:1080px) {
+  .cv-layout .cv-service {padding:10px;gap:7px}
+  .cv-layout .cv-name {gap:7px;font-size:.82rem}
+  .cv-icon {width:31px;height:31px}
+}
+@container owner-sales (max-width:890px) {
+  .cs-workspace .cv-layout {grid-template-columns:minmax(0,1fr)}
+  .cv-layout .cv-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cv-layout .cv-offerings {gap:14px}
+}
+@container owner-sales (max-width:680px) {
+  .cv-layout .cv-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .cv-layout .cv-service {min-height:66px;font-size:.82rem}
+}
+@container owner-sales (max-width:480px) {
+  .cv-layout .cv-service,.cv-layout .cv-name {flex-direction:column;align-items:start;gap:8px}
+  .cv-layout .cv-service {position:relative;padding:11px;min-height:80px}
+  .cv-name .cv-mark {position:absolute;inset:14px 12px auto auto}
+  .cv-areas .og-action {font-size:.77rem;padding-inline:10px}
+  .cv-locations .cs-chip {font-size:.8rem;padding:5px 8px}
+  .cv-layout .cv-row h3 {font-size:.85rem}
+  .cv-layout .cv-save .og-primary {width:100%}
+}
+@media (max-width:480px) {
+  .cv-dialog .cv-modal-body,.cv-dialog footer {padding-inline:10px}
+  .cv-dialog header {padding-inline-start:10px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .cv-layout :is(.cv-service,.cv-track,.cv-thumb,.cv-method) {transition:none}
+}

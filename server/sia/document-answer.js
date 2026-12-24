@@ -41,14 +41,14 @@ export function verifiedAnswer(result,sources){
   return result.answer.trim();
 }
 
-export async function answerFromSources(question,sources){
+export async function answerFromSources(question,sources,{web=false}={}){
   // Retrieval is useful even when generation fails. Only a verified model
   // completion may populate the answer field. Excerpts stay in source cards.
   if(!sources.length)return {mode:'no_match',sources};
   if(!providerAvailable()||!sharedBrain.writerReady)return {mode:'unavailable',sources};
   try{
     const result=await sharedBrain.respond(JSON.stringify({model:brainModel,mode:'document_qa',
-      question,passages:sources.map(s=>s.text)}),Math.min(settings.timeout,18000));
+      question,passages:sources.map(s=>s.text),...(web && {web:true})}),Math.min(settings.timeout,18000));
     if(result?.unavailable)return {mode:'unavailable',sources};
     const answer=verifiedAnswer(result,sources);
     return answer ? {answer,mode:'generated',sources} : {mode:'unverified',sources};

@@ -1,5 +1,7 @@
 import {requestedLanguage} from '../../../shared/voice-language.js';
 import {findChatLanguage} from '../../../shared/chat-languages.js';
+import {webIntent} from '../../../shared/web-search.js';
+import {presentWebAnswer} from '../../../shared/web-presentation.js';
 
 // Only customer tools are available here. Record IDs come from the customer's own results.
 const records = {
@@ -37,11 +39,11 @@ export async function welcomeMessage(api,landing,locale) {
   return generatedText(response);
 }
 
-function conversation(prompt,previous,locale) {
+function conversation(prompt,previous,locale,web) {
   const requested=requestedLanguage(prompt,previous?.languageRequest);
   const language=requested || previous?.language || findChatLanguage(locale)?.code;
   return {
-    body:{prompt,...(language && {language}),...(previous?.prompt && {previous:previous.prompt})},
+    body:{prompt,...(language && {language}),...(!web && previous?.prompt && {previous:previous.prompt})},
     context:{prompt,language,languageRequest:!!requested}
   };
 }
@@ -91,15 +93,27 @@ function selection(text,option,previous) {
   return option || (/^[1-9]$/.test(text) ? previous?.options?.[Number(text)-1] : null);
 }
 
-export async function visitorReply({prompt,option,previous,api,signedIn=false,locale}) {
+function previousResults(text,previous) {
+  if(!previous?.web || !previous.prompt)return;
+  const last={topic:{kind:'web',query:previous.prompt},reply:previous};
+  const intent=webIntent(text,{marketplace:true,last});
+  if(!intent?.view)return;
+  const formatted=presentWebAnswer(previous.web,intent.view,intent.kinds);
+  if(formatted)return {...previous,text:formatted.answer,web:formatted.web};
+}
+
+export async function visitorReply({prompt,option,previous,api,signedIn=false,locale,onProgress}) {
   const text=prompt.trim();
   const selected=selection(text,option,previous);
-  const {body,context}=conversation(selected?.label || text,previous,locale);
+  const saved=!selected && previousResults(text,previous);
+  if(saved)return saved;
+  const web=!selected && webIntent(text,{marketplace:true});
+  const {body,context}=conversation(selected?.label || text,previous,locale,web);
   const [result,options]=await Promise.all([
-    api('/public/assistant','POST',body),
-    visitorOptions(text,selected,signedIn,api).catch(()=>[catalogueLink])
+    api('/public/assistant','POST',body,web?{onProgress}:undefined),
+    web ? undefined : visitorOptions(text,selected,signedIn,api).catch(()=>[catalogueLink])
   ]);
-  return {text:generatedText(result),options,...context};
+  return {text:generatedText(result),...(result.web?{web:result.web}:{options}),...context};
 }
 
 function questionTopic(text) {
@@ -128,18 +142,23 @@ function catalogueQuery(text) {
     .replace(/^(solar )?batteries$/i,'battery').slice(0,100);
 }
 
-export async function customerReply({prompt,option,previous,api,locale}) {
+export async function customerReply({prompt,option,previous,api,locale,onProgress}) {
   const text=prompt.trim();
   const selected=selection(text,option,previous);
+  const saved=!selected && previousResults(text,previous);
+  if(saved)return saved;
   const intent=questionTopic(text);
   const topic=selected?.topic || (previous?.search && (!intent || ['solar','storage'].includes(intent)) ? 'catalogue' : intent);
-  const {body,context}=conversation(selected?.label || text,previous,locale);
+  // Never send selected labels, prior questions or private record lookups
+  // through web search. Ordinary product searches keep the catalogue tool.
+  const web=!selected && !Object.hasOwn(records,topic) && webIntent(text,{marketplace:true});
+  const {body,context}=conversation(selected?.label || text,previous,locale,web);
   const ask=async (tool,input)=>{
     const result=await api('/customer/sia/messages','POST',{
       requestId:crypto.randomUUID(),tool,input,useProvider:true,expectedProvider:'ummukulsu',
       ...(tool==='categories'?body:{prompt:text})
-    });
-    return {text:generatedText(result),facts:result.facts || []};
+    },web?{onProgress}:undefined);
+    return {text:generatedText(result),facts:result.facts || [],web:result.web};
   };
 
   if (Object.hasOwn(records,topic)) {
@@ -160,7 +179,7 @@ export async function customerReply({prompt,option,previous,api,locale}) {
     return {text:result.text,language:context.language,options:[{label,href:result.facts[0]?.href || href}]};
   }
 
-  if (topic==='catalogue') {
+  if (topic==='catalogue' && !web) {
     const search=selected ? '' : catalogueQuery(text);
     if (search) {
       const result=await ask('catalogue',{search});
@@ -171,6 +190,7 @@ export async function customerReply({prompt,option,previous,api,locale}) {
     }
   }
   const result=await ask('categories',{});
+  if(result.web)return {...context,text:result.text,web:result.web};
   const links={
     catalogue:[catalogueLink],newQuote:[quoteLink,companyLink],companies:[companyLink],
     support:[supportLink],comparison:[catalogueLink,quoteLink],storage:[catalogueLink,quoteLink],

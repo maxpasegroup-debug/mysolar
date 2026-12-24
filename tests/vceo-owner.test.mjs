@@ -151,8 +151,9 @@ test('dashboard setup questions request live setup evidence without intercepting
   for (const prompt of ['Analyse my account setup', 'Analyze my dashboard setup', 'analays my accout setup', 'Review my company onboarding'])
     assert.deepEqual(directIntent(prompt,[]),{kind:'setup'},prompt);
   assert.deepEqual(directIntent('Review my setup choices',[]),{kind:'setup',change:'decisions'});
-  for (const prompt of ['Analyze my dashboard', 'Analyse my dashboard', 'Review my solar panel setup'])
-    assert.equal(directIntent(prompt,[]),null,prompt);
+  for (const prompt of ['Analyze my dashboard', 'Analyse my dashboard'])
+    assert.deepEqual(directIntent(prompt,[]),{kind:'workspace',goal:'overview'},prompt);
+  assert.equal(directIntent('Review my solar panel setup',[]),null);
   assert.deepEqual(directIntent('How do I set up my dashboard for Autopilot?',[]),{kind:'autopilot',request:'configure'});
 });
 

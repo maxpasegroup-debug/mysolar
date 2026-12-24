@@ -63,6 +63,8 @@ Register a Business account with an email you control and complete email verific
 
 Setting variables alone has no effect on login. Setup never creates accounts or changes passwords. The existing operator command `npm run admin:revoke` accepts a JSON object with `email` and `reason` on stdin.
 
+For a forgotten password on a local development database, set `ADMIN_EMAIL` and a new `ADMIN_PASSWORD` temporarily for one invocation of `npm run admin:reset-local`. This command requires an active Business account with an existing platform grant and loopback app and database addresses. It changes that account’s password for both Business and Admin Login, signs out its sessions and invalidates outstanding reset codes. It preserves MFA, email verification and permissions. Remove the temporary variables after use.
+
 ## Private sample workspace
 
 Verified Business accounts without a company see twelve interactive sample charts at `/distributor/dashboard?view=business`. Each chart covers 180 days. The customer, quotation, order, purchase, service and supplier bill charts use the same samples as their menus. All 36 operational menu previews include searchable, paginated records and status filters. Owners can edit their own preview records, change statuses, and confirm deletions. The six record-backed charts retain the daily timeline after a deletion. The API creates each account’s snapshots on first use through `/api/auth/business-preview` using the existing `private_demo_sections` table. These samples never create live invoices, company memberships or other operational records.
@@ -86,10 +88,10 @@ PRIVATE_DEMO_BROWSER=1 POSTGRES_BIN=/usr/lib/postgresql/18/bin node scripts/veri
 Use the repository root as the build context. On an automatic deployment from the connected branch, the [Dockerfile](Dockerfile) runs [the shell installer](scripts/railway-brain.sh) on Linux x86-64.
 
 1. Install the Python environment and verify the pinned CPU runtime.
-2. Download the 1.83 GB Qwen3-1.7B checkpoint and check its SHA-256 digest. This layer can be reused when application code changes.
+2. Download the 1.83 GB Qwen3-1.7B checkpoint and the [HPLT English to Malayalam model](https://huggingface.co/HPLT/translate-en-ml-v2.0-hplt_opus) and tokenizer (about 310 MB). Verify the pinned SHA-256 digests and convert the translation model to int8 for CPU use. This layer can be reused when application code changes.
 3. Train the solar classifier, topic adapter and calculation policy from repository inputs and run their evaluations.
 
-The image must answer a question through the API's Python worker as the unprivileged runtime user. Look for `Ummukulsu build check passed` in the build log. Failed checks stop the build. Model files and the Python environment stay in the image, outside Git. A cold build requires access to GitHub, PyPI and Hugging Face. The API starts without downloading or training weights.
+The image must answer a question and translate a numbered reply into Malayalam through the API's Python worker as the unprivileged runtime user. Look for `Ummukulsu build check passed` in the build log. Failed checks stop the build. Model files and the Python environment stay in the image, outside Git. A cold build requires access to GitHub, PyPI and Hugging Face. The API starts without downloading or training weights.
 
 The image defaults to `SIA_PROVIDER=ummukulsu`, `UMMUKULSU_LOCAL_LLM=true`, `UMMUKULSU_PYTHON=/opt/ummukulsu/bin/python` and `SIA_TIMEOUT_MS=25000`. Service variables override these defaults. Keep the existing `DATA_ENCRYPTION_KEY` for saved chats. The global AI switch, setup chat access and automation permissions remain separate. See [Ummukulsu configuration](docs/UMMUKULSU_BRAIN.md).
 

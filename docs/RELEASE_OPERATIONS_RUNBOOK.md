@@ -20,6 +20,14 @@ Before retiring mobile login, confirm that existing PIN users have a reachable, 
 6. Deploy and supervise the web, reminder, mail and monitoring processes under separate approved process configuration. Do not replace the web start command with a worker command. All processes must use the correct approved database and encryption key. This programme did not provision Railway services or modify remote variables.
 7. Keep custom-domain traffic/provisioning disabled until a routing/TLS provider and actual client hostname/DNS authorization are approved. Client delivery sequence: verify and connect the domain through that boundary, tailor the brand page, review and publish. Current `/sites/:companyId` publication works on the central platform only.
 
+## Owner navigation and enquiry links
+
+For a release with the new owner workspace, run the normal `npm run db:migrate` step before starting the API. Confirm that `068_owner_growth_links.sql` has been applied. It adds company-scoped links and a nullable source reference on enquiry recipients. Existing enquiries keep their current attribution. No new billing or social-network credentials are needed.
+
+Verify the original MY SOLAR mark in the expanded and collapsed sidebar. With an approved test listing, check that a campaign link survives sign-in, attributes a submitted enquiry only to its intended company and stops accepting new referrals when paused. Validate Autopilot with an authorized test owner and the local writer using **Review first**. Leave live assignment policies unchanged.
+
+For application rollback, restore the prior client and API together and retain the additive schema and referenced records. Suspend distribution of new campaign links until the compatible version is restored. An older build may ignore campaign attribution.
+
 ## Supported process commands
 
 | Process | Command | Purpose |

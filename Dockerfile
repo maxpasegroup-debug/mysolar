@@ -34,7 +34,8 @@ RUN sh scripts/railway-brain.sh weights
 FROM weights AS solar
 COPY brain/model.py brain/experts.py brain/skills.py brain/vocabulary.py \
      brain/dialogue.py brain/adapter.py brain/adapter_evaluation.py brain/evaluate.py \
-     brain/train_adapter.py brain/solar_math.py brain/train_policy.py ./brain/
+     brain/train_adapter.py brain/solar_math.py brain/train_policy.py \
+     brain/knowledge.py brain/train_knowledge.py ./brain/
 COPY brain/data/ ./brain/data/
 RUN sh scripts/railway-brain.sh train
 
@@ -52,7 +53,9 @@ RUN sh scripts/railway-brain.sh voice
 # Publish the private download without the training cache. Normalize its mode
 # before copying it so the final image carries only one checkpoint layer.
 FROM weights AS checkpoint
-RUN chmod 0755 .brain-cache && chmod 0644 .brain-cache/*.gguf
+RUN rm -rf .brain-cache/translation-source \
+    && chmod 0755 .brain-cache .brain-cache/en-ml \
+    && chmod 0644 .brain-cache/*.gguf .brain-cache/en-ml/*
 
 FROM runtime AS production
 ENV NODE_ENV=production SERVER_URL=http://127.0.0.1:3001 \

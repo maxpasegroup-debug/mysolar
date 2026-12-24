@@ -47,7 +47,7 @@ body.solar-dashboard-screen .solar-card {
 .solar-dashboard-screen a.solar-card:hover {border-color:#a1a1aa;box-shadow:0 5px 18px #18181b12}
 .solar-dashboard-screen :is(.stat-card,.boss-kpi) strong {color:var(--ink);font-variant-numeric:tabular-nums}
 body.solar-dashboard-screen .sidebar,body.solar-dashboard-screen.boss-active .boss-sidebar {background:var(--sidebar-bg);color:#fafafa;border-inline-end:0}
-body.solar-dashboard-screen .sidebar :is(a,button,.nav-caption,.brand,summary,.person-label,small) {color:#f4f4f5}
+body.solar-dashboard-screen .sidebar:where(:not(.vceo-sidebar)) :is(a,button,.nav-caption,.brand,summary,.person-label,small) {color:#f4f4f5}
 .solar-dashboard-screen .solar-menu-trigger {
   display:flex;justify-content:flex-start;align-items:center;gap:12px;width:100%;height:auto;min-height:46px;
   padding:10px 13px;border:0;border-radius:9px;background:#3f3f46;color:#fafafa;text-align:start;font-size:.86rem;font-weight:650;

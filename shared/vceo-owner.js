@@ -50,6 +50,18 @@ export function setupIntent(prompt) {
   if (Object.values(dashboardQuestions).includes(prompt.trim())) return {kind:'setup',goal:'guide'};
   const text = prompt.trim().replace(/\s+/gu,' ').toLowerCase();
   if (/\b(?:employee|customer|product|device|panel|inverter|solar system|team|staff|installation)\s+(?:set[ -]?up|onboarding|registration)\b/.test(text)) return null;
+  if (/\b(?:customer|employee|staff|team|personal|product) profile\b/.test(text)) return null;
+  // "Complete profile" on the owner dashboard opens Company details.
+  // A question about that step is distinct from editing it or reviewing all seven.
+  if (/\b(?:profile|public identity)\b/.test(text)) {
+    if (/\b(?:profile(?: set[ -]?up)? (?:or|vs|versus) (?:my |the )?(?:company|business)|(?:company|business)(?: set[ -]?up)? (?:or|vs|versus) (?:my |the )?profile)\b/.test(text)
+        || /\b(?:first|before|priority)\b/.test(text) && /\b(?:company|business|set[ -]?up)\b/.test(text))
+      return {kind:'setup',goal:'priority'};
+    if (/\b(?:status|progress|finished|done|pending|missing|saved|ready|remaining|what about)\b/.test(text)
+        || /^(?:is|have i|did i)\b.*\b(?:complete[d]?|set up|finish)\b/.test(text)
+        || /^(?:(?:my|our|company|business|public) )*profile(?: set[ -]?up)?[?.!]*$/.test(text))
+      return {kind:'setup',goal:/\bpublic (?:company )?(?:profile|identity)\b/.test(text)?'identity':'profile'};
+  }
   if (/\b(?:edit|change|set|update|save|complete|fill)\b/.test(text)) {
     if (/\b(?:company|business) (?:profile|name|address|phone|email|details)\b/.test(text)) return {kind:'setup',change:'profile'};
     if (/\b(?:branding|logo|public identity|public profile)\b/.test(text)) return {kind:'setup',change:'branding'};
@@ -59,6 +71,8 @@ export function setupIntent(prompt) {
   const account = /\b(?:ac+oun?t|company|business|workspace)\b/.test(text);
   const setupHelp = subject && !/\b(?:autopilot|copilot|automation)\b/.test(text);
   if (setupHelp) {
+    if (/\b(?:which|what|where|should i)\b.*\b(?:first|start with|begin with|prioriti[sz]e)\b/.test(text))
+      return {kind:'setup',goal:'priority'};
     if (/\b(?:why|what(?:'s| is) (?:stopping|blocking))\b/.test(text) &&
         /\b(?:not|isn['’]?t|can['’]?t|cannot|incomplete|pending|still|stuck|blocking|stopping|haven['’]?t)\b/.test(text))
       return {kind:'setup',goal:'blockers'};
@@ -144,9 +158,13 @@ export function registrationReply(draft,intent={}) {
     actions:[{...setupLink,label:draft?'Resume registration':'Start registration'}]};
 }
 
+export function nextSetupStep(steps) {
+  return steps.find(step=>step.state==='todo') || steps.find(step=>step.state==='later') ||
+    steps.find(step=>step.state==='pending');
+}
+
 export function guideReply({company,guide},change) {
-  const remaining = guide.steps.filter(step=>['todo','later','pending'].includes(step.state));
-  const next = remaining.find(step=>step.state==='todo') || remaining[0];
+  const next = nextSetupStep(guide.steps);
   const actions = [setupLink];
   if (next) actions.push({path:next.url,label:next.title});
   const operation = change || 'decisions';

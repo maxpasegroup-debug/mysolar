@@ -10,7 +10,7 @@ const own = (req, fn, quotes = false) =>
   s.withCustomer(req, quotes ? 'customer.quotations.own' : 'customer.enquiries.own', fn);
 
 export async function getEnquiryOptions(req, res) {
-  v.body(req.query, ['productId', 'companyId', 'offerId'], []);
+  v.body(req.query, ['productId', 'companyId', 'offerId', 'ref'], []);
   res.json(
     await own(req, async (db, user) => {
       let product = null,
@@ -30,6 +30,15 @@ export async function getEnquiryOptions(req, res) {
         throw s.conflict(
           'The selected distributor is no longer published or eligible. Return to Find Solar Companies to choose a distributor.'
         );
+      // FAQ answers are company-supplied content. Never expose private lead
+      // data, policy, campaign analytics or prompts to a customer.
+      let sourceLink;
+      if(req.query.ref){
+        sourceLink=vendor && (await db.query(
+          'SELECT id,kind,answers FROM company_growth_links WHERE id=$1 AND company_id=$2 AND active',
+          [v.uuid(req.query.ref),vendor.id])).rows[0];
+        if(!sourceLink)throw s.conflict('This link is unavailable. Open the company from Find Solar Companies.');
+      }
       if (req.query.offerId) {
         const offer = (
           await db.query('SELECT id,company_id,product_id FROM marketplace_offers WHERE id=$1', [
@@ -52,6 +61,7 @@ export async function getEnquiryOptions(req, res) {
         product,
         vendor,
         discoverableProducts,
+        ...(sourceLink && {sourceLink}),
         profile: (await db.query('SELECT phone FROM customer_profiles WHERE user_id=$1', [user.id])).rows[0],
         submissionKey: randomUUID()
       };
@@ -80,6 +90,10 @@ export async function postEnquiries(req, res) {
       ).rows[0];
       if (existing) return { id: existing.id, message: 'This enquiry was already saved.' };
       const recipients = await s.eligibleRecipients(db, data);
+      if(data.growthLinkId && (recipients.length!==1 || !(await db.query(
+        'SELECT 1 FROM company_growth_links WHERE id=$1 AND company_id=$2 AND active FOR SHARE',
+        [data.growthLinkId,recipients[0].id])).rowCount))
+        throw s.conflict('This link is no longer available. Open the company from Find Solar Companies.');
       // A direct request may also be saved privately if its intended recipient does not match.
       if (!recipients.length && data.mode !== 'direct' && (await s.matching(db, data)).total > 0)
         throw s.conflict('Choose the distributors who should receive this enquiry.');
@@ -127,8 +141,8 @@ export async function postEnquiries(req, res) {
       await s.event(db, { enquiryId: id, actor: user.id, action: 'submitted' });
       for (const vendor of recipients) {
         await db.query(
-          'INSERT INTO enquiry_recipients(enquiry_id,company_id,vendor_snapshot) VALUES($1,$2,$3)',
-          [id, vendor.id, vendor]
+          'INSERT INTO enquiry_recipients(enquiry_id,company_id,vendor_snapshot,growth_link_id) VALUES($1,$2,$3,$4)',
+          [id, vendor.id, vendor, data.growthLinkId??null]
         );
         await s.event(db, { enquiryId: id, companyId: vendor.id, actor: user.id, action: 'distributed' });
         await s.notify(db, enquiry, 'A new customer enquiry is available.', { companyId: vendor.id });

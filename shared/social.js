@@ -1,7 +1,7 @@
 // Match the entire utterance. A greeting before a business question must never
 // hide that question or pass its contents to the conversational writer.
 const address = /^umm+u+(?: ?k[ou]lu?su)?(?: ai)?(?: |$)/u;
-const greeting = /^(?:hi+|he+y+|h[ae]+l{1,2}o+|hai+|hiya|good (?:morning|afternoon|evening))(?: |$)/u;
+const greeting = /^(?:hi+|he+y+|h[ae]+l{1,2}o+|hai+|hiya|good (?:morning|afternoon|evening)|namaste|ഹായ്|ഹലോ|നമസ്കാരം|नमस्ते|வணக்கம்)(?: |$)/u;
 const positive = /^(?:i(?:'?m| am) )?(?:doing )?(?:well|fine|good|great|pretty good|very well)(?: thanks| thank you)?$/u;
 const reciprocal = /(?:^| )(?:and you|what about you|how about you|wbu)$/u;
 const topics = [
@@ -13,13 +13,21 @@ const topics = [
   ['present', /^(?:(?:are |r )?you (?:there|online|free|available)|can we (?:just )?(?:chat|talk)(?: for a (?:bit|minute|while))?|can i (?:talk to you|ask you (?:a question|something))|what(?:'s| is|s) up)$/u]
 ];
 
+// Strip a salutation for classifying the rest of a message. Keep the original
+// question for tools and public search, since "Halo" can also be a real subject.
+export function conversationBody(prompt) {
+  return prompt.normalize('NFKC').toLowerCase().replace(/[’‘]/gu,"'")
+    .replace(/[.,!?…👋😊🙂:;]+/gu,' ').replace(/\s+/gu,' ').trim()
+    .replace(/\b(?:u+|yu)\b/gu,'you').replace(/\bur\b/gu,'your')
+    .replace(address,'').replace(greeting,'').replace(address,'')
+    .replace(/^(?:there|bro|buddy|dear) /u,'')
+    .replace(/(?: (?:umm+u+(?: ?k[ou]lu?su)?|bro|buddy|dear|friend))+$/u,'');
+}
+
 export function socialIntent(prompt,language) {
   if (typeof prompt!=='string' || prompt.length>150 || (language && !/^en(?:-|$)/i.test(language))) return null;
-  let text=prompt.normalize('NFKC').toLowerCase().replace(/[’‘]/gu,"'")
-    .replace(/[.,!?…👋😊🙂]+/gu,' ').replace(/\s+/gu,' ').trim().replace(/\b(?:u+|yu)\b/gu,'you');
-  if (!text) return null;
-  text=text.replace(address,'').replace(greeting,'').replace(address,'')
-    .replace(/ umm+u+(?: ?k[ou]lu?su)?$/u,'');
+  if(!/[\p{L}\p{N}]/u.test(prompt))return null;
+  const text=conversationBody(prompt);
   if (!text) return 'hello';
   if (reciprocal.test(text)) {
     const before=text.replace(reciprocal,'');

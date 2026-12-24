@@ -52,23 +52,101 @@ export async function getCompanies(req, res) {
   if (!Number.isSafeInteger(page) || page < 1 || page > 10000) throw badInput();
   res.json(
     await withPlatform(req, 'platform.companies.read', async (db) => {
-      const filter = `WHERE ($1='' OR c.name ILIKE '%'||$1||'%' OR c.city ILIKE '%'||$1||'%' OR EXISTS(SELECT 1 FROM company_branding b WHERE b.company_id=c.id AND b.public_name ILIKE '%'||$1||'%')) AND ($2::text IS NULL OR c.lifecycle=$2) AND ($3::text IS NULL OR c.marketplace_status=$3)${queue ? ' AND (' + reviewQueues[queue] + ')' : ''}`;
+      // Treat punctuation such as % and _ in a company name as literal search text.
+      const filter = `FROM companies c LEFT JOIN company_branding b ON b.company_id=c.id
+        WHERE ($1='' OR strpos(lower(c.name),lower($1))>0 OR strpos(lower(c.city),lower($1))>0
+          OR strpos(lower(b.public_name),lower($1))>0)
+        AND ($2::text IS NULL OR c.lifecycle=$2) AND ($3::text IS NULL OR c.marketplace_status=$3)
+        ${queue ? 'AND (' + reviewQueues[queue] + ')' : ''}`;
       const params = [search, lifecycle, market];
+      const pageSize = 20;
+      const total = (await db.query(`SELECT count(*)::int AS total ${filter}`, params)).rows[0].total;
+      // A decision can remove the last row of the page the reviewer came from.
+      const current = Math.min(page, Math.max(1, Math.ceil(total / pageSize)));
       const rows = await db.query(
-        `SELECT c.id,c.name,c.city,c.lifecycle,c.marketplace_status,c.storefront_published,c.revision,c.created_at FROM companies c ${filter} ORDER BY c.created_at DESC,c.id LIMIT 20 OFFSET $4`,
-        [...params, (page - 1) * 20]
+        `SELECT c.id,c.name,c.city,c.lifecycle,c.marketplace_status,c.storefront_published,c.revision,c.created_at,b.public_name
+         ${filter} ORDER BY c.created_at DESC,c.id LIMIT 20 OFFSET $4`,
+        [...params, (current - 1) * pageSize]
       );
-      const total = await db.query(`SELECT count(*)::int AS total FROM companies c ${filter}`, params);
-      return { companies: rows.rows, total: total.rows[0].total, page, pageSize: 20 };
+      return { companies: rows.rows, total, page: current, pageSize };
     })
   );
+}
+
+// Offer the same decisions that the write path will recheck under its row lock.
+async function checkedReview(db, ctx, c, action, snapshot) {
+  const id = c.id;
+  const transition = reviewTransition(c, action);
+  if (independentReview(action)) {
+    const affiliated = await db.query(
+      "SELECT id FROM company_memberships WHERE company_id=$1 AND user_id=$2 AND status<>'removed'",
+      [id, ctx.userId]
+    );
+    if (c.created_by === ctx.userId || affiliated.rowCount)
+      throw new HttpError(
+        403,
+        'INDEPENDENT_REVIEW_REQUIRED',
+        'A different authorized platform operator must approve or reactivate a company you belong to.'
+      );
+  }
+  if (['approve', 'approve_marketplace', 'publish'].includes(action)) {
+    const data = snapshot ?? await setupData(db, id);
+    assertReady(data);
+    if (action !== 'approve' && !data.business.marketplace_requested)
+      throw new HttpError(409, 'SETUP_INCOMPLETE', 'A marketplace inclusion request is required.');
+    if (action === 'publish') {
+      if (!data.brand.public_name?.trim())
+        throw new HttpError(409, 'SETUP_INCOMPLETE', 'A public company name is required.');
+      // Match the public view's existing free-listing policy, not paid OS writability.
+      const allowed = (
+        await db.query("SELECT commercial_public_allowed($1,'storefront') AS allowed", [id])
+      ).rows[0]?.allowed;
+      if (!allowed)
+        throw new HttpError(
+          403,
+          'ENTITLEMENT_REQUIRED',
+          'The existing public storefront policy does not permit publication. No paid plan was assigned.'
+        );
+      if (
+        !(
+          await db.query(
+            "SELECT 1 FROM company_reviews WHERE company_id=$1 AND kind='marketplace' AND new_state='approved' LIMIT 1",
+            [id]
+          )
+        ).rowCount
+      )
+        throw new HttpError(
+          409,
+          'MARKETPLACE_APPROVAL_REQUIRED',
+          'A recorded marketplace approval is required before publication.'
+        );
+    }
+  }
+  return transition;
+}
+
+async function reviewOptions(db, ctx, company, data) {
+  const available = [];
+  const blocked = [];
+  for (const [action, permission] of Object.entries(actions)) {
+    if (!ctx.permissions.includes(permission)) continue;
+    try {
+      await checkedReview(db, ctx, company, action, data);
+      available.push({action, reasonRequired: reasonRequired(action)});
+    } catch (error) {
+      if (!(error instanceof HttpError)) throw error;
+      if (error.code !== 'INVALID_TRANSITION') blocked.push({action, message:error.message});
+    }
+  }
+  return {available, blocked};
 }
 
 export async function getCompaniesById(req, res) {
   const id = v.uuid(req.params.id);
   res.json(
     await withPlatform(req, 'platform.companies.read', async (db, ctx) => {
-      await db.query('SELECT id FROM companies WHERE id=$1 FOR SHARE', [id]);
+      const locked = await db.query('SELECT * FROM companies WHERE id=$1 FOR SHARE', [id]);
+      if (!locked.rowCount) throw new HttpError(404, 'NOT_FOUND', 'Company not found.');
       const data = await setupData(db, id, { team: true });
       const areas = (
         await db.query(
@@ -80,7 +158,8 @@ export async function getCompaniesById(req, res) {
         `SELECT a.id,a.action,a.metadata,a.created_at,u.display_name AS operator FROM audit_events a LEFT JOIN users u ON u.id=a.actor_user_id WHERE a.company_id=$1 AND ($2::boolean OR a.action NOT LIKE 'commercial.%') ORDER BY a.id DESC LIMIT 50`,
         [id, ctx.permissions.includes('platform.commercial.read')]
       );
-      return { ...data, areas, activity: activity.rows, permissions: ctx.permissions };
+      const review = await reviewOptions(db, ctx, locked.rows[0], data);
+      return { ...data, areas, activity: activity.rows, permissions: ctx.permissions, review };
     })
   );
 }
@@ -98,53 +177,8 @@ export async function postCompaniesByIdActions(req, res) {
       if (!found.rowCount) throw new HttpError(404, 'NOT_FOUND', 'Company not found.');
       const c = found.rows[0];
       expectRevision(c, revision);
-      const transition = reviewTransition(c, action);
-      if (independentReview(action)) {
-        const affiliated = await db.query(
-          "SELECT id FROM company_memberships WHERE company_id=$1 AND user_id=$2 AND status<>'removed'",
-          [id, ctx.userId]
-        );
-        if (c.created_by === ctx.userId || affiliated.rowCount)
-          throw new HttpError(
-            403,
-            'INDEPENDENT_REVIEW_REQUIRED',
-            'A different authorized platform operator must approve or reactivate a company you belong to.'
-          );
-      }
-      const { lifecycle, market, published, suspendedFrom, kind, previous, next } = transition;
-      if (['approve', 'approve_marketplace', 'publish'].includes(action)) {
-        const data = await setupData(db, id);
-        assertReady(data);
-        if (action !== 'approve' && !data.business.marketplace_requested)
-          throw new HttpError(409, 'SETUP_INCOMPLETE', 'A marketplace inclusion request is required.');
-        if (action === 'publish') {
-          if (!data.brand.public_name?.trim())
-            throw new HttpError(409, 'SETUP_INCOMPLETE', 'A public company name is required.');
-          // Match the public view's existing free-listing policy, not paid OS writability.
-          const allowed = (
-            await db.query("SELECT commercial_public_allowed($1,'storefront') AS allowed", [id])
-          ).rows[0]?.allowed;
-          if (!allowed)
-            throw new HttpError(
-              403,
-              'ENTITLEMENT_REQUIRED',
-              'The existing public storefront policy does not permit publication. No paid plan was assigned.'
-            );
-          if (
-            !(
-              await db.query(
-                "SELECT 1 FROM company_reviews WHERE company_id=$1 AND kind='marketplace' AND new_state='approved' LIMIT 1",
-                [id]
-              )
-            ).rowCount
-          )
-            throw new HttpError(
-              409,
-              'MARKETPLACE_APPROVAL_REQUIRED',
-              'A recorded marketplace approval is required before publication.'
-            );
-        }
-      }
+      const { lifecycle, market, published, suspendedFrom, kind, previous, next } =
+        await checkedReview(db, ctx, c, action);
       await db.query(
         'UPDATE companies SET lifecycle=$1,status=$2,suspended_from=$3,marketplace_status=$4,storefront_published=$5,revision=revision+1,updated_at=now() WHERE id=$6',
         [lifecycle, lifecycle === 'suspended' ? 'suspended' : 'active', suspendedFrom, market, published, id]

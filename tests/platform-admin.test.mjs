@@ -104,7 +104,7 @@ test('rejection and corrections preserve existing states and record distinct dec
 });
 test('rejections, corrections, suspension and unpublication need reasons; invalid transitions fail',async()=>{
  for(const decision of ['reject','request_changes','reject_marketplace','return_marketplace','suspend','unpublish']){assert.ok(reasonRequired(decision));await assert.rejects(action(fixture(),decision,{reason:'short'}));}
- for(const decision of ['approve_marketplace','publish','reactivate','unpublish'])assert.throws(()=>reviewTransition(initial(),decision),{code:'INVALID_TRANSITION'});
+ for(const decision of ['approve_marketplace','reject_marketplace','return_marketplace','publish','reactivate','unpublish'])assert.throws(()=>reviewTransition(initial(),decision),{code:'INVALID_TRANSITION'});
  assert.throws(()=>reviewTransition(initial(),'grant_admin'));
 });
 test('admin queues are allowlisted and use parameterized public-name search',async()=>{
@@ -153,7 +153,7 @@ test('customer navigation keeps Home and the directory, and hides admin UI witho
  const adminContext={window:{addEventListener(){}},location:{hash:'#/platform'},document:{addEventListener(){}},Account:{session:{platformPermissions:[]}},Marketplace:{page:()=>null},escapeHTML:x=>String(x??''),URLSearchParams};
  vm.runInNewContext(fs.readFileSync('client/features/workspace/organization.js','utf8'),adminContext);assert.match(adminContext.window.Organization.page('/platform'),/Platform operator access required/);
 });
-test('admin views render five queues, submitted details, separate publication and explicit unselected decision',()=>{
+test('admin views render five queues, submitted details, separate publication and explicit unselected decision',async()=>{
  const data={company:initial(),profile:{legal_name:'[TEST] Legal'},brand:{public_name:'[TEST] Public',description:'Profile',public_email:'public@example.invalid',appearance:'clean',primary_color:'#601c2b',secondary_color:'#292b29',accent_color:'#d8ab55'},business:{services:['energy_consultation'],service_areas:['Test Area']},onboarding:{submitted_at:'2026-11-16T09:00:00Z',profile_saved_at:'date',brand_saved_at:'date',business_saved_at:'date'},areas:[{label:'Test Area',state:'Kerala',district:'Test District',pin:'673001'}],members:{active:1},history:[],activity:[]};
  const context={window:{addEventListener(){}},location:{hash:'#/platform'},document:{addEventListener(){}},Account:{session:{platformPermissions:permissions},feedback:()=>'',pagedRegion:(page,html)=>{assert.equal(page.total,1);return html;},field:()=>'',resource:(p,url,draw)=>draw(p==='/platform'?{companies:[data.company],total:1,page:1,pageSize:20}:data)},Marketplace:{page:()=>null},Workspace:{presets:{}},escapeHTML:x=>String(x??'').replaceAll('<','&lt;').replaceAll('"','&quot;'),URLSearchParams,locale:'en',link:(p,label)=>'<a href="#'+p+'">'+label+'</a>',icon:()=>'',status:x=>'<span>'+x+'</span>',heading:(a,b,c)=>'<h1>'+b+'</h1><p>'+c+'</p>'};
  vm.runInNewContext(fs.readFileSync('client/features/workspace/organization.js','utf8'),context);const ui=context.window.Organization;
@@ -164,15 +164,30 @@ test('admin views render five queues, submitted details, separate publication an
  assert.equal(table.companies[0].published,false);
  assert.deepEqual([table.page,table.pageSize,table.total],[1,20,1]);
  context.location.hash='#/platform/company?id='+id;
+ async function loadActions(options){
+   const db=fixture(options);pool.connect=async()=>db;
+   await handler(platform,'/companies/:id','get')(req({},'GET'),{json:value=>{data.review=value.review;}});
+ }
+ await loadActions();
  const detail=ui.page('/platform/company');
  for(const label of ['[TEST] Legal','[TEST] Public','Submitted','673001','Request company corrections'])assert.ok(detail.includes(label));
  const choices=html=>props(html,'data-company-decision').actions.map(([action])=>action);
  assert.ok(choices(detail).includes('approve'));assert.ok(!choices(detail).includes('publish'));
+ assert.ok(!choices(detail).some(action=>action.endsWith('_marketplace')));
  const decisionForm=fs.readFileSync('client/components/ui/company-decision-form.jsx','utf8');
  assert.match(decisionForm,/useState\(''\)/);assert.match(decisionForm,/isDisabled=\{!decision\}/);
  data.company={...data.company,lifecycle:'active'};
+ await loadActions({company:data.company});
  const listing=choices(ui.page('/platform/company'));
  assert.ok(listing.includes('approve_marketplace'));assert.ok(listing.includes('return_marketplace'));assert.ok(!listing.includes('approve'));
+ await loadActions({company:data.company,affiliated:true});
+ const blocked=props(ui.page('/platform/company'),'data-company-decision');
+ assert.ok(!blocked.actions.some(([action])=>action==='approve_marketplace'));
+ assert.equal(blocked.blocked[0].action,'approve_marketplace');
+ await loadActions({company:{...data.company,marketplace_status:'approved'},listingAllowed:false});
+ assert.ok(!choices(ui.page('/platform/company')).includes('publish'));
+ await loadActions({permissions:['platform.companies.read']});
+ assert.deepEqual(choices(ui.page('/platform/company')),[]);
 });
 test('checked-in public visibility view retains activation, review, publication and free policy gates (static only)',()=>{
  const sql=fs.readFileSync('server/db/migrations/008_commercial.sql','utf8');for(const text of ["c.status='active'","c.lifecycle='active'","c.marketplace_status='approved'",'c.storefront_published',"commercial_public_allowed(c.id,'storefront')","r.new_state='approved'"])assert.ok(sql.includes(text));

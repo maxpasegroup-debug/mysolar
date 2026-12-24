@@ -37,6 +37,31 @@ test('only related follow-ups inherit setup and a new subject ends the guided co
   assert.notEqual(directIntent(request,[previous,turn('how do panels work?')])?.kind,'setup');
 });
 
+test('dashboard questions retain the setup subject only until the owner changes topics',()=>{
+  const history=[];
+  for (const [prompt,expected] of [
+    ['what  is  my company setup status  ?', {kind:'setup'}],
+    ['what  is my profile  setup  status', {kind:'setup',goal:'profile'}],
+    ['which one need  to  complete  first', {kind:'setup',goal:'priority'}],
+    ['i mean  the profile  setup or  company setup', {kind:'setup',goal:'priority'}],
+    ['how many tabs  have  this  dashboard, and  list  its names', {kind:'navigation',scope:'dashboard'}],
+    ['list their names', {kind:'navigation',scope:'dashboard'}],
+    ['which tools are in V-CEO?', {kind:'navigation',scope:'tools'}],
+    ['how many?', {kind:'navigation',scope:'tools'}]
+  ]) {
+    const topic=directIntent(prompt,history);
+    assert.deepEqual(topic,expected,prompt);
+    history.push({...turn(prompt),topic});
+  }
+  assert.notEqual(directIntent('which one to complete first?',history)?.kind,'setup');
+  assert.notEqual(directIntent('which solar panel should I buy first?',history.slice(0,2))?.kind,'setup');
+  assert.deepEqual(directIntent('Ummu, list the tabs in my dashboard',[]),{kind:'navigation',scope:'dashboard'});
+  assert.notEqual(directIntent('Is my customer profile setup complete?',[])?.kind,'setup');
+  assert.deepEqual(directIntent('is my public profile saved?',[]),{kind:'setup',goal:'identity'});
+  assert.deepEqual(directIntent('edit my company profile',[]),{kind:'setup',change:'profile'});
+  assert.deepEqual(directIntent('is it done?',history.slice(0,2)),{kind:'setup',goal:'profile'});
+});
+
 test('language switches are tagged without writing replies or mistaking products for preferences',()=>{
   for (const prompt of ['can you  speak in chinese','Ummu, can u speak Mandarin?', '你会说中文吗？', 'Switch to Chinese please']) {
     assert.deepEqual(directIntent(prompt,[]),{kind:'conversation',subject:'languages',language:'zh'},prompt);

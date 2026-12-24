@@ -46,20 +46,19 @@ test('Ummukulsu opens the last active conversation even with a stale or missing 
   };
   await open('Most recent question');
   assert.deepEqual(await js(`return [...document.querySelectorAll('.vc-nav .solar-menu-trigger')].map(el=>el.textContent.trim())`),
-    ['Ummukulsu tools','Customers','Sales','Stock & purchases','My work','More']);
-  assert.equal(await js(`return [...document.querySelectorAll('.vc-nav .solar-menu-trigger')].every(el=>
-    el.lastElementChild.matches('.solar-menu-chevron') && el.getAttribute('aria-expanded')==='false')`),true);
+    ['Talk to Ummukulsu','My Solar Marketplace','Autopilot','Virtual CEO','Sales Booster']);
+  assert.equal(await js(`return [...document.querySelectorAll('.vc-nav .owner-trigger:not(.vc-chat-link)')].every(el=>
+    document.getElementById(el.getAttribute('aria-controls')).inert && el.getAttribute('aria-expanded')==='false')`),true);
   assert.ok(await js(`
-    const more=document.querySelector('.vc-nav .solar-menu-trigger:has(.lucide-list-chevrons-down-up)');
-    if (more?.textContent.trim()!=='More') return false;
-    const entries=document.getElementById(more.getAttribute('aria-controls')).querySelectorAll('.nav-item');
-    const icons=Array.from(entries,item=>item.querySelector('svg.icon')?.innerHTML);
-    return icons.length>1 && icons.every(Boolean) && new Set(icons).size===icons.length;
-  `),'More has a separate icon for each permitted destination');
+    const items=Array.from(document.querySelectorAll('.vc-nav .owner-trigger'));
+    const icons=items.map(n=>n.firstElementChild?.outerHTML);
+    return icons.length===5 && icons.every(Boolean) && new Set(icons).size===5
+      && items.map(n=>!!n.querySelector('.owner-tier-lock')).join(',')==='true,false,false,true,true';
+  `),'distinct section icons and informational plan locks');
   assert.equal(await js("return document.querySelectorAll('.sidebar').length===1 && document.querySelectorAll('.sidebar-bottom button').length===1 && !document.querySelector('.sidebar [data-account-action=logout]')"),true);
   await shot('owner-home');
   assert.equal(await js("return document.querySelector('.vc-log article:last-child > p').textContent"),'The solar workspace is ready for review.');
-  assert.equal(await js("return getComputedStyle(document.querySelector('.vc-company [data-home-company-trigger]')).color"),'rgb(18, 61, 28)');
+  assert.equal(await js("return getComputedStyle(document.querySelector('.vc-company [data-home-company-trigger]')).color"),'rgb(20, 27, 22)');
   await click('.vc-company [data-home-company-trigger]');
   await waitFor(()=>js("return document.querySelector('[role=menu]')?.textContent.includes('Register another company')"),'company menu on Home');
   assert.ok(await js("return document.querySelector('[role=menu]').textContent.includes('Log out')"));
@@ -118,8 +117,8 @@ test('Ummukulsu opens the last active conversation even with a stale or missing 
   await open('Continue this thread');
   await click('.vc-new-chat');
   await waitFor(()=>js("return !!document.querySelector('.vc-suggestions') && document.activeElement===document.querySelector('.vc-compose textarea')"),'new chat ready');
-  const tools='.vc-tools-group .solar-menu-trigger';
-  const firstTool='.vc-tools-group .solar-menu-items button';
+  const tools='[data-section=ceo] .owner-trigger';
+  const firstTool='[data-section=ceo] .owner-nav-link';
   async function expandTools({keyboard=false}={}) {
     if (keyboard) {
       await js('document.querySelector(arguments[0]).focus()',tools);
@@ -128,15 +127,15 @@ test('Ummukulsu opens the last active conversation even with a stale or missing 
     await waitFor(()=>js(`
       const trigger=document.querySelector(arguments[0]);
       const panel=document.getElementById(trigger.getAttribute('aria-controls'));
-      return trigger.ariaExpanded==='true' && !panel.inert && panel.querySelectorAll('button').length===12
-        && panel.clientHeight>0 && panel.clientHeight===panel.querySelector('.solar-menu-items').offsetHeight
-        && panel.getBoundingClientRect().bottom<=document.querySelector('.vc-overview').getBoundingClientRect().top;
+      return trigger.ariaExpanded==='true' && !panel.inert && panel.querySelectorAll('.owner-nav-link').length===7
+        && panel.clientHeight>0 && panel.clientHeight===panel.scrollHeight
+        && panel.getBoundingClientRect().bottom<=document.querySelector('[data-section=booster] .owner-trigger').getBoundingClientRect().top;
     `,tools),'all assistant tools expanded inline');
   }
   await expandTools();
   await shot('owner-tools');
   await click(tools);
-  await waitFor(()=>js("const p=document.querySelector('.vc-tools-group .solar-menu-panel');return p.inert && p.clientHeight===0"),'collapsed tools skip keyboard focus');
+  await waitFor(()=>js("const p=document.querySelector('[data-section=ceo] .owner-submenu');return p.inert && p.clientHeight===0"),'collapsed tools skip keyboard focus');
   await click('.vceo-sidebar .dashboard-rail-size');
   await waitFor(()=>js("return !!document.querySelector('.vceo-sidebar[data-compact]')"),'compact owner sidebar');
   await expandTools({keyboard:true});
@@ -144,18 +143,18 @@ test('Ummukulsu opens the last active conversation even with a stale or missing 
   await click(firstTool);
   await click('.vc-bar .vc-talk');
   await waitFor(()=>js("return !!document.querySelector('.vc-suggestions') && !document.querySelector('.vc-log')"),'new chat survives a tab change');
+  await click('[data-section=autopilot] .owner-trigger');
   await click('.vc-overview');
   await waitFor(()=>js("return !!document.querySelector('.boss-home') && !!document.querySelector('.vc-overview[aria-current=page]')"),'original business overview');
   await shot('business-overview');
-  await click('.vc-nav .workspace-nav-group:not(.vc-tools-group) .solar-menu-trigger');
-  await waitFor(()=>js("return !!document.querySelector('.vc-nav .workspace-nav-group:not(.vc-tools-group) .solar-menu-trigger[aria-expanded=true]')"),'customers open');
-  await click('.vc-nav a[href="#/distributor/customers"]');
-  await waitFor(()=>js("return location.pathname==='/distributor/customers' && !!document.querySelector('.vc-nav a[aria-current=page]')"),'customer workspace');
+  await click('[data-destination="/distributor/vceo?view=pipeline"]');
+  await click('.og-actions a[href="#/distributor/customers"]');
+  await waitFor(()=>js("return location.pathname==='/distributor/customers' && !!document.querySelector('[data-section=autopilot] .owner-destination[data-selected]')"),'customer workspace');
   await shot('customer-list');
   await expandTools();
   await click(firstTool);
   await waitFor(()=>js("return document.querySelector('.vc-bar h1')?.textContent==='Business Pulse'"),'open assistant tool from a business page');
-  assert.equal(await js("return document.querySelector('.vc-tools-group [aria-current=page]')?.textContent"),'Business Pulse');
+  assert.equal(await js("return document.querySelector('[data-section=ceo] [aria-current=page]')?.textContent"),'My Virtual CEO');
   await click('.vc-chat-link');
   await waitFor(()=>js("return !!document.querySelector('.vc-compose')"),'return to chat');
 

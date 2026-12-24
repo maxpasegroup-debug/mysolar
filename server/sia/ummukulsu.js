@@ -50,7 +50,7 @@ export function brainRequest({prompt, facts, questions, chat}) {
     ...(chat.evidence ? {evidence:JSON.stringify(chat.evidence)}:{}),
     ...(chat.social ? {social:chat.social} : {}),
     ...(chat.voiceMode ? {live:true} : {}),
-    history:(chat.history || []).slice(-6).map(turn=>turn.question),
+    history:chat.intent==='workspace'?[]:(chat.history || []).slice(-6).map(turn=>turn.question),
     facts:mode==='company' && !chat.social && !chat.evidence && !chat.intent ? facts.map(describe).filter(Boolean) : []};
 }
 

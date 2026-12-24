@@ -54,9 +54,13 @@ ENV NODE_ENV=production SERVER_URL=http://127.0.0.1:3001 \
     PATH="/opt/ummukulsu/bin:${PATH}" UMMUKULSU_PYTHON=/opt/ummukulsu/bin/python \
     UMMUKULSU_LOCAL_LLM=true SIA_PROVIDER=ummukulsu SIA_TIMEOUT_MS=25000
 COPY --from=dependencies /opt/ummukulsu /opt/ummukulsu
-COPY --from=weights --chmod=0644 /app/.brain-cache/*.gguf ./.brain-cache/
-COPY --from=solar --chmod=0644 /app/brain/*.npz ./brain/
+# The trainers use private temporary files. Install root-owned, readable
+# artifacts into searchable directories without duplicating the GGUF layer.
+RUN --mount=type=bind,from=weights,source=/app/.brain-cache,target=/mnt/weights \
+    install -d -m 0755 .brain-cache && install -m 0644 /mnt/weights/*.gguf .brain-cache/
 COPY brain/ ./brain/
+RUN --mount=type=bind,from=solar,source=/app/brain,target=/mnt/solar \
+    install -d -m 0755 brain && install -m 0644 /mnt/solar/*.npz brain/
 COPY server/sia/brain.js server/sia/ummukulsu.js ./server/sia/
 COPY scripts/verify-railway-brain.mjs ./scripts/
 COPY package.json package-lock.json ./

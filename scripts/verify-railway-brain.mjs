@@ -11,7 +11,10 @@ for (const name of ['model.npz', 'solar-adapter.npz', 'solar-policy.npz']) {
 }
 execFileSync(process.env.UMMUKULSU_PYTHON || 'python3', ['-B', '-c', [
   'import pypdf, defusedxml',
+  'from brain.prepare import WEIGHTS',
   'from brain.solar_math import policy',
+  'with WEIGHTS.open("rb") as checkpoint:',
+  '    if checkpoint.read(4) != b"GGUF": raise RuntimeError("Invalid model checkpoint")',
   'if policy() is None: raise RuntimeError("Invalid solar policy")'
 ].join('\n')], {cwd: new URL('../', import.meta.url), stdio: 'inherit', timeout: 30000});
 
